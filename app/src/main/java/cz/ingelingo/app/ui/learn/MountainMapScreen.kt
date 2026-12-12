@@ -1,5 +1,6 @@
 package cz.ingelingo.app.ui.learn
 
+import android.opengl.GLSurfaceView
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -38,8 +39,7 @@ import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Terrain
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -52,9 +52,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -62,58 +62,48 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import cz.ingelingo.app.data.local.ThemeMode
 import cz.ingelingo.app.data.model.CourseCatalog
 import cz.ingelingo.app.data.model.LessonContent
 import cz.ingelingo.app.data.model.SubchapterContent
 import cz.ingelingo.app.data.model.SubchapterPass
 import cz.ingelingo.app.data.repository.DashboardProgress
+import cz.ingelingo.app.ui.learn.mountain3d.Camera3DState
+import cz.ingelingo.app.ui.learn.mountain3d.GlbMountainLoader
+import cz.ingelingo.app.ui.learn.mountain3d.Mountain3DCamera
+import cz.ingelingo.app.ui.learn.mountain3d.Mountain3DNode
+import cz.ingelingo.app.ui.learn.mountain3d.Mountain3DRenderer
+import cz.ingelingo.app.ui.learn.mountain3d.Mountain3DSceneData
+import cz.ingelingo.app.ui.learn.mountain3d.MountainRenderSnapshot
 import cz.ingelingo.app.ui.theme.StreakColor
 import cz.ingelingo.app.ui.theme.XpColor
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.max
-import kotlin.math.min
-
-private data class CameraTransform(
-    val zoom: Float,
-    val centerX: Float,
-    val centerY: Float,
-    val viewWidthPx: Float,
-    val viewHeightPx: Float
-) {
-    fun worldToScreen(wx: Float, wy: Float): Offset = Offset(
-        x = (wx - centerX) * zoom + viewWidthPx / 2f,
-        y = (wy - centerY) * zoom + viewHeightPx / 2f
-    )
-
-    fun screenToWorld(sx: Float, sy: Float): WorldPoint = WorldPoint(
-        x = (sx - viewWidthPx / 2f) / zoom + centerX,
-        y = (sy - viewHeightPx / 2f) / zoom + centerY
-    )
-}
+import kotlin.math.hypot
 
 /**
- * Interactive Mountain Ascent map displaying all 16 lessons (80 subchapters + plateau camps)
- * up to the Summit Flag, with a camera locked to the winding trail trajectory.
+ * Interactive 3D Low-Poly Mountain Ascent screen rendered via OpenGL ES 3.0.
+ * Camera follows the 3D winding ascent trail, zooming smoothly from trail detail to full 3D overview.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -128,13 +118,65 @@ fun MountainMapScreen(
     onStartTestOut: (LessonContent) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val nodes = remember(catalog) { MountainGeometry.buildNodes(catalog) }
-    val activeNode = remember(nodes, progress) {
-        nodes.firstOrNull { node ->
-            progress.unlockedSubchapterIds.contains(node.subchapterId) &&
-                !progress.completedSubchapterIds.contains(node.subchapterId)
-        } ?: nodes.firstOrNull()
+    val context = LocalContext.current
+    var sceneData by remember { mutableStateOf<Mountain3DSceneData?>(null) }
+
+    LaunchedEffect(catalog) {
+        if (sceneData == null) {
+            sceneData = withContext(Dispatchers.Default) {
+                context.assets.open("models/low_poly_mountain_free.glb").use { stream ->
+                    GlbMountainLoader.load(stream, catalog)
+                }
+            }
+        }
     }
+
+    val loadedScene = sceneData
+    if (loadedScene == null) {
+        Box(
+            modifier = modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                CircularProgressIndicator()
+                Spacer(modifier = Modifier.height(12.dp))
+                Text("Načítám 3D horu…", style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        return
+    }
+
+    Mountain3DContent(
+        scene = loadedScene,
+        catalog = catalog,
+        loadedLessons = loadedLessons,
+        progress = progress,
+        dailyXpGoal = dailyXpGoal,
+        themeMode = themeMode,
+        onOpenDrawer = onOpenDrawer,
+        onStartPass = onStartPass,
+        onStartTestOut = onStartTestOut,
+        modifier = modifier
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Mountain3DContent(
+    scene: Mountain3DSceneData,
+    catalog: CourseCatalog,
+    loadedLessons: Map<String, LessonContent>,
+    progress: DashboardProgress,
+    dailyXpGoal: Int,
+    themeMode: ThemeMode,
+    onOpenDrawer: () -> Unit,
+    onStartPass: (LessonContent, SubchapterContent, SubchapterPass) -> Unit,
+    onStartTestOut: (LessonContent) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val scope = rememberCoroutineScope()
+    val textMeasurer = rememberTextMeasurer()
 
     val isDark = when (themeMode) {
         ThemeMode.DARK -> true
@@ -142,113 +184,252 @@ fun MountainMapScreen(
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
     }
 
-    val textMeasurer = rememberTextMeasurer()
-    val scope = rememberCoroutineScope()
+    val activeNode = remember(scene.nodes, progress) {
+        scene.nodes.firstOrNull { node ->
+            progress.unlockedSubchapterIds.contains(node.subchapterId) &&
+                !progress.completedSubchapterIds.contains(node.subchapterId)
+        } ?: scene.nodes.firstOrNull()
+    }
 
-    var selectedNode by remember { mutableStateOf<MountainNode?>(null) }
-    var initializedCamera by remember { mutableStateOf(false) }
+    val unlockedMaxProgress = remember(scene.nodes, progress) {
+        scene.nodes.lastOrNull {
+            progress.unlockedSubchapterIds.contains(it.subchapterId)
+        }?.trailProgress ?: 0.01f
+    }
 
-    val trailAnim = remember { Animatable(activeNode?.trailProgress ?: 0.03f) }
-    val zoomAnim = remember { Animatable(1f) }
-    var currentMinZoom by remember { mutableFloatStateOf(0.2f) }
-    var currentMaxZoom by remember { mutableFloatStateOf(2.4f) }
+    val trailAnim = remember { Animatable(activeNode?.trailProgress ?: 0.01f) }
+    val zoomAnim = remember { Animatable(0.76f) }
+    val orbitAnim = remember { Animatable(0f) }
+
+    var selectedNode by remember { mutableStateOf<Mountain3DNode?>(null) }
+
+    val cameraState = Camera3DState(
+        trailProgress = trailAnim.value,
+        zoomFactor = zoomAnim.value,
+        orbitOffsetRad = orbitAnim.value
+    )
+
+    val renderSnapshot = MountainRenderSnapshot(
+        cameraState = cameraState,
+        isDark = isDark,
+        unlockedSubchapterIds = progress.unlockedSubchapterIds,
+        completedSubchapterIds = progress.completedSubchapterIds,
+        activeSubchapterId = activeNode?.subchapterId,
+        unlockedMaxProgress = unlockedMaxProgress
+    )
+
+    val renderer = remember(scene) {
+        Mountain3DRenderer(scene = scene, initialSnapshot = renderSnapshot)
+    }
+
+    var glViewRef by remember { mutableStateOf<GLSurfaceView?>(null) }
+
+    DisposableEffect(lifecycleOwner, glViewRef) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> glViewRef?.onResume()
+                Lifecycle.Event.ON_PAUSE -> glViewRef?.onPause()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val density = LocalDensity.current
         val viewWidthPx = with(density) { maxWidth.toPx() }
         val viewHeightPx = with(density) { maxHeight.toPx() }
+        val tapRadiusPx = with(density) { 42.dp.toPx() }
 
-        val minZoom = remember(viewWidthPx, viewHeightPx) {
-            min(
-                viewWidthPx / MountainGeometry.WORLD_WIDTH,
-                viewHeightPx / MountainGeometry.WORLD_HEIGHT
-            ) * 0.96f
+        val cameraMatrices = remember(cameraState, viewWidthPx, viewHeightPx) {
+            Mountain3DCamera.compute(scene, cameraState, viewWidthPx, viewHeightPx)
         }
-        val maxZoom = remember(viewWidthPx, minZoom) {
-            max(viewWidthPx / 460f, minZoom * 5.0f)
-        }
-        val defaultZoom = remember(viewWidthPx, minZoom, maxZoom) {
-            (viewWidthPx / 880f).coerceIn(minZoom, maxZoom)
-        }
+        val latestMatrices by rememberUpdatedState(cameraMatrices)
+        val latestZoom by rememberUpdatedState(zoomAnim.value)
 
-        LaunchedEffect(minZoom, maxZoom) {
-            currentMinZoom = minZoom
-            currentMaxZoom = maxZoom
-            if (!initializedCamera) {
-                zoomAnim.snapTo(defaultZoom)
-                trailAnim.snapTo(activeNode?.trailProgress ?: 0.03f)
-                initializedCamera = true
-            } else {
-                zoomAnim.snapTo(zoomAnim.value.coerceIn(minZoom, maxZoom))
-            }
-        }
+        AndroidView(
+            factory = { ctx ->
+                GLSurfaceView(ctx).apply {
+                    setEGLContextClientVersion(3)
+                    setEGLConfigChooser(8, 8, 8, 8, 16, 0)
+                    setRenderer(renderer)
+                    renderMode = GLSurfaceView.RENDERMODE_WHEN_DIRTY
+                    glViewRef = this
+                }
+            },
+            update = { glView ->
+                renderer.snapshot = renderSnapshot
+                glView.requestRender()
+            },
+            modifier = Modifier.fillMaxSize()
+        )
 
-        val camera = remember(
-            zoomAnim.value,
-            trailAnim.value,
-            viewWidthPx,
-            viewHeightPx,
-            minZoom,
-            maxZoom
-        ) {
-            computeCameraTransform(
-                trailProgress = trailAnim.value,
-                zoom = zoomAnim.value.coerceIn(minZoom, maxZoom),
-                minZoom = minZoom,
-                maxZoom = maxZoom,
-                viewWidthPx = viewWidthPx,
-                viewHeightPx = viewHeightPx
-            )
-        }
-
-        val latestCamera by rememberUpdatedState(camera)
-
-        val trailSamples = remember {
-            (0..240).map { i -> MountainGeometry.pointAtProgress(i / 240f) }
-        }
-
+        // Transparent gesture + projected 2D node labels overlay
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
-                .pointerInput(minZoom, maxZoom) {
+                .pointerInput(viewWidthPx, viewHeightPx) {
                     detectTransformGestures { _, pan, zoomChange, _ ->
                         scope.launch {
-                            val nextZoom = (zoomAnim.value * zoomChange).coerceIn(minZoom, maxZoom)
+                            val nextZoom = (zoomAnim.value + (zoomChange - 1f) * 0.75f).coerceIn(0f, 1f)
                             zoomAnim.snapTo(nextZoom)
-                            val spanY = MountainGeometry.BASE_Y - MountainGeometry.SUMMIT_RIDGE_Y
-                            val deltaProgress = pan.y / (nextZoom * spanY)
-                            val nextProgress = (trailAnim.value + deltaProgress).coerceIn(0f, 1f)
+
+                            val scrollSens = viewHeightPx * (0.9f + nextZoom * 2.1f)
+                            val nextProgress = (trailAnim.value + pan.y / scrollSens).coerceIn(0f, 1f)
                             trailAnim.snapTo(nextProgress)
+
+                            val orbitSens = viewWidthPx * 0.52f
+                            val rawOrbit = orbitAnim.value - pan.x / orbitSens
+                            val nextOrbit = if (nextZoom > 0.35f) {
+                                rawOrbit.coerceIn(-0.95f, 0.95f)
+                            } else {
+                                wrapAngle(rawOrbit)
+                            }
+                            orbitAnim.snapTo(nextOrbit)
                         }
                     }
                 }
-                .pointerInput(nodes) {
+                .pointerInput(scene.nodes) {
                     detectTapGestures { tapOffset ->
-                        val cam = latestCamera
-                        val worldTap = cam.screenToWorld(tapOffset.x, tapOffset.y)
-                        val hitRadius = max(54f, 44f / cam.zoom)
-                        val hit = MountainGeometry.findNearestNode(
-                            nodes = nodes,
-                            worldX = worldTap.x,
-                            worldY = worldTap.y,
-                            maxDistanceWorld = hitRadius
-                        )
-                        if (hit != null) {
-                            selectedNode = hit
+                        val matrices = latestMatrices
+                        var bestNode: Mountain3DNode? = null
+                        var bestDist = tapRadiusPx
+                        for (node in scene.nodes) {
+                            if (!Mountain3DCamera.isFacingCamera(node, scene.peakPosition, matrices.eye)) {
+                                continue
+                            }
+                            val proj = Mountain3DCamera.projectToScreen(
+                                world = node.position,
+                                matrices = matrices,
+                                viewWidthPx = viewWidthPx,
+                                viewHeightPx = viewHeightPx
+                            )
+                            if (!proj.visible) continue
+                            val d = hypot(proj.screenX - tapOffset.x, proj.screenY - tapOffset.y)
+                            if (d <= bestDist) {
+                                bestDist = d
+                                bestNode = node
+                            }
+                        }
+                        if (bestNode != null) {
+                            selectedNode = bestNode
                         }
                     }
                 }
         ) {
-            drawMountainScene(
-                camera = camera,
-                isDark = isDark,
-                nodes = nodes,
-                trailSamples = trailSamples,
-                progress = progress,
-                activeNode = activeNode,
-                catalog = catalog,
-                textMeasurer = textMeasurer
+            val matrices = cameraMatrices
+            val placedBoxes = ArrayList<Rect>()
+
+            // Reserve HUD areas so floating labels never overlap buttons or cards
+            placedBoxes.add(Rect(0f, 0f, size.width * 0.25f, size.height * 0.14f))
+            placedBoxes.add(Rect(size.width * 0.62f, 0f, size.width, size.height * 0.16f))
+            placedBoxes.add(Rect(size.width * 0.78f, size.height * 0.68f, size.width, size.height))
+
+            // Summit flag label
+            val summitProj = Mountain3DCamera.projectToScreen(
+                world = scene.peakPosition.copy(y = scene.peakPosition.y + 0.85f),
+                matrices = matrices,
+                viewWidthPx = size.width,
+                viewHeightPx = size.height
             )
+            if (summitProj.visible) {
+                val summitLabel = textMeasurer.measure(
+                    text = "Vrchol · 2 962 m",
+                    style = TextStyle(
+                        color = if (isDark) Color.White else Color(0xFF111827),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+                val sx = (summitProj.screenX - summitLabel.size.width / 2f)
+                    .coerceIn(16f, (size.width - summitLabel.size.width - 16f).coerceAtLeast(16f))
+                val sy = (summitProj.screenY - summitLabel.size.height)
+                    .coerceIn(16f, (size.height - summitLabel.size.height - 16f).coerceAtLeast(16f))
+                val box = Rect(sx - 6f, sy - 3f, sx + summitLabel.size.width + 6f, sy + summitLabel.size.height + 3f)
+                if (placedBoxes.none { it.overlaps(box) }) {
+                    placedBoxes.add(box)
+                    drawRoundRect(
+                        color = (if (isDark) Color(0xFF1F2937) else Color.White).copy(alpha = 0.88f),
+                        topLeft = Offset(box.left, box.top),
+                        size = Size(box.width, box.height),
+                        cornerRadius = CornerRadius(8f, 8f)
+                    )
+                    drawText(textLayoutResult = summitLabel, topLeft = Offset(sx, sy))
+                }
+            }
+
+            // Order nodes: active + available first, then plateaus, then remaining
+            val prioritized = scene.nodes.sortedBy { node ->
+                val meta = catalog.lessons.getOrNull(node.lessonNumber - 1)
+                when {
+                    node.subchapterId == activeNode?.subchapterId -> 0
+                    meta?.available == true -> 1
+                    node.isPlateau -> 2
+                    else -> 3
+                }
+            }
+
+            for (node in prioritized) {
+                val meta = catalog.lessons.getOrNull(node.lessonNumber - 1)
+                val isAvailable = meta?.available == true
+                val distAlongTrail = kotlin.math.abs(node.trailProgress - trailAnim.value)
+                val showThisLabel = when {
+                    isAvailable && latestZoom >= 0.35f -> true
+                    node.isPlateau && latestZoom < 0.35f ->
+                        node.lessonNumber == 1 || node.lessonNumber % 4 == 0
+                    node.isPlateau -> distAlongTrail <= 0.32f
+                    else -> latestZoom >= 0.82f && distAlongTrail <= 0.18f
+                }
+                if (!showThisLabel) continue
+                if (!Mountain3DCamera.isFacingCamera(node, scene.peakPosition, matrices.eye)) continue
+
+                val proj = Mountain3DCamera.projectToScreen(
+                    world = node.position.copy(y = node.position.y + 0.24f),
+                    matrices = matrices,
+                    viewWidthPx = size.width,
+                    viewHeightPx = size.height
+                )
+                if (!proj.visible) continue
+
+                val passesDone = progress.subchapterProgress[node.subchapterId]?.highestPassCompleted ?: 0
+                val labelText = when {
+                    isAvailable && !node.isPlateau -> "${node.lessonNumber}${node.subchapterCode}: ${node.titleDe} ($passesDone/3)"
+                    isAvailable && node.isPlateau -> "Plato L${node.lessonNumber} (${passesDone}/3) · ${node.altitudeMeters} m"
+                    node.isPlateau -> "Plato L${node.lessonNumber} · ${node.altitudeMeters} m"
+                    else -> "${node.lessonNumber}${node.subchapterCode}"
+                }
+
+                val measured = textMeasurer.measure(
+                    text = labelText,
+                    style = TextStyle(
+                        color = if (isDark) Color.White else Color(0xFF111827),
+                        fontSize = if (isAvailable || node.isPlateau) 11.sp else 10.sp,
+                        fontWeight = if (isAvailable || node.isPlateau) FontWeight.Bold else FontWeight.Medium
+                    )
+                )
+                val tx = (proj.screenX + 14f)
+                    .coerceIn(12f, (size.width - measured.size.width - 12f).coerceAtLeast(12f))
+                val ty = (proj.screenY - measured.size.height / 2f)
+                    .coerceIn(12f, (size.height - measured.size.height - 12f).coerceAtLeast(12f))
+
+                val box = Rect(
+                    left = tx - 6f,
+                    top = ty - 3f,
+                    right = tx + measured.size.width + 6f,
+                    bottom = ty + measured.size.height + 3f
+                )
+                if (placedBoxes.any { it.overlaps(box) }) continue
+                placedBoxes.add(box)
+
+                drawRoundRect(
+                    color = (if (isDark) Color(0xFF1F2937) else Color.White).copy(alpha = 0.88f),
+                    topLeft = Offset(box.left, box.top),
+                    size = Size(box.width, box.height),
+                    cornerRadius = CornerRadius(7f, 7f)
+                )
+                drawText(textLayoutResult = measured, topLeft = Offset(tx, ty))
+            }
         }
 
         // Top floating HUD: Menu button on top-left, Altitude + Streak + XP on top-right
@@ -332,11 +513,11 @@ fun MountainMapScreen(
             }
         }
 
-        // Bottom-left camera altitude pill (hidden when zoomed out to whole mountain)
+        // Bottom-left camera altitude pill (when zoomed in)
         val cameraAltMeters = ((trailAnim.value * progress.summitAltitudeMeters).toInt())
             .coerceIn(0, progress.summitAltitudeMeters)
 
-        if (zoomAnim.value > currentMinZoom * 1.15f) {
+        if (zoomAnim.value > 0.12f) {
             Surface(
                 shape = RoundedCornerShape(12.dp),
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.90f),
@@ -356,7 +537,7 @@ fun MountainMapScreen(
             }
         }
 
-        // Bottom-right camera quick controls: Zoom in/out, Whole mountain, Jump to my position
+        // Bottom-right camera quick controls
         Column(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
@@ -365,14 +546,10 @@ fun MountainMapScreen(
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-
             SmallFloatingActionButton(
                 onClick = {
                     scope.launch {
-                        zoomAnim.animateTo(
-                            (zoomAnim.value * 1.45f).coerceIn(currentMinZoom, currentMaxZoom),
-                            tween(220)
-                        )
+                        zoomAnim.animateTo((zoomAnim.value + 0.25f).coerceIn(0f, 1f), tween(220))
                     }
                 }
             ) {
@@ -382,10 +559,7 @@ fun MountainMapScreen(
             SmallFloatingActionButton(
                 onClick = {
                     scope.launch {
-                        zoomAnim.animateTo(
-                            (zoomAnim.value / 1.45f).coerceIn(currentMinZoom, currentMaxZoom),
-                            tween(220)
-                        )
+                        zoomAnim.animateTo((zoomAnim.value - 0.25f).coerceIn(0f, 1f), tween(220))
                     }
                 }
             ) {
@@ -395,8 +569,8 @@ fun MountainMapScreen(
             SmallFloatingActionButton(
                 onClick = {
                     scope.launch {
-                        launch { zoomAnim.animateTo(currentMinZoom, tween(350)) }
-                        launch { trailAnim.animateTo(0.5f, tween(350)) }
+                        launch { zoomAnim.animateTo(0f, tween(380)) }
+                        launch { orbitAnim.animateTo(0f, tween(380)) }
                     }
                 }
             ) {
@@ -405,10 +579,11 @@ fun MountainMapScreen(
 
             SmallFloatingActionButton(
                 onClick = {
-                    val targetP = activeNode?.trailProgress ?: 0.03f
+                    val targetP = activeNode?.trailProgress ?: 0.01f
                     scope.launch {
-                        launch { zoomAnim.animateTo(defaultZoom, tween(350)) }
-                        launch { trailAnim.animateTo(targetP, tween(350)) }
+                        launch { zoomAnim.animateTo(0.76f, tween(380)) }
+                        launch { trailAnim.animateTo(targetP, tween(380)) }
+                        launch { orbitAnim.animateTo(0f, tween(380)) }
                     }
                 },
                 containerColor = MaterialTheme.colorScheme.primaryContainer
@@ -443,414 +618,16 @@ fun MountainMapScreen(
     }
 }
 
-private fun computeCameraTransform(
-    trailProgress: Float,
-    zoom: Float,
-    minZoom: Float,
-    maxZoom: Float,
-    viewWidthPx: Float,
-    viewHeightPx: Float
-): CameraTransform {
-    val viewWorldW = viewWidthPx / zoom
-    val viewWorldH = viewHeightPx / zoom
-    val trailPt = MountainGeometry.pointAtProgress(trailProgress)
-    val zoomFraction = ((zoom - minZoom) / (maxZoom - minZoom).coerceAtLeast(0.001f))
-        .coerceIn(0f, 1f)
-
-    val desiredX = MountainGeometry.CENTER_X +
-        (trailPt.x - MountainGeometry.CENTER_X) * zoomFraction.coerceIn(0f, 1f)
-
-    val centerX = if (viewWorldW >= MountainGeometry.WORLD_WIDTH) {
-        MountainGeometry.WORLD_WIDTH / 2f
-    } else {
-        val minX = viewWorldW / 2f
-        val maxX = MountainGeometry.WORLD_WIDTH - viewWorldW / 2f
-        desiredX.coerceIn(minX, maxX)
-    }
-
-    val centerY = if (viewWorldH >= MountainGeometry.WORLD_HEIGHT) {
-        MountainGeometry.WORLD_HEIGHT / 2f
-    } else {
-        val minY = viewWorldH / 2f
-        val maxY = MountainGeometry.WORLD_HEIGHT - viewWorldH / 2f
-        trailPt.y.coerceIn(minY, maxY)
-    }
-
-    return CameraTransform(
-        zoom = zoom,
-        centerX = centerX,
-        centerY = centerY,
-        viewWidthPx = viewWidthPx,
-        viewHeightPx = viewHeightPx
-    )
-}
-
-private fun DrawScope.drawMountainScene(
-    camera: CameraTransform,
-    isDark: Boolean,
-    nodes: List<MountainNode>,
-    trailSamples: List<WorldPoint>,
-    progress: DashboardProgress,
-    activeNode: MountainNode?,
-    catalog: CourseCatalog,
-    textMeasurer: TextMeasurer
-) {
-    // 1. Sky gradient across viewport
-    val skyTop = if (isDark) Color(0xFF0A1424) else Color(0xFF8EC5FC)
-    val skyBottom = if (isDark) Color(0xFF1A2A3A) else Color(0xFFE0F2FE)
-    drawRect(
-        brush = Brush.verticalGradient(listOf(skyTop, skyBottom)),
-        size = size
-    )
-
-    // 2. Distant background ridges
-    val ridgeColor = if (isDark) Color(0xFF16222E) else Color(0xFFB8D4E8)
-    val backRidge = Path().apply {
-        val p1 = camera.worldToScreen(-600f, 4000f)
-        val p2 = camera.worldToScreen(240f, 1300f)
-        val p3 = camera.worldToScreen(1050f, 1980f)
-        val p4 = camera.worldToScreen(1950f, 1180f)
-        val p5 = camera.worldToScreen(2800f, 4000f)
-        moveTo(p1.x, p1.y)
-        lineTo(p2.x, p2.y)
-        lineTo(p3.x, p3.y)
-        lineTo(p4.x, p4.y)
-        lineTo(p5.x, p5.y)
-        close()
-    }
-    drawPath(backRidge, color = ridgeColor)
-
-    // 3. Main mountain silhouette (divided into subtle elevation bands)
-    val meadowColor = if (isDark) Color(0xFF214229) else Color(0xFF6BAE6A)
-    val rockColor = if (isDark) Color(0xFF39424B) else Color(0xFF8B96A1)
-    val snowColor = if (isDark) Color(0xFFD5E1EB) else Color(0xFFF6FAFD)
-
-    val mountainPath = Path().apply {
-        val steps = 80
-        val startL = camera.worldToScreen(
-            MountainGeometry.CENTER_X - MountainGeometry.halfWidthAtY(MountainGeometry.BASE_Y),
-            MountainGeometry.WORLD_HEIGHT
-        )
-        moveTo(startL.x, startL.y)
-        for (i in steps downTo 0) {
-            val wy = MountainGeometry.SUMMIT_PEAK_Y +
-                (MountainGeometry.BASE_Y - MountainGeometry.SUMMIT_PEAK_Y) * (i / steps.toFloat())
-            val hw = MountainGeometry.halfWidthAtY(wy)
-            val pt = camera.worldToScreen(MountainGeometry.CENTER_X - hw, wy)
-            lineTo(pt.x, pt.y)
-        }
-        for (i in 0..steps) {
-            val wy = MountainGeometry.SUMMIT_PEAK_Y +
-                (MountainGeometry.BASE_Y - MountainGeometry.SUMMIT_PEAK_Y) * (i / steps.toFloat())
-            val hw = MountainGeometry.halfWidthAtY(wy)
-            val pt = camera.worldToScreen(MountainGeometry.CENTER_X + hw, wy)
-            lineTo(pt.x, pt.y)
-        }
-        val endR = camera.worldToScreen(
-            MountainGeometry.CENTER_X + MountainGeometry.halfWidthAtY(MountainGeometry.BASE_Y),
-            MountainGeometry.WORLD_HEIGHT
-        )
-        lineTo(endR.x, endR.y)
-        close()
-    }
-
-    val summitScreenY = camera.worldToScreen(MountainGeometry.CENTER_X, MountainGeometry.SUMMIT_PEAK_Y).y
-    val baseScreenY = camera.worldToScreen(MountainGeometry.CENTER_X, MountainGeometry.WORLD_HEIGHT).y
-    drawPath(
-        path = mountainPath,
-        brush = Brush.verticalGradient(
-            colorStops = arrayOf(
-                0.00f to snowColor,
-                0.18f to snowColor,
-                0.28f to rockColor,
-                0.62f to rockColor,
-                0.76f to meadowColor,
-                1.00f to meadowColor
-            ),
-            startY = summitScreenY,
-            endY = baseScreenY
-        )
-    )
-
-    // Subtle right-face shadow for 3D mountain depth
-    val shadowPath = Path().apply {
-        val peak = camera.worldToScreen(MountainGeometry.CENTER_X, MountainGeometry.SUMMIT_PEAK_Y)
-        moveTo(peak.x, peak.y)
-        val steps = 50
-        for (i in 0..steps) {
-            val wy = MountainGeometry.SUMMIT_PEAK_Y +
-                (MountainGeometry.BASE_Y - MountainGeometry.SUMMIT_PEAK_Y) * (i / steps.toFloat())
-            val hw = MountainGeometry.halfWidthAtY(wy)
-            val pt = camera.worldToScreen(MountainGeometry.CENTER_X + hw, wy)
-            lineTo(pt.x, pt.y)
-        }
-        val bottomMid = camera.worldToScreen(MountainGeometry.CENTER_X + 40f, MountainGeometry.WORLD_HEIGHT)
-        lineTo(bottomMid.x, bottomMid.y)
-        for (i in steps downTo 1) {
-            val wy = MountainGeometry.SUMMIT_PEAK_Y +
-                (MountainGeometry.BASE_Y - MountainGeometry.SUMMIT_PEAK_Y) * (i / steps.toFloat())
-            val ridgeWiggle = cos(i * 0.6).toFloat() * 22f
-            val pt = camera.worldToScreen(MountainGeometry.CENTER_X + ridgeWiggle, wy)
-            lineTo(pt.x, pt.y)
-        }
-        close()
-    }
-    drawPath(shadowPath, color = Color.Black.copy(alpha = if (isDark) 0.25f else 0.12f))
-
-    // 4. Summit flag at the top of the mountain
-    val peakScreen = camera.worldToScreen(MountainGeometry.CENTER_X, MountainGeometry.SUMMIT_PEAK_Y)
-    val poleHeight = (62f * camera.zoom).coerceAtLeast(18f)
-    val poleTop = Offset(peakScreen.x, peakScreen.y - poleHeight)
-    drawLine(
-        color = if (isDark) Color(0xFFE5E7EB) else Color(0xFF374151),
-        start = peakScreen,
-        end = poleTop,
-        strokeWidth = (5f * camera.zoom).coerceAtLeast(2f),
-        cap = StrokeCap.Round
-    )
-    val flagWidth = (44f * camera.zoom).coerceAtLeast(14f)
-    val flagHeight = (26f * camera.zoom).coerceAtLeast(9f)
-    val flagPath = Path().apply {
-        moveTo(poleTop.x, poleTop.y)
-        lineTo(poleTop.x + flagWidth, poleTop.y + flagHeight * 0.45f)
-        lineTo(poleTop.x, poleTop.y + flagHeight)
-        close()
-    }
-    drawPath(flagPath, color = Color(0xFFDC2626))
-
-    // Summit label when readable
-    val summitLabel = textMeasurer.measure(
-        text = "Vrchol · 2 962 m",
-        style = TextStyle(
-            color = if (isDark) Color.White else Color(0xFF1F2937),
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold
-        )
-    )
-    drawText(
-        textLayoutResult = summitLabel,
-        topLeft = Offset(
-            x = peakScreen.x - summitLabel.size.width / 2f,
-            y = poleTop.y - summitLabel.size.height - 6f
-        )
-    )
-
-    // 5. Winding trail path up the mountain
-    val unlockedMaxProgress = nodes.lastOrNull {
-        progress.unlockedSubchapterIds.contains(it.subchapterId)
-    }?.trailProgress ?: 0f
-
-    val fullTrailPath = Path()
-    val unlockedTrailPath = Path()
-    var hasUnlockedPoint = false
-    trailSamples.forEachIndexed { idx, wp ->
-        val p = idx / 240f
-        val sp = camera.worldToScreen(wp.x, wp.y)
-        if (idx == 0) {
-            fullTrailPath.moveTo(sp.x, sp.y)
-        } else {
-            fullTrailPath.lineTo(sp.x, sp.y)
-        }
-        if (p <= unlockedMaxProgress) {
-            if (!hasUnlockedPoint) {
-                unlockedTrailPath.moveTo(sp.x, sp.y)
-                hasUnlockedPoint = true
-            } else {
-                unlockedTrailPath.lineTo(sp.x, sp.y)
-            }
-        }
-    }
-
-    val trailStroke = (10f * camera.zoom).coerceIn(2.5f, 16f)
-    drawPath(
-        path = fullTrailPath,
-        color = Color(0xFF9CA3AF).copy(alpha = 0.7f),
-        style = Stroke(
-            width = trailStroke,
-            cap = StrokeCap.Round,
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(trailStroke * 1.4f, trailStroke * 1.1f))
-        )
-    )
-    if (hasUnlockedPoint) {
-        drawPath(
-            path = unlockedTrailPath,
-            color = Color(0xFF22C55E),
-            style = Stroke(width = trailStroke, cap = StrokeCap.Round)
-        )
-    }
-
-    // 6. Draw all 80 nodes & 16 plateau ledges
-    val showSubLabels = camera.zoom >= 1.05f
-    val showPlateauLabels = camera.zoom >= 0.35f
-
-    nodes.forEach { node ->
-        val sp = camera.worldToScreen(node.worldPoint.x, node.worldPoint.y)
-        if (sp.y < -80f || sp.y > size.height + 80f) return@forEach
-
-        val meta = catalog.lessons.getOrNull(node.lessonNumber - 1)
-        val isAvailable = meta?.available == true
-        val isCompleted = progress.completedSubchapterIds.contains(node.subchapterId)
-        val isUnlocked = isAvailable && progress.unlockedSubchapterIds.contains(node.subchapterId)
-        val passesDone = progress.subchapterProgress[node.subchapterId]?.highestPassCompleted ?: 0
-
-        val baseRadius = if (node.isPlateau) 32f else 24f
-        val radius = (baseRadius * camera.zoom).coerceIn(5.5f, 32f)
-
-        // Plateau shelf under every lesson's E node
-        if (node.isPlateau) {
-            val shelfHalfW = (76f * camera.zoom).coerceIn(14f, 80f)
-            val shelfY = sp.y + (22f * camera.zoom).coerceAtLeast(5f)
-            drawLine(
-                color = if (isCompleted) Color(0xFF16A34A) else Color(0xFF6B7280),
-                start = Offset(sp.x - shelfHalfW, shelfY),
-                end = Offset(sp.x + shelfHalfW, shelfY),
-                strokeWidth = (8f * camera.zoom).coerceIn(2f, 10f),
-                cap = StrokeCap.Round
-            )
-            if (showPlateauLabels) {
-                val plateauText = "Plato L${node.lessonNumber} · ${node.altitudeMeters} m"
-                val measured = textMeasurer.measure(
-                    text = plateauText,
-                    style = TextStyle(
-                        color = if (isDark) Color(0xFFE5E7EB) else Color(0xFF111827),
-                        fontSize = if (camera.zoom >= 0.72f) 11.sp else 9.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                )
-                val preferredLeft = if (sp.x > size.width * 0.5f) {
-                    sp.x - shelfHalfW - measured.size.width - 10f
-                } else {
-                    sp.x + shelfHalfW + 10f
-                }
-                val labelLeft = preferredLeft.coerceIn(
-                    16f,
-                    (size.width - measured.size.width - 16f).coerceAtLeast(16f)
-                )
-                val labelTop = (sp.y - measured.size.height / 2f)
-                    .coerceIn(16f, (size.height - measured.size.height - 16f).coerceAtLeast(16f))
-                drawRoundRect(
-                    color = (if (isDark) Color(0xFF1F2937) else Color.White).copy(alpha = 0.88f),
-                    topLeft = Offset(labelLeft - 5f, labelTop - 2f),
-                    size = androidx.compose.ui.geometry.Size(
-                        measured.size.width + 10f,
-                        measured.size.height + 4f
-                    ),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(6f, 6f)
-                )
-                drawText(
-                    textLayoutResult = measured,
-                    topLeft = Offset(labelLeft, labelTop)
-                )
-            }
-        }
-
-        val fillColor = when {
-            isCompleted -> Color(0xFF16A34A)
-            isUnlocked -> Color(0xFF2563EB)
-            isAvailable -> Color(0xFF94A3B8)
-            else -> Color(0xFF6B7280).copy(alpha = 0.75f)
-        }
-
-        // Active pulse ring
-        if (activeNode?.subchapterId == node.subchapterId) {
-            drawCircle(
-                color = Color(0xFFF59E0B).copy(alpha = 0.35f),
-                radius = radius * 1.48f,
-                center = sp
-            )
-            drawCircle(
-                color = Color(0xFFF59E0B),
-                radius = radius * 1.24f,
-                center = sp,
-                style = Stroke(width = (3f * camera.zoom).coerceAtLeast(1.5f))
-            )
-        }
-
-        drawCircle(color = fillColor, radius = radius, center = sp)
-        drawCircle(
-            color = Color.White,
-            radius = radius,
-            center = sp,
-            style = Stroke(width = (2.5f * camera.zoom).coerceAtLeast(1f))
-        )
-
-        // Show 3-segment pass ring when zoomed in on available nodes
-        if (isAvailable && camera.zoom >= 0.55f) {
-            val arcRadius = radius + (5f * camera.zoom).coerceAtLeast(2f)
-            for (seg in 0 until 3) {
-                val startAngle = -90f + seg * 120f + 8f
-                val sweepAngle = 104f
-                drawArc(
-                    color = if (seg < passesDone) Color(0xFF22C55E) else Color.White.copy(alpha = 0.45f),
-                    startAngle = startAngle,
-                    sweepAngle = sweepAngle,
-                    useCenter = false,
-                    topLeft = Offset(sp.x - arcRadius, sp.y - arcRadius),
-                    size = androidx.compose.ui.geometry.Size(arcRadius * 2f, arcRadius * 2f),
-                    style = Stroke(width = (3.5f * camera.zoom).coerceAtLeast(1.5f), cap = StrokeCap.Round)
-                )
-            }
-        }
-
-        // Code inside node + subchapter label when zoomed in
-        if (camera.zoom >= 0.6f) {
-            val codeLayout = textMeasurer.measure(
-                text = "${node.lessonNumber}${node.subchapterCode}",
-                style = TextStyle(
-                    color = Color.White,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            )
-            drawText(
-                textLayoutResult = codeLayout,
-                topLeft = Offset(
-                    sp.x - codeLayout.size.width / 2f,
-                    sp.y - codeLayout.size.height / 2f
-                )
-            )
-        }
-
-        if (showSubLabels && isAvailable && !node.isPlateau) {
-            val labelText = "${node.subchapterCode}: ${node.titleDe} ($passesDone/3)"
-            val measured = textMeasurer.measure(
-                text = labelText,
-                style = TextStyle(
-                    color = if (isDark) Color.White else Color(0xFF111827),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            )
-            val placeLeft = sp.x > size.width * 0.52f
-            val preferredTx = if (placeLeft) {
-                sp.x - radius - measured.size.width - 10f
-            } else {
-                sp.x + radius + 10f
-            }
-            val tx = preferredTx.coerceIn(
-                16f,
-                (size.width - measured.size.width - 16f).coerceAtLeast(16f)
-            )
-            drawRoundRect(
-                color = (if (isDark) Color(0xFF1F2937) else Color.White).copy(alpha = 0.88f),
-                topLeft = Offset(tx - 5f, sp.y - measured.size.height / 2f - 2f),
-                size = androidx.compose.ui.geometry.Size(
-                    measured.size.width + 10f,
-                    measured.size.height + 4f
-                ),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(6f, 6f)
-            )
-            drawText(
-                textLayoutResult = measured,
-                topLeft = Offset(tx, sp.y - measured.size.height / 2f)
-            )
-        }
-    }
+private fun wrapAngle(rad: Float): Float {
+    val twoPi = (2.0 * PI).toFloat()
+    var r = (rad + PI.toFloat()) % twoPi
+    if (r < 0f) r += twoPi
+    return r - PI.toFloat()
 }
 
 @Composable
 private fun NodeDetailSheet(
-    node: MountainNode,
+    node: Mountain3DNode,
     catalog: CourseCatalog,
     lessonContent: LessonContent?,
     progress: DashboardProgress,

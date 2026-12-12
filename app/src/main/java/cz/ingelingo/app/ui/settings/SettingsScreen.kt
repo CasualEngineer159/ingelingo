@@ -150,6 +150,16 @@ fun SettingsScreen(
                 }
             }
         }
+
+        item {
+            SettingsCard(title = "O aplikaci a licence") {
+                Text(
+                    text = "3D model hory: „Low Poly Mountain Free“ od Poly Craftsman (Sketchfab), licence CC-BY-4.0.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
     }
 }
 

@@ -3,7 +3,9 @@ package cz.ingelingo.app.data
 import cz.ingelingo.app.data.content.CourseContentRepository
 import cz.ingelingo.app.data.model.ExerciseType
 import cz.ingelingo.app.data.repository.StreakCalculator
-import cz.ingelingo.app.ui.learn.MountainGeometry
+import cz.ingelingo.app.ui.learn.mountain3d.Camera3DState
+import cz.ingelingo.app.ui.learn.mountain3d.GlbMountainLoader
+import cz.ingelingo.app.ui.learn.mountain3d.Mountain3DCamera
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -19,8 +21,14 @@ class CourseContentValidationTest {
             File("app/src/main/assets/content/$fileName")
         ).first { it.isFile }.inputStream()
 
+    private fun openModelAsset(fileName: String) =
+        listOf(
+            File("src/main/assets/models/$fileName"),
+            File("app/src/main/assets/models/$fileName")
+        ).first { it.isFile }.inputStream()
+
     @Test
-    fun validatesCatalogMountainNodesPassesAndExercises() {
+    fun validatesCatalogPassesExercisesAnd3DMountainGlb() {
         val repo = CourseContentRepository(::openContentAsset)
         val catalog = repo.loadCatalog()
         assertEquals(16, catalog.lessons.size)
@@ -28,10 +36,24 @@ class CourseContentValidationTest {
             assertEquals("Lesson ${meta.number} missing 5 subchapter titles", 5, meta.subchapterTitlesDe.size)
         }
 
-        val nodes = MountainGeometry.buildNodes(catalog)
-        assertEquals(80, nodes.size)
-        assertEquals(16, nodes.count { it.isPlateau })
-        assertTrue(nodes.last().worldPoint.y < nodes.first().worldPoint.y)
+        val scene3d = openModelAsset("low_poly_mountain_free.glb").use { stream ->
+            GlbMountainLoader.load(stream, catalog)
+        }
+        assertEquals(2, scene3d.meshes.size)
+        assertEquals(80, scene3d.nodes.size)
+        assertEquals(16, scene3d.nodes.count { it.isPlateau })
+        assertTrue(scene3d.peakPosition.y > 3.0f)
+        assertTrue(scene3d.nodes.last().position.y > scene3d.nodes.first().position.y)
+
+        // Verify 3D projection puts overview peak inside portrait viewport
+        val overviewMat = Mountain3DCamera.compute(
+            scene = scene3d,
+            state = Camera3DState(trailProgress = 0.01f, zoomFactor = 0f),
+            viewWidthPx = 1080f,
+            viewHeightPx = 2424f
+        )
+        val peakProj = Mountain3DCamera.projectToScreen(scene3d.peakPosition, overviewMat, 1080f, 2424f)
+        assertTrue("Peak should be visible in whole-mountain overview", peakProj.visible)
 
         val available = repo.getAvailableLessons()
         assertEquals(1, available.size)

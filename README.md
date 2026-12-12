@@ -30,3 +30,8 @@ Pro fungování release workflow je nutné mít v repozitáři nastavené GitHub
 - `KEYSTORE_PASSWORD`
 - `KEY_ALIAS`
 - `KEY_PASSWORD`
+
+## Licence 3D modelu hory
+
+- *Low Poly Mountain Free* — autor **Poly Craftsman** ([Sketchfab](https://sketchfab.com/3d-models/low-poly-mountain-free-dabda46f9be2416c93a4b584be17786b)), licence **CC-BY-4.0**.
+
