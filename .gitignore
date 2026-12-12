@@ -1,0 +1,34 @@
+*.iml
+.gradle
+.kotlin
+/local.properties
+local.properties
+/.idea
+/.idea/
+.DS_Store
+/build
+/app/build
+/captures
+.externalNativeBuild
+.cxx
+
+# Proprietary study materials (never commit or package)
+.src-de/
+*.pdf
+
+# Signing keys, secrets, and local credentials
+signing/
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+keystore.properties
+signing.properties
+secrets.properties
+.env
+.env.*
+
+# Build artifacts
+*.apk
+*.aab
