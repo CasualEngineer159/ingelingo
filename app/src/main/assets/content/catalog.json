@@ -1,0 +1,166 @@
+{
+  "lessons": [
+    {
+      "id": "lesson_01",
+      "number": 1,
+      "level": "A1",
+      "titleDe": "Herzlich willkommen!",
+      "titleCs": "Seznámení, povolání a země",
+      "subtitleCs": "Představení sebe i kolegů, státy, abeceda a čísla 1–10",
+      "grammarSummaryCs": "Oznamovací věta, W-otázky, zjišťovací otázky, časování sloves v přítomném čase",
+      "assetFile": "lesson_01.json",
+      "available": true
+    },
+    {
+      "id": "lesson_02",
+      "number": 2,
+      "level": "A1",
+      "titleDe": "Neu in der Firma",
+      "titleCs": "Ve firmě a osobní dotazník",
+      "subtitleCs": "Oddělení a funkce, jazyky, státní příslušnost a vyšší čísla",
+      "grammarSummaryCs": "Určitý člen v 1. pádě, množné číslo, složená jména, osobní zájmena a inverze",
+      "assetFile": "lesson_02.json",
+      "available": true
+    },
+    {
+      "id": "lesson_03",
+      "number": 3,
+      "level": "A1",
+      "titleDe": "Arbeitsalltag",
+      "titleCs": "Kancelář, technika a e-mail",
+      "subtitleCs": "Vybavení kanceláře, přístroje, barvy a objednávka",
+      "grammarSummaryCs": "Neurčitý a nulový člen, sloveso haben, 4. pád (Akkusativ), tázací Welch-?",
+      "available": false
+    },
+    {
+      "id": "lesson_04",
+      "number": 4,
+      "level": "A1",
+      "titleDe": "Termine wann und wo?",
+      "titleCs": "Termíny, čas a kalendář",
+      "subtitleCs": "Hodiny, dny, měsíce, roční období a domlouvání schůzek",
+      "grammarSummaryCs": "Zápor nicht/kein-, časové předložky, zájmena ve 4. pádě, spojky aber/denn/und/oder",
+      "available": false
+    },
+    {
+      "id": "lesson_05",
+      "number": 5,
+      "level": "A1",
+      "titleDe": "Das Werk",
+      "titleCs": "V závodě a organizační struktura",
+      "subtitleCs": "Prohlídka podniku, bezpečnost, oddělení výroby a média",
+      "grammarSummaryCs": "Modální slovesa v prézentu, větný rámec, místní/časové in a an, préteritum haben/sein",
+      "available": false
+    },
+    {
+      "id": "lesson_06",
+      "number": 6,
+      "level": "A1",
+      "titleDe": "Ein Arbeitsessen",
+      "titleCs": "Pracovní oběd a small talk",
+      "subtitleCs": "Restaurace, objednávání, počasí, rodina a volný čas",
+      "grammarSummaryCs": "Přivlastňovací zájmena v 1. a 4. pádě, mögen, slovesa se změnou kmenové samohlásky",
+      "available": false
+    },
+    {
+      "id": "lesson_07",
+      "number": 7,
+      "level": "A1",
+      "titleDe": "Wo finde ich Sie?",
+      "titleCs": "Popis cesty a stěhování",
+      "subtitleCs": "Orientace ve městě, doprava a úkony při stěhování",
+      "grammarSummaryCs": "Odlučitelné předpony, rozkazovací způsob (Imperativ), místní předložky",
+      "available": false
+    },
+    {
+      "id": "lesson_08",
+      "number": 8,
+      "level": "A1",
+      "titleDe": "Einladung zum Firmenjubiläum",
+      "titleCs": "Výročí firmy a dovolená",
+      "subtitleCs": "Strojírenské pojmy, plánování oslavy a letní aktivity",
+      "grammarSummaryCs": "Předložky ab/seit, modální sollen, Perfekt se sein a větný rámec",
+      "available": false
+    },
+    {
+      "id": "lesson_09",
+      "number": 9,
+      "level": "A1",
+      "titleDe": "Der erste Tag bei Holzer",
+      "titleCs": "Trainee program a práce na PC",
+      "subtitleCs": "Úkoly v odděleních, cestovní náklady a počítačové příkazy",
+      "grammarSummaryCs": "Perfekt s haben, odlučitelné/neodlučitelné předpony v perfektu, ukazovací zájmena",
+      "available": false
+    },
+    {
+      "id": "lesson_10",
+      "number": 10,
+      "level": "A1",
+      "titleDe": "Eine Dienstreise",
+      "titleCs": "Služební cesta a vývoj firmy",
+      "subtitleCs": "Cestování, předpověď počasí, oblečení, grafy a snídaně",
+      "grammarSummaryCs": "Konstrukce nicht/kein ... sondern, modální slovesa v préteritu",
+      "available": false
+    },
+    {
+      "id": "lesson_11",
+      "number": 11,
+      "level": "A2",
+      "titleDe": "Feier mit Kollegen",
+      "titleCs": "Rozloučení s kolegy a dárky",
+      "subtitleCs": "Oslavy, catering a blahopřání",
+      "grammarSummaryCs": "3. pád (Dativ), osobní zájmena v dativu, slovosled s Dat. a Akk., slovesa s dativem",
+      "available": false
+    },
+    {
+      "id": "lesson_12",
+      "number": 12,
+      "level": "A2",
+      "titleDe": "Die neue Wohnung",
+      "titleCs": "Nový byt a zařizování",
+      "subtitleCs": "Bydlení, nábytek, lokalita a infrastruktura",
+      "grammarSummaryCs": "Skloňování přídavných jmen bez členu, Wechselpräpositionen, dvojice sloves (stellen/stehen aj.)",
+      "available": false
+    },
+    {
+      "id": "lesson_13",
+      "number": 13,
+      "level": "A2",
+      "titleDe": "Eine Ausbildung zu …",
+      "titleCs": "Vyučení, strojírenství a historie firmy",
+      "subtitleCs": "Duální vzdělávání, vývoj podniku a rodinná historie",
+      "grammarSummaryCs": "n-Deklination, Präteritum pravidelných, nepravidelných a smíšených sloves",
+      "available": false
+    },
+    {
+      "id": "lesson_14",
+      "number": 14,
+      "level": "A2",
+      "titleDe": "Home-Office, aber wie?",
+      "titleCs": "Home-office, IT a reklamace",
+      "subtitleCs": "Technická podpora, telefonování na hotline a stížnosti",
+      "grammarSummaryCs": "Slovosled ve vedlejších větách s weil, da, wenn, dass",
+      "available": false
+    },
+    {
+      "id": "lesson_15",
+      "number": 15,
+      "level": "A2",
+      "titleDe": "Dienstleistungen",
+      "titleCs": "Správa budov a služby",
+      "subtitleCs": "Úklid, třídění odpadu a hlášení závad",
+      "grammarSummaryCs": "Zvratná slovesa a zájmena, skloňování přídavných jmen po členech",
+      "available": false
+    },
+    {
+      "id": "lesson_16",
+      "number": 16,
+      "level": "A2",
+      "titleDe": "Auf Geschäftsreise",
+      "titleCs": "Služební cesta do Hamburku",
+      "subtitleCs": "Hotelová recepce, letiště, město a reklamace",
+      "grammarSummaryCs": "Nepřímé tázací věty, časové věty s wenn a als, směrové příslovce",
+      "available": false
+    }
+  ]
+}

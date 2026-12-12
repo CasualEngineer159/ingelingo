@@ -1,0 +1,633 @@
+{
+  "id": "lesson_02",
+  "number": 2,
+  "level": "A1",
+  "titleDe": "Neu in der Firma",
+  "titleCs": "Ve firmě a osobní dotazník",
+  "subchapters": [
+    {
+      "id": "l02_a",
+      "code": "A",
+      "titleDe": "Neu in der Firma",
+      "titleCs": "Nástup do firmy a kolegové",
+      "focusCs": "Určité členy der/die/das v 1. pádě a časování sloves arbeiten, machen, wohnen",
+      "xpReward": 20,
+      "exercises": [
+        {
+          "id": "l02_a_ex1",
+          "type": "MULTIPLE_CHOICE",
+          "promptCs": "Vyber správný určitý člen ke slovu „Firma“:",
+          "options": [
+            "die Firma",
+            "der Firma",
+            "das Firma",
+            "den Firma"
+          ],
+          "correctOptionIndex": 0,
+          "explanationCs": "Podstatné jméno Firma je ženského rodu: die Firma (mn. č. die Firmen).",
+          "grammarRefId": "l02_g_articles"
+        },
+        {
+          "id": "l02_a_ex2",
+          "type": "FILL_IN_BLANK",
+          "promptCs": "Doplň správný tvar slovesa arbeiten (pozor na kmen končící na -t): „On pracuje v Praze.“",
+          "sentenceBeforeBlank": "Er ",
+          "sentenceAfterBlank": " in Prag.",
+          "blankHintCs": "3. os. j. č. od arbeiten",
+          "acceptableAnswers": [
+            "arbeitet"
+          ],
+          "explanationCs": "Slovesa s kmenem na -t nebo -d (arbeiten, reden) vkládají před koncovky -st a -t pomocné -e-: er arbeitet, du arbeitest.",
+          "grammarRefId": "l02_g_pronouns"
+        },
+        {
+          "id": "l02_a_ex3",
+          "type": "MATCHING_PAIRS",
+          "promptCs": "Spoj německé výrazy z pracovního prostředí s překladem.",
+          "pairs": [
+            { "id": "p1", "left": "der Kollege", "right": "kolega" },
+            { "id": "p2", "left": "der Mitarbeiter", "right": "zaměstnanec" },
+            { "id": "p3", "left": "das Team", "right": "tým" },
+            { "id": "p4", "left": "die Arbeit", "right": "práce" }
+          ],
+          "explanationCs": "Rozlišuj členy: der Kollege, der Mitarbeiter, das Team, die Arbeit.",
+          "grammarRefId": "l02_g_articles"
+        },
+        {
+          "id": "l02_a_ex4",
+          "type": "TILE_BUILDER",
+          "promptCs": "Sestav větu: „Pracuji jako inženýr ve firmě.“",
+          "tiles": [
+            "bei",
+            "Ich",
+            "arbeite",
+            "Ingenieur",
+            "als",
+            "der",
+            "Firma"
+          ],
+          "acceptableAnswers": [
+            "Ich arbeite als Ingenieur bei der Firma"
+          ],
+          "explanationCs": "Předložka bei se pojí se 3. pádem (bei der Firma) a als vyjadřuje funkci/povolání (jako inženýr).",
+          "grammarRefId": "l02_g_inversion"
+        },
+        {
+          "id": "l02_a_ex5",
+          "type": "TRANSLATION",
+          "direction": "CS_TO_DE",
+          "promptCs": "Přelož do němčiny: „Šéf je milý.“",
+          "acceptableAnswers": [
+            "Der Chef ist nett"
+          ],
+          "explanationCs": "der Chef (šéf) je rodu mužského, přídavné jméno nett = milý.",
+          "grammarRefId": "l02_g_articles"
+        },
+        {
+          "id": "l02_a_ex6",
+          "type": "MULTIPLE_CHOICE",
+          "promptCs": "Jak zní 1. osoba množného čísla (my) od slovesa arbeiten?",
+          "options": [
+            "wir arbeiten",
+            "wir arbeitet",
+            "wir arbeitest",
+            "wir arbeite"
+          ],
+          "correctOptionIndex": 0,
+          "explanationCs": "Pro osoby wir (my) a sie (oni) / Sie (Vy) má sloveso v přítomném čase vždy koncovku -en (tvar infinitivu).",
+          "grammarRefId": "l02_g_pronouns"
+        }
+      ]
+    },
+    {
+      "id": "l02_b",
+      "code": "B",
+      "titleDe": "Im Personalbüro",
+      "titleCs": "Osobní oddělení, jazyky a státní příslušnost",
+      "focusCs": "Složená podstatná jména (Komposita), dotazník a jazyky",
+      "xpReward": 20,
+      "exercises": [
+        {
+          "id": "l02_b_ex1",
+          "type": "MULTIPLE_CHOICE",
+          "promptCs": "Jaký člen má složené podstatné jméno „Personalbüro“?",
+          "options": [
+            "das Personalbüro",
+            "der Personalbüro",
+            "die Personalbüro",
+            "den Personalbüro"
+          ],
+          "correctOptionIndex": 0,
+          "explanationCs": "U složených slov (Komposita) určuje rod vždy poslední slovo: das Büro → das Personalbüro.",
+          "grammarRefId": "l02_g_komposita"
+        },
+        {
+          "id": "l02_b_ex2",
+          "type": "FILL_IN_BLANK",
+          "promptCs": "Doplň slovo pro bydliště: „Moje bydliště je Brno.“",
+          "sentenceBeforeBlank": "Mein ",
+          "sentenceAfterBlank": " ist Brünn.",
+          "blankHintCs": "podstatné jméno (bydliště)",
+          "acceptableAnswers": [
+            "Wohnort"
+          ],
+          "explanationCs": "der Wohnort = bydliště (složeno ze slovesa wohnen + der Ort). Nezapomeň na velké W.",
+          "grammarRefId": "l02_g_komposita"
+        },
+        {
+          "id": "l02_b_ex3",
+          "type": "MATCHING_PAIRS",
+          "promptCs": "Spoj jazyky s českým překladem.",
+          "pairs": [
+            { "id": "p1", "left": "Tschechisch", "right": "čeština" },
+            { "id": "p2", "left": "Deutsch", "right": "němčina" },
+            { "id": "p3", "left": "Französisch", "right": "francouzština" },
+            { "id": "p4", "left": "Spanisch", "right": "španělština" }
+          ],
+          "explanationCs": "Názvy jazyků se v němčině píšou jako podstatná jména s velkým počátečním písmenem.",
+          "grammarRefId": "l02_g_articles"
+        },
+        {
+          "id": "l02_b_ex4",
+          "type": "TILE_BUILDER",
+          "promptCs": "Sestav větu: „Mluvím česky, německy a anglicky.“",
+          "tiles": [
+            "Deutsch",
+            "Ich",
+            "spreche",
+            "Tschechisch",
+            "und",
+            "Englisch"
+          ],
+          "acceptableAnswers": [
+            "Ich spreche Tschechisch Deutsch und Englisch"
+          ],
+          "explanationCs": "U slovesa sprechen v 1. osobě nedochází ke změně kmenové samohlásky: ich spreche.",
+          "grammarRefId": "l02_g_pronouns"
+        },
+        {
+          "id": "l02_b_ex5",
+          "type": "TRANSLATION",
+          "direction": "CS_TO_DE",
+          "promptCs": "Přelož do němčiny: „Kde bydlíš?“ (tykání)",
+          "acceptableAnswers": [
+            "Wo wohnst du"
+          ],
+          "explanationCs": "Wo = kde (místo pobytu), Woher = odkud. 2. osoba od wohnen je du wohnst.",
+          "grammarRefId": "l02_g_pronouns"
+        },
+        {
+          "id": "l02_b_ex6",
+          "type": "MULTIPLE_CHOICE",
+          "promptCs": "Který tvar množného čísla slova „die Sprache“ (jazyk) je správně?",
+          "options": [
+            "die Sprachen",
+            "die Spraches",
+            "die Spracher",
+            "die Sprache"
+          ],
+          "correctOptionIndex": 0,
+          "explanationCs": "Podstatná jména ženského rodu končící na -e tvoří množné číslo téměř vždy příponou -n: die Sprache → die Sprachen.",
+          "grammarRefId": "l02_g_plural"
+        }
+      ]
+    },
+    {
+      "id": "l02_c",
+      "code": "C",
+      "titleDe": "Das Team",
+      "titleCs": "Oddělení, funkce a množné číslo",
+      "focusCs": "Organizace firmy, osobní zájmena v 1. pádě a množné číslo",
+      "xpReward": 20,
+      "exercises": [
+        {
+          "id": "l02_c_ex1",
+          "type": "MULTIPLE_CHOICE",
+          "promptCs": "Jak zní množné číslo výrazu „der Mitarbeiter“?",
+          "options": [
+            "die Mitarbeiter",
+            "die Mitarbeiters",
+            "die Mitarbeiteren",
+            "die Mitarbeitere"
+          ],
+          "correctOptionIndex": 0,
+          "explanationCs": "Podstatná jména mužského rodu zakončená na -er nemají v množném čísle žádnou příponu, mění se jen člen na die.",
+          "grammarRefId": "l02_g_plural"
+        },
+        {
+          "id": "l02_c_ex2",
+          "type": "FILL_IN_BLANK",
+          "promptCs": "Doplň osobní zájmeno pro „vy všichni“ (2. os. mn. č.): „Vy jste v týmu.“",
+          "sentenceBeforeBlank": "",
+          "sentenceAfterBlank": " seid im Team.",
+          "blankHintCs": "zájmeno 2. os. mn. č.",
+          "acceptableAnswers": [
+            "Ihr"
+          ],
+          "explanationCs": "ihr = vy (tykání více osobám). Se slovesem sein má tvar ihr seid.",
+          "grammarRefId": "l02_g_pronouns"
+        },
+        {
+          "id": "l02_c_ex3",
+          "type": "MATCHING_PAIRS",
+          "promptCs": "Spoj firemní pozice s českým překladem.",
+          "pairs": [
+            { "id": "p1", "left": "der Geschäftsführer", "right": "jednatel, ředitel" },
+            { "id": "p2", "left": "die Abteilung", "right": "oddělení" },
+            { "id": "p3", "left": "der Teamleiter", "right": "vedoucí týmu" },
+            { "id": "p4", "left": "der Assistent", "right": "asistent" }
+          ],
+          "explanationCs": "Složeniny jako Teamleiter nebo Marketingabteilung nesou člen podle své druhé části.",
+          "grammarRefId": "l02_g_komposita"
+        },
+        {
+          "id": "l02_c_ex4",
+          "type": "TILE_BUILDER",
+          "promptCs": "Sestav větu: „Jsme kolegové a učíme se německy.“",
+          "tiles": [
+            "lernen",
+            "Wir",
+            "sind",
+            "Kollegen",
+            "und",
+            "Deutsch"
+          ],
+          "acceptableAnswers": [
+            "Wir sind Kollegen und lernen Deutsch"
+          ],
+          "explanationCs": "Pro osobu wir má sloveso sein tvar sind a lernen končí na -en.",
+          "grammarRefId": "l02_g_pronouns"
+        },
+        {
+          "id": "l02_c_ex5",
+          "type": "TRANSLATION",
+          "direction": "CS_TO_DE",
+          "promptCs": "Přelož do němčiny: „Ona je vedoucí marketingu.“ (použij Marketingleiterin)",
+          "acceptableAnswers": [
+            "Sie ist Marketingleiterin"
+          ],
+          "explanationCs": "Ženská forma pozice se tvoří příponou -in: der Marketingleiter → die Marketingleiterin.",
+          "grammarRefId": "l02_g_komposita"
+        },
+        {
+          "id": "l02_c_ex6",
+          "type": "FILL_IN_BLANK",
+          "promptCs": "Doplň určitý člen v množném čísle pro „oddělení“:",
+          "sentenceBeforeBlank": "",
+          "sentenceAfterBlank": " Abteilungen arbeiten zusammen.",
+          "blankHintCs": "člen v mn. č.",
+          "acceptableAnswers": [
+            "Die"
+          ],
+          "explanationCs": "Všech 3 rodů v množném čísle (1. pád) má jednotný určitý člen die.",
+          "grammarRefId": "l02_g_articles"
+        }
+      ]
+    },
+    {
+      "id": "l02_d",
+      "code": "D",
+      "titleDe": "Arbeiten hier und dort",
+      "titleCs": "Inverze ve větě a pozdravy na rozloučenou",
+      "focusCs": "Slovosled při změně prvního větného členu (inverze), příslovce času a místa",
+      "xpReward": 20,
+      "exercises": [
+        {
+          "id": "l02_d_ex1",
+          "type": "MULTIPLE_CHOICE",
+          "promptCs": "Která věta má správný slovosled (inverzi)? „Dnes pracujeme společně.“",
+          "options": [
+            "Heute arbeiten wir zusammen.",
+            "Heute wir arbeiten zusammen.",
+            "Wir heute arbeiten zusammen.",
+            "Heute arbeiten zusammen wir."
+          ],
+          "correctOptionIndex": 0,
+          "explanationCs": "Pokud na 1. místo dáme příslovce (Heute), musí jít vyčasované sloveso (arbeiten) na 2. místo a podmět (wir) hned za něj.",
+          "grammarRefId": "l02_g_inversion"
+        },
+        {
+          "id": "l02_d_ex2",
+          "type": "FILL_IN_BLANK",
+          "promptCs": "Doplň sloveso ve správném pořadí: „Teď už jdu domů / teď odcházím.“",
+          "sentenceBeforeBlank": "Jetzt ",
+          "sentenceAfterBlank": " ich.",
+          "blankHintCs": "1. os. j. č. od gehen",
+          "acceptableAnswers": [
+            "gehe"
+          ],
+          "explanationCs": "Po příslovci Jetzt (teď) následuje na 2. pozici sloveso gehe a poté podmět ich.",
+          "grammarRefId": "l02_g_inversion"
+        },
+        {
+          "id": "l02_d_ex3",
+          "type": "MATCHING_PAIRS",
+          "promptCs": "Spoj pozdravy na rozloučenou a fráze o tom, jak se máš.",
+          "pairs": [
+            { "id": "p1", "left": "Auf Wiedersehen!", "right": "Na shledanou (formální)" },
+            { "id": "p2", "left": "Tschüss!", "right": "Ahoj / Čau (rozloučení)" },
+            { "id": "p3", "left": "Bis morgen!", "right": "Na shledanou zítra!" },
+            { "id": "p4", "left": "Es geht mir gut.", "right": "Mám se dobře." }
+          ],
+          "explanationCs": "Rozlišuj formální Auf Wiedersehen a neformální Tschüss / Bis bald.",
+          "grammarRefId": "l02_g_inversion"
+        },
+        {
+          "id": "l02_d_ex4",
+          "type": "TILE_BUILDER",
+          "promptCs": "Sestav větu s inverzí: „V Praze pracuje mnoho inženýrů.“",
+          "tiles": [
+            "arbeiten",
+            "In",
+            "Prag",
+            "viele",
+            "Ingenieure",
+            "arbeitet"
+          ],
+          "acceptableAnswers": [
+            "In Prag arbeiten viele Ingenieure"
+          ],
+          "explanationCs": "Podmět „viele Ingenieure“ je v množném čísle, proto sloveso má tvar arbeiten a stojí na 2. místě za „In Prag“.",
+          "grammarRefId": "l02_g_inversion"
+        },
+        {
+          "id": "l02_d_ex5",
+          "type": "TRANSLATION",
+          "direction": "CS_TO_DE",
+          "promptCs": "Přelož do němčiny: „Bohužel se nemám moc dobře.“",
+          "acceptableAnswers": [
+            "Leider geht es mir nicht so gut",
+            "Es geht mir leider nicht so gut"
+          ],
+          "explanationCs": "Příslovce leider znamená bohužel. Při umístění na začátek věty následuje sloveso geht.",
+          "grammarRefId": "l02_g_inversion"
+        },
+        {
+          "id": "l02_d_ex6",
+          "type": "TRANSLATION",
+          "direction": "DE_TO_CS",
+          "promptCs": "Přelož do češtiny: „Wie geht es Ihnen?“",
+          "acceptableAnswers": [
+            "Jak se máte"
+          ],
+          "explanationCs": "Wie geht es Ihnen? je zdvořilé (vykací) zeptání, jak se druhý člověk má.",
+          "grammarRefId": "l02_g_pronouns"
+        }
+      ]
+    },
+    {
+      "id": "l02_e",
+      "code": "E",
+      "titleDe": "Schlusspunkt",
+      "titleCs": "Souhrn a opakování Lekce 2",
+      "focusCs": "Komplexní procvičení členů, složenin, časování a inverze z Lekce 2",
+      "xpReward": 25,
+      "exercises": [
+        {
+          "id": "l02_e_ex1",
+          "type": "MULTIPLE_CHOICE",
+          "promptCs": "Který člen patří ke složenému slovu „Finanzabteilung“?",
+          "options": [
+            "die Finanzabteilung",
+            "der Finanzabteilung",
+            "das Finanzabteilung",
+            "den Finanzabteilung"
+          ],
+          "correctOptionIndex": 0,
+          "explanationCs": "Základní slovo na konci je die Abteilung, takže celá složenina je rodu ženského: die Finanzabteilung.",
+          "grammarRefId": "l02_g_komposita"
+        },
+        {
+          "id": "l02_e_ex2",
+          "type": "FILL_IN_BLANK",
+          "promptCs": "Doplň správný tvar slovesa reden (mluvit, kmen na -d): „Mluvíš příliš rychle.“",
+          "sentenceBeforeBlank": "Du ",
+          "sentenceAfterBlank": " sehr schnell.",
+          "blankHintCs": "2. os. j. č. od reden",
+          "acceptableAnswers": [
+            "redest"
+          ],
+          "explanationCs": "Slovesa s kmenem na -d nebo -t vkládají -e-: du redest, er redet.",
+          "grammarRefId": "l02_g_pronouns"
+        },
+        {
+          "id": "l02_e_ex3",
+          "type": "TILE_BUILDER",
+          "promptCs": "Sestav větu: „Zítra pracujeme v kanceláři.“",
+          "tiles": [
+            "Morgen",
+            "wir",
+            "arbeiten",
+            "im",
+            "Büro",
+            "arbeitet"
+          ],
+          "acceptableAnswers": [
+            "Morgen arbeiten wir im Büro"
+          ],
+          "explanationCs": "Morgen (zítra) stojí na 1. pozici, sloveso arbeiten na 2. pozici a podmět wir na 3. pozici. im = in dem.",
+          "grammarRefId": "l02_g_inversion"
+        },
+        {
+          "id": "l02_e_ex4",
+          "type": "MATCHING_PAIRS",
+          "promptCs": "Spoj příslovce a otázky z Lekce 2 s významem.",
+          "pairs": [
+            { "id": "p1", "left": "Warum?", "right": "Proč?" },
+            { "id": "p2", "left": "Wie viele?", "right": "Kolik?" },
+            { "id": "p3", "left": "schon", "right": "už, již" },
+            { "id": "p4", "left": "noch", "right": "ještě" }
+          ],
+          "explanationCs": "Dvojice schon (už) a noch (ještě) se často objevuje v zadáních i testech.",
+          "grammarRefId": "l02_g_inversion"
+        },
+        {
+          "id": "l02_e_ex5",
+          "type": "TRANSLATION",
+          "direction": "CS_TO_DE",
+          "promptCs": "Přelož do němčiny: „Žijeme a pracujeme v Německu.“",
+          "acceptableAnswers": [
+            "Wir leben und arbeiten in Deutschland"
+          ],
+          "explanationCs": "leben = žít, arbeiten = pracovat. Pro wir mají obě slovesa koncovku -en.",
+          "grammarRefId": "l02_g_pronouns"
+        },
+        {
+          "id": "l02_e_ex6",
+          "type": "FILL_IN_BLANK",
+          "promptCs": "Doplň tvar množného čísla slova „das Büro“:",
+          "sentenceBeforeBlank": "Die ",
+          "sentenceAfterBlank": " sind modern.",
+          "blankHintCs": "mn. č. od das Büro",
+          "acceptableAnswers": [
+            "Büros"
+          ],
+          "explanationCs": "Podstatná jména končící na plnou samohlásku (-o, -a, -i, -u) tvoří množné číslo příponou -s: das Büro → die Büros.",
+          "grammarRefId": "l02_g_plural"
+        }
+      ]
+    }
+  ],
+  "vocabulary": [
+    { "id": "v02_01", "lessonNumber": 2, "subchapterCode": "A", "article": "die", "german": "Firma", "plural": "Firmen", "czech": "firma", "partOfSpeech": "podstatné jméno", "exampleDe": "Die Firma ist international.", "exampleCs": "Ta firma je mezinárodní." },
+    { "id": "v02_02", "lessonNumber": 2, "subchapterCode": "A", "article": "die", "german": "Arbeit", "plural": "-en", "czech": "práce", "partOfSpeech": "podstatné jméno" },
+    { "id": "v02_03", "lessonNumber": 2, "subchapterCode": "A", "german": "arbeiten", "czech": "pracovat", "partOfSpeech": "sloveso", "exampleDe": "Er arbeitet bei Skoda.", "exampleCs": "Pracuje ve Škodovce." },
+    { "id": "v02_04", "lessonNumber": 2, "subchapterCode": "A", "article": "der", "german": "Kollege", "plural": "-n", "czech": "kolega", "partOfSpeech": "podstatné jméno" },
+    { "id": "v02_05", "lessonNumber": 2, "subchapterCode": "A", "article": "die", "german": "Kollegin", "plural": "-nen", "czech": "kolegyně", "partOfSpeech": "podstatné jméno" },
+    { "id": "v02_06", "lessonNumber": 2, "subchapterCode": "A", "article": "der", "german": "Mitarbeiter", "plural": "-", "czech": "zaměstnanec", "partOfSpeech": "podstatné jméno" },
+    { "id": "v02_07", "lessonNumber": 2, "subchapterCode": "A", "article": "das", "german": "Team", "plural": "-s", "czech": "tým", "partOfSpeech": "podstatné jméno" },
+    { "id": "v02_08", "lessonNumber": 2, "subchapterCode": "A", "article": "der", "german": "Chef", "plural": "-s", "czech": "šéf", "partOfSpeech": "podstatné jméno" },
+    { "id": "v02_09", "lessonNumber": 2, "subchapterCode": "A", "german": "nett", "czech": "milý", "partOfSpeech": "přídavné jméno" },
+    { "id": "v02_10", "lessonNumber": 2, "subchapterCode": "A", "german": "neu", "czech": "nový", "partOfSpeech": "přídavné jméno" },
+    { "id": "v02_11", "lessonNumber": 2, "subchapterCode": "B", "article": "das", "german": "Personalbüro", "plural": "-s", "czech": "kancelář personálního oddělení", "partOfSpeech": "podstatné jméno" },
+    { "id": "v02_12", "lessonNumber": 2, "subchapterCode": "B", "article": "die", "german": "Sprache", "plural": "-n", "czech": "jazyk", "partOfSpeech": "podstatné jméno" },
+    { "id": "v02_13", "lessonNumber": 2, "subchapterCode": "B", "article": "die", "german": "Staatsangehörigkeit", "plural": "-en", "czech": "státní příslušnost", "partOfSpeech": "podstatné jméno" },
+    { "id": "v02_14", "lessonNumber": 2, "subchapterCode": "B", "article": "der", "german": "Wohnort", "plural": "-e", "czech": "bydliště", "partOfSpeech": "podstatné jméno" },
+    { "id": "v02_15", "lessonNumber": 2, "subchapterCode": "B", "article": "die", "german": "Handynummer", "plural": "-n", "czech": "číslo mobilního telefonu", "partOfSpeech": "podstatné jméno" },
+    { "id": "v02_16", "lessonNumber": 2, "subchapterCode": "B", "article": "die", "german": "Vorwahl", "plural": "-en", "czech": "telefonní předvolba", "partOfSpeech": "podstatné jméno" },
+    { "id": "v02_17", "lessonNumber": 2, "subchapterCode": "B", "german": "Deutsch", "czech": "němčina, německy", "partOfSpeech": "podstatné jméno" },
+    { "id": "v02_18", "lessonNumber": 2, "subchapterCode": "B", "german": "Englisch", "czech": "angličtina, anglicky", "partOfSpeech": "podstatné jméno" },
+    { "id": "v02_19", "lessonNumber": 2, "subchapterCode": "B", "german": "Tschechisch", "czech": "čeština, česky", "partOfSpeech": "podstatné jméno" },
+    { "id": "v02_20", "lessonNumber": 2, "subchapterCode": "B", "german": "Französisch", "czech": "francouzština", "partOfSpeech": "podstatné jméno" },
+    { "id": "v02_21", "lessonNumber": 2, "subchapterCode": "B", "german": "wohnen", "czech": "bydlet", "partOfSpeech": "sloveso" },
+    { "id": "v02_22", "lessonNumber": 2, "subchapterCode": "B", "german": "leben", "czech": "žít", "partOfSpeech": "sloveso" },
+    { "id": "v02_23", "lessonNumber": 2, "subchapterCode": "C", "article": "die", "german": "Abteilung", "plural": "-en", "czech": "oddělení", "partOfSpeech": "podstatné jméno" },
+    { "id": "v02_24", "lessonNumber": 2, "subchapterCode": "C", "article": "die", "german": "Finanzabteilung", "plural": "-en", "czech": "finanční oddělení", "partOfSpeech": "podstatné jméno" },
+    { "id": "v02_25", "lessonNumber": 2, "subchapterCode": "C", "article": "die", "german": "IT-Abteilung", "plural": "-en", "czech": "IT oddělení", "partOfSpeech": "podstatné jméno" },
+    { "id": "v02_26", "lessonNumber": 2, "subchapterCode": "C", "article": "die", "german": "Geschäftsführung", "czech": "vedení podniku", "partOfSpeech": "podstatné jméno" },
+    { "id": "v02_27", "lessonNumber": 2, "subchapterCode": "C", "article": "der", "german": "Geschäftsführer", "plural": "-", "czech": "jednatel, ředitel", "partOfSpeech": "podstatné jméno" },
+    { "id": "v02_28", "lessonNumber": 2, "subchapterCode": "C", "article": "der", "german": "Assistent", "plural": "-en", "czech": "asistent", "partOfSpeech": "podstatné jméno" },
+    { "id": "v02_29", "lessonNumber": 2, "subchapterCode": "C", "article": "der", "german": "Manager", "plural": "-", "czech": "manažer", "partOfSpeech": "podstatné jméno" },
+    { "id": "v02_30", "lessonNumber": 2, "subchapterCode": "C", "article": "der", "german": "Leiter", "plural": "-", "czech": "vedoucí, ředitel", "partOfSpeech": "podstatné jméno" },
+    { "id": "v02_31", "lessonNumber": 2, "subchapterCode": "C", "german": "lernen", "czech": "učit se", "partOfSpeech": "sloveso" },
+    { "id": "v02_32", "lessonNumber": 2, "subchapterCode": "C", "german": "international", "czech": "mezinárodní", "partOfSpeech": "přídavné jméno" },
+    { "id": "v02_33", "lessonNumber": 2, "subchapterCode": "C", "german": "weltweit", "czech": "celosvětový", "partOfSpeech": "přídavné jméno" },
+    { "id": "v02_34", "lessonNumber": 2, "subchapterCode": "D", "german": "heute", "czech": "dnes", "partOfSpeech": "příslovce" },
+    { "id": "v02_35", "lessonNumber": 2, "subchapterCode": "D", "german": "morgen", "czech": "zítra", "partOfSpeech": "příslovce" },
+    { "id": "v02_36", "lessonNumber": 2, "subchapterCode": "D", "german": "jetzt", "czech": "teď", "partOfSpeech": "příslovce" },
+    { "id": "v02_37", "lessonNumber": 2, "subchapterCode": "D", "german": "hier", "czech": "zde, tu", "partOfSpeech": "příslovce" },
+    { "id": "v02_38", "lessonNumber": 2, "subchapterCode": "D", "german": "dort", "czech": "tam", "partOfSpeech": "příslovce" },
+    { "id": "v02_39", "lessonNumber": 2, "subchapterCode": "D", "german": "leider", "czech": "bohužel", "partOfSpeech": "příslovce" },
+    { "id": "v02_40", "lessonNumber": 2, "subchapterCode": "D", "german": "zusammen", "czech": "spolu, dohromady", "partOfSpeech": "příslovce" },
+    { "id": "v02_41", "lessonNumber": 2, "subchapterCode": "D", "german": "schnell", "czech": "rychlý, rychle", "partOfSpeech": "přídavné jméno" },
+    { "id": "v02_42", "lessonNumber": 2, "subchapterCode": "E", "german": "reden", "czech": "mluvit, hovořit", "partOfSpeech": "sloveso" },
+    { "id": "v02_43", "lessonNumber": 2, "subchapterCode": "E", "german": "sagen", "czech": "říci, říkat", "partOfSpeech": "sloveso" },
+    { "id": "v02_44", "lessonNumber": 2, "subchapterCode": "E", "german": "glauben", "czech": "myslet, věřit", "partOfSpeech": "sloveso" },
+    { "id": "v02_45", "lessonNumber": 2, "subchapterCode": "E", "german": "schon", "czech": "již, už", "partOfSpeech": "příslovce" },
+    { "id": "v02_46", "lessonNumber": 2, "subchapterCode": "E", "german": "noch", "czech": "ještě", "partOfSpeech": "příslovce" },
+    { "id": "v02_47", "lessonNumber": 2, "subchapterCode": "E", "german": "Warum?", "czech": "Proč?", "partOfSpeech": "tázací zájmeno" },
+    { "id": "v02_48", "lessonNumber": 2, "subchapterCode": "E", "german": "Wie viele?", "czech": "Kolik?", "partOfSpeech": "tázací zájmeno" },
+    { "id": "v02_49", "lessonNumber": 2, "subchapterCode": "E", "german": "Wo?", "czech": "Kde?", "partOfSpeech": "tázací zájmeno" }
+  ],
+  "grammar": [
+    {
+      "id": "l02_g_articles",
+      "lessonNumber": 2,
+      "titleCs": "Určitý člen v 1. pádě (Nominativ)",
+      "summaryCs": "Německá podstatná jména mají tři rody a v množném čísle jednotný člen die.",
+      "rulesCs": [
+        "Rod mužský (Maskulinum): der (der Kollege, der Chef).",
+        "Rod ženský (Femininum): die (die Firma, die Abteilung).",
+        "Rod střední (Neutrum): das (das Büro, das Team).",
+        "Množné číslo (Plural) má pro všechny rody člen die (die Kollegen, die Büros)."
+      ],
+      "tables": [
+        {
+          "headers": ["Rod", "Člen (1. pád)", "Příklad"],
+          "rows": [
+            ["Mužský", "der", "der Mitarbeiter"],
+            ["Ženský", "die", "die Firma"],
+            ["Střední", "das", "das Team"],
+            ["Množné číslo", "die", "die Abteilungen"]
+          ]
+        }
+      ],
+      "examples": [
+        { "de": "Der Chef arbeitet hier.", "cs": "Šéf pracuje tady." },
+        { "de": "Die Büros sind groß.", "cs": "Kanceláře jsou velké." }
+      ]
+    },
+    {
+      "id": "l02_g_pronouns",
+      "lessonNumber": 2,
+      "titleCs": "Osobní zájmena a časování sloves (včetně -t/-d)",
+      "summaryCs": "Přehled všech osobních zájmen v 1. pádě a pravidlo pro slovesa s kmenem na -t nebo -d.",
+      "rulesCs": [
+        "Osobní zájmena v množném čísle: wir (my), ihr (vy – tykání skupině), sie (oni), Sie (Vy – formálně).",
+        "Koncovky přítomného času: wir -en, ihr -t, sie/Sie -en.",
+        "Slovesa s kmenem končícím na -t nebo -d (arbeiten, reden, antworten) vkládají u du, er/sie/es a ihr pomocné -e-."
+      ],
+      "tables": [
+        {
+          "headers": ["Osoba", "machen", "arbeiten (kmen -t)", "sein"],
+          "rows": [
+            ["ich", "mache", "arbeite", "bin"],
+            ["du", "machst", "arbeitest", "bist"],
+            ["er / sie / es", "macht", "arbeitet", "ist"],
+            ["wir", "machen", "arbeiten", "sind"],
+            ["ihr", "macht", "arbeitet", "seid"],
+            ["sie / Sie", "machen", "arbeiten", "sind"]
+          ]
+        }
+      ],
+      "examples": [
+        { "de": "Er arbeitet in der IT-Abteilung.", "cs": "Pracuje v IT oddělení." },
+        { "de": "Ihr seid neu im Team.", "cs": "Jste v týmu noví." }
+      ]
+    },
+    {
+      "id": "l02_g_plural",
+      "lessonNumber": 2,
+      "titleCs": "Tvorba množného čísla podstatných jmen",
+      "summaryCs": "Množné číslo je vhodné učit se vždy rovnou se slovíčkem, ale existují spolehlivé vzorce.",
+      "rulesCs": [
+        "Podstatná jména ženského rodu na -e nebo -ung, -heit, -keit přibírají -(e)n: die Sprache → die Sprachen, die Abteilung → die Abteilungen.",
+        "Mužská podstatná jména na -er (der Mitarbeiter, der Leiter) zůstávají v mn. č. bez koncovky: die Mitarbeiter.",
+        "Slova cizího původu a slova na samohlásku (-o, -a, -i) přibírají -s: das Büro → die Büros, das Team → die Teams."
+      ],
+      "examples": [
+        { "de": "Viele Sprachen sind wichtig.", "cs": "Mnoho jazyků je důležitých." },
+        { "de": "Die Teams arbeiten zusammen.", "cs": "Týmy pracují společně." }
+      ]
+    },
+    {
+      "id": "l02_g_komposita",
+      "lessonNumber": 2,
+      "titleCs": "Složená podstatná jména (Komposita)",
+      "summaryCs": "Němčina často spojuje dvě slova v jedno. Rod i množné číslo určuje vždy poslední slovo.",
+      "rulesCs": [
+        "První slovo upřesňuje význam, druhé je nositelem rodu a pádu.",
+        "Příklad: Personal + das Büro = das Personalbüro.",
+        "Příklad: Finanz + die Abteilung = die Finanzabteilung.",
+        "Příklad: Team + der Leiter = der Teamleiter."
+      ],
+      "examples": [
+        { "de": "Die IT-Abteilung ist im zweiten Stock.", "cs": "IT oddělení je ve druhém patře." }
+      ]
+    },
+    {
+      "id": "l02_g_inversion",
+      "lessonNumber": 2,
+      "titleCs": "Inverze podmětu v oznamovací větě",
+      "summaryCs": "Když věta začíná příslovcem nebo předložkovým spojením, podmět se přesouvá za sloveso.",
+      "rulesCs": [
+        "Sloveso si i při změně pořadí slov hlídá 2. větnou pozici.",
+        "Pořadí při inverzi: [Příslovce / Místo / Čas] + [Sloveso] + [Podmět] + [Zbytek věty].",
+        "Tento jev se v češtině neprojevuje tak přísně, ale u zkoušky je chybný slovosled bodově penalizován."
+      ],
+      "tables": [
+        {
+          "headers": ["1. místo", "2. místo (Sloveso)", "3. místo (Podmět)", "Zbytek"],
+          "rows": [
+            ["Wir", "arbeiten", "heute", "zusammen."],
+            ["Heute", "arbeiten", "wir", "zusammen."],
+            ["In Prag", "leben", "viele", "Studenten."]
+          ]
+        }
+      ],
+      "examples": [
+        { "de": "Morgen fahren wir nach Dresden.", "cs": "Zítra jedeme do Drážďan." }
+      ]
+    }
+  ]
+}
