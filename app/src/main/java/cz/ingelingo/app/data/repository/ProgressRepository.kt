@@ -5,12 +5,16 @@ import cz.ingelingo.app.data.local.MistakeDao
 import cz.ingelingo.app.data.local.MistakeEntity
 import cz.ingelingo.app.data.local.ProgressDao
 import cz.ingelingo.app.data.local.SubchapterProgressEntity
+import cz.ingelingo.app.data.model.CourseCatalog
 import cz.ingelingo.app.data.model.LessonContent
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+
+const val SUMMIT_ALTITUDE_METERS = 2962
+const val DEFAULT_PASSES_PER_SUBCHAPTER = 3
 
 data class DashboardProgress(
     val totalXp: Int,
@@ -19,8 +23,13 @@ data class DashboardProgress(
     val subchapterProgress: Map<String, SubchapterProgressEntity>,
     val unlockedLessonIds: Set<String>,
     val unlockedSubchapterIds: Set<String>,
+    val completedSubchapterIds: Set<String>,
     val dueMistakesCount: Int,
-    val totalMistakesCount: Int
+    val totalMistakesCount: Int,
+    val currentAltitudeMeters: Int,
+    val summitAltitudeMeters: Int = SUMMIT_ALTITUDE_METERS,
+    val completedPassesTotal: Int,
+    val totalCoursePasses: Int
 )
 
 object DateHelper {
@@ -61,14 +70,18 @@ object StreakCalculator {
     }
 }
 
-/** Coordinates Room persistence for lessons, daily XP, streaks, and SRS mistakes. */
+/** Coordinates Room persistence for multi-pass lessons, mountain altitude, streaks, and SRS mistakes. */
 class ProgressRepository(
     private val progressDao: ProgressDao,
     private val mistakeDao: MistakeDao
 ) {
 
-    fun observeDashboardProgress(lessons: List<LessonContent>): Flow<DashboardProgress> {
+    fun observeDashboardProgress(
+        catalog: CourseCatalog,
+        loadedLessons: Map<String, LessonContent>
+    ): Flow<DashboardProgress> {
         val today = DateHelper.todayIso()
+        val availableLessons = catalog.lessons.mapNotNull { loadedLessons[it.id] }
         return combine(
             progressDao.observeSubchapterProgress(),
             progressDao.observeDailyActivity(),
@@ -83,23 +96,63 @@ class ProgressRepository(
 
             val unlockedLessons = LinkedHashSet<String>()
             val unlockedSubchapters = LinkedHashSet<String>()
-            lessons.forEachIndexed { lessonIdx, lesson ->
+            val completedSubchapters = LinkedHashSet<String>()
+
+            availableLessons.forEachIndexed { lessonIdx, lesson ->
                 val prevLessonCompleted = if (lessonIdx == 0) {
                     true
                 } else {
-                    val prev = lessons[lessonIdx - 1]
-                    prev.subchapters.all { (progressMap[it.id]?.completedCount ?: 0) > 0 }
+                    val prev = availableLessons[lessonIdx - 1]
+                    prev.subchapters.all { sub ->
+                        val required = sub.passes.size.coerceAtLeast(1)
+                        (progressMap[sub.id]?.highestPassCompleted ?: 0) >= required
+                    }
                 }
                 if (prevLessonCompleted) {
                     unlockedLessons.add(lesson.id)
                     lesson.subchapters.forEachIndexed { subIdx, sub ->
-                        val prevSubCompleted = subIdx == 0 ||
-                            (progressMap[lesson.subchapters[subIdx - 1].id]?.completedCount ?: 0) > 0
-                        if (prevSubCompleted) {
+                        val required = sub.passes.size.coerceAtLeast(1)
+                        val done = (progressMap[sub.id]?.highestPassCompleted ?: 0) >= required
+                        if (done) {
+                            completedSubchapters.add(sub.id)
+                        }
+                        val prevSubDone = if (subIdx == 0) {
+                            true
+                        } else {
+                            val prevSub = lesson.subchapters[subIdx - 1]
+                            val prevReq = prevSub.passes.size.coerceAtLeast(1)
+                            (progressMap[prevSub.id]?.highestPassCompleted ?: 0) >= prevReq
+                        }
+                        if (prevSubDone) {
                             unlockedSubchapters.add(sub.id)
                         }
                     }
                 }
+            }
+
+            var completedPassesTotal = 0
+            var totalCoursePasses = 0
+            for (meta in catalog.lessons) {
+                val content = loadedLessons[meta.id]
+                if (content != null) {
+                    for (sub in content.subchapters) {
+                        val subTotal = sub.passes.size.coerceAtLeast(1)
+                        totalCoursePasses += subTotal
+                        completedPassesTotal += (progressMap[sub.id]?.highestPassCompleted ?: 0)
+                            .coerceIn(0, subTotal)
+                    }
+                } else {
+                    val subCount = meta.subchapterTitlesDe.size.coerceAtLeast(5)
+                    totalCoursePasses += subCount * DEFAULT_PASSES_PER_SUBCHAPTER
+                }
+            }
+
+            val altitude = if (totalCoursePasses > 0) {
+                ((completedPassesTotal.toFloat() / totalCoursePasses.toFloat()) * SUMMIT_ALTITUDE_METERS)
+                    .toInt()
+                    .coerceIn(0, SUMMIT_ALTITUDE_METERS)
+            } else {
+                0
             }
 
             DashboardProgress(
@@ -109,15 +162,21 @@ class ProgressRepository(
                 subchapterProgress = progressMap,
                 unlockedLessonIds = unlockedLessons,
                 unlockedSubchapterIds = unlockedSubchapters,
+                completedSubchapterIds = completedSubchapters,
                 dueMistakesCount = dueMistakes.size,
-                totalMistakesCount = allMistakes.size
+                totalMistakesCount = allMistakes.size,
+                currentAltitudeMeters = altitude,
+                summitAltitudeMeters = SUMMIT_ALTITUDE_METERS,
+                completedPassesTotal = completedPassesTotal,
+                totalCoursePasses = totalCoursePasses
             )
         }
     }
 
-    suspend fun recordSubchapterCompletion(
+    suspend fun recordPassCompletion(
         lessonId: String,
         subchapterId: String,
+        passNumber: Int,
         xpEarned: Int,
         accuracyPercent: Int
     ) {
@@ -130,7 +189,8 @@ class ProgressRepository(
                 completedCount = (existing?.completedCount ?: 0) + 1,
                 bestAccuracyPercent = maxOf(existing?.bestAccuracyPercent ?: 0, accuracyPercent),
                 totalXpEarned = (existing?.totalXpEarned ?: 0) + xpEarned,
-                lastCompletedAtMillis = now
+                lastCompletedAtMillis = now,
+                highestPassCompleted = maxOf(existing?.highestPassCompleted ?: 0, passNumber)
             )
         )
         addDailyXp(xpEarned)
@@ -144,18 +204,18 @@ class ProgressRepository(
         val now = System.currentTimeMillis()
         for (sub in lesson.subchapters) {
             val existing = progressDao.getSubchapterProgress(sub.id)
-            if (existing == null || existing.completedCount == 0) {
-                progressDao.upsertSubchapterProgress(
-                    SubchapterProgressEntity(
-                        subchapterId = sub.id,
-                        lessonId = lesson.id,
-                        completedCount = 1,
-                        bestAccuracyPercent = maxOf(existing?.bestAccuracyPercent ?: 0, accuracyPercent),
-                        totalXpEarned = existing?.totalXpEarned ?: 0,
-                        lastCompletedAtMillis = now
-                    )
+            val maxPass = sub.passes.size.coerceAtLeast(1)
+            progressDao.upsertSubchapterProgress(
+                SubchapterProgressEntity(
+                    subchapterId = sub.id,
+                    lessonId = lesson.id,
+                    completedCount = maxOf(existing?.completedCount ?: 0, 1),
+                    bestAccuracyPercent = maxOf(existing?.bestAccuracyPercent ?: 0, accuracyPercent),
+                    totalXpEarned = existing?.totalXpEarned ?: 0,
+                    lastCompletedAtMillis = now,
+                    highestPassCompleted = maxOf(existing?.highestPassCompleted ?: 0, maxPass)
                 )
-            }
+            )
         }
         addDailyXp(xpEarned)
     }

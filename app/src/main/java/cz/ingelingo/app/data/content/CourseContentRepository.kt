@@ -55,15 +55,17 @@ class CourseContentRepository(
     fun findExercise(exerciseId: String): ExerciseWithContext? {
         for (lesson in getAvailableLessons()) {
             for (subchapter in lesson.subchapters) {
-                val match = subchapter.exercises.firstOrNull { it.id == exerciseId }
-                if (match != null) {
-                    return ExerciseWithContext(
-                        lessonId = lesson.id,
-                        lessonNumber = lesson.number,
-                        subchapterId = subchapter.id,
-                        subchapterCode = subchapter.code,
-                        exercise = match
-                    )
+                for (pass in subchapter.passes) {
+                    val match = pass.exercises.firstOrNull { it.id == exerciseId }
+                    if (match != null) {
+                        return ExerciseWithContext(
+                            lessonId = lesson.id,
+                            lessonNumber = lesson.number,
+                            subchapterId = subchapter.id,
+                            subchapterCode = subchapter.code,
+                            exercise = match
+                        )
+                    }
                 }
             }
         }
@@ -80,12 +82,13 @@ class CourseContentRepository(
         getAllGrammar().firstOrNull { it.id == grammarId }
 
     /**
-     * Builds a balanced test-out exercise list across all subchapters of [lessonId].
+     * Builds a balanced test-out exercise list across all subchapters of [lessonId],
+     * prioritizing higher-difficulty passes.
      */
     fun buildTestOutExercises(lessonId: String, maxCount: Int = 10): List<ExerciseWithContext> {
         val lesson = loadLesson(lessonId) ?: return emptyList()
         val buckets = lesson.subchapters.map { sub ->
-            sub.exercises.map { ex ->
+            sub.passes.asReversed().flatMap { it.exercises }.map { ex ->
                 ExerciseWithContext(
                     lessonId = lesson.id,
                     lessonNumber = lesson.number,

@@ -60,6 +60,7 @@ import cz.ingelingo.app.data.model.Exercise
 import cz.ingelingo.app.data.model.ExerciseType
 import cz.ingelingo.app.data.model.LessonContent
 import cz.ingelingo.app.data.model.SubchapterContent
+import cz.ingelingo.app.data.model.SubchapterPass
 import cz.ingelingo.app.data.model.TranslationDirection
 import cz.ingelingo.app.domain.AnswerEvaluator
 import cz.ingelingo.app.domain.EvaluationResult
@@ -74,10 +75,12 @@ sealed interface SessionMode {
 
     data class Subchapter(
         val lesson: LessonContent,
-        val subchapter: SubchapterContent
+        val subchapter: SubchapterContent,
+        val pass: SubchapterPass
     ) : SessionMode {
-        override val title: String = "Lekce ${lesson.number}${subchapter.code} · ${subchapter.titleDe}"
-        override val items: List<ExerciseWithContext> = subchapter.exercises.map {
+        override val title: String =
+            "L${lesson.number}${subchapter.code} · Průchod ${pass.passNumber}/${subchapter.passes.size}"
+        override val items: List<ExerciseWithContext> = pass.exercises.map {
             ExerciseWithContext(
                 lessonId = lesson.id,
                 lessonNumber = lesson.number,
@@ -307,7 +310,7 @@ fun SessionScreen(
             val passedTestOut = mode is SessionMode.TestOut && accuracy >= 80
             val xp = when (mode) {
                 is SessionMode.Subchapter -> {
-                    val base = mode.subchapter.xpReward
+                    val base = mode.pass.xpReward
                     if (accuracy >= 80) base else (base / 2).coerceAtLeast(10)
                 }
                 is SessionMode.TestOut -> if (passedTestOut) 40 else 10

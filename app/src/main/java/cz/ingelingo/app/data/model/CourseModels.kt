@@ -16,6 +16,7 @@ data class LessonMeta(
     val titleCs: String,
     val subtitleCs: String,
     val grammarSummaryCs: String,
+    val subchapterTitlesDe: List<String> = emptyList(),
     val assetFile: String? = null,
     val available: Boolean = false
 )
@@ -33,15 +34,25 @@ data class LessonContent(
 )
 
 @Serializable
+data class SubchapterPass(
+    val passNumber: Int,
+    val titleCs: String,
+    val difficultyLabelCs: String,
+    val xpReward: Int = 20,
+    val exercises: List<Exercise>
+)
+
+@Serializable
 data class SubchapterContent(
     val id: String,
     val code: String,
     val titleDe: String,
     val titleCs: String,
     val focusCs: String,
-    val xpReward: Int = 20,
-    val exercises: List<Exercise>
-)
+    val passes: List<SubchapterPass>
+) {
+    fun allExercises(): List<Exercise> = passes.flatMap { it.exercises }
+}
 
 @Serializable
 enum class ExerciseType {

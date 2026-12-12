@@ -10,91 +10,198 @@
       "code": "A",
       "titleDe": "Herzlich willkommen!",
       "titleCs": "Pozdravy a první představení",
-      "focusCs": "Formální a neformální pozdravy, sloveso sein a heißen v 1. a 3. osobě",
-      "xpReward": 20,
-      "exercises": [
+      "focusCs": "Formální a neformální pozdravy, sloveso sein a heißen v 1., 2. a 3. osobě",
+      "passes": [
         {
-          "id": "l01_a_ex1",
-          "type": "MULTIPLE_CHOICE",
-          "promptCs": "Vyber správný tvar slovesa pro větu: „Jsem student strojírenství.“",
-          "options": [
-            "Ich bin Maschinenbaustudent.",
-            "Ich bist Maschinenbaustudent.",
-            "Ich ist Maschinenbaustudent.",
-            "Ich sind Maschinenbaustudent."
-          ],
-          "correctOptionIndex": 0,
-          "explanationCs": "U 1. osoby jednotného čísla (ich) má nepravidelné sloveso sein tvar bin.",
-          "grammarRefId": "l01_g_conjugation"
+          "passNumber": 1,
+          "titleCs": "Základy a seznámení",
+          "difficultyLabelCs": "Úroveň 1/3 · Lehká",
+          "xpReward": 15,
+          "exercises": [
+            {
+              "id": "l01_a_p1_ex1",
+              "type": "MULTIPLE_CHOICE",
+              "promptCs": "Vyber správný tvar slovesa sein pro větu: „Jsem student strojírenství.“",
+              "options": [
+                "Ich bin Maschinenbaustudent.",
+                "Ich bist Maschinenbaustudent.",
+                "Ich ist Maschinenbaustudent.",
+                "Ich sind Maschinenbaustudent."
+              ],
+              "correctOptionIndex": 0,
+              "explanationCs": "V 1. osobě jednotného čísla (ich) má nepravidelné sloveso sein tvar bin.",
+              "grammarRefId": "l01_g_conjugation"
+            },
+            {
+              "id": "l01_a_p1_ex2",
+              "type": "MATCHING_PAIRS",
+              "promptCs": "Spoj německé pozdravy a fráze s českým významem.",
+              "pairs": [
+                { "id": "p1", "left": "Herzlich willkommen!", "right": "Srdečně vítejte!" },
+                { "id": "p2", "left": "Guten Tag!", "right": "Dobrý den!" },
+                { "id": "p3", "left": "Vielen Dank!", "right": "Mockrát děkuji!" },
+                { "id": "p4", "left": "Grüß Gott!", "right": "Dobrý den (jižní Německo/Rakousko)" }
+              ],
+              "explanationCs": "Grüß Gott je běžný zdvořilý pozdrav v Bavorsku a Rakousku.",
+              "grammarRefId": "l01_g_sentences"
+            },
+            {
+              "id": "l01_a_p1_ex3",
+              "type": "MULTIPLE_CHOICE",
+              "promptCs": "Která otázka správně vyká?",
+              "options": [
+                "Wie heißen Sie?",
+                "Wie heißt Sie?",
+                "Wie heiße Sie?",
+                "Wie bist Sie?"
+              ],
+              "correctOptionIndex": 0,
+              "explanationCs": "Vykání (Sie s velkým S) má u všech sloves tvar shodný s infinitivem: Wie heißen Sie?",
+              "grammarRefId": "l01_g_questions"
+            },
+            {
+              "id": "l01_a_p1_ex4",
+              "type": "TILE_BUILDER",
+              "promptCs": "Sestav větu: „Moje jméno je Marek.“",
+              "tiles": ["ist", "Mein", "Name", "Marek", "bin"],
+              "acceptableAnswers": ["Mein Name ist Marek"],
+              "explanationCs": "V oznamovací větě stojí vyčasované sloveso (ist) na 2. větném místě.",
+              "grammarRefId": "l01_g_sentences"
+            },
+            {
+              "id": "l01_a_p1_ex5",
+              "type": "MULTIPLE_CHOICE",
+              "promptCs": "Jak řekneš neformálně: „Ahoj, jsem Anna.“?",
+              "options": [
+                "Hallo, ich bin Anna.",
+                "Hallo, ich ist Anna.",
+                "Guten Tag, du bin Anna.",
+                "Hallo, mein bin Anna."
+              ],
+              "correctOptionIndex": 0,
+              "explanationCs": "Neformální pozdrav je Hallo, následuje ich bin + jméno.",
+              "grammarRefId": "l01_g_conjugation"
+            }
+          ]
         },
         {
-          "id": "l01_a_ex2",
-          "type": "FILL_IN_BLANK",
-          "promptCs": "Doplň správný tvar slovesa heißen (jmenovat se).",
-          "sentenceBeforeBlank": "Guten Tag, ich ",
-          "sentenceAfterBlank": " Tomáš Novák.",
-          "blankHintCs": "1. os. j. č. od heißen",
-          "acceptableAnswers": [
-            "heiße"
-          ],
-          "explanationCs": "Kmen slovesa heißen končí na -ß, v 1. osobě jednotného čísla přidává koncovku -e: ich heiße.",
-          "grammarRefId": "l01_g_conjugation"
+          "passNumber": 2,
+          "titleCs": "Tvorba vět a doplňování",
+          "difficultyLabelCs": "Úroveň 2/3 · Střední",
+          "xpReward": 20,
+          "exercises": [
+            {
+              "id": "l01_a_p2_ex1",
+              "type": "FILL_IN_BLANK",
+              "promptCs": "Doplň 1. osobu j. č. slovesa heißen (jmenovat se).",
+              "sentenceBeforeBlank": "Guten Tag, ich ",
+              "sentenceAfterBlank": " Tomáš Novák.",
+              "blankHintCs": "tvar od heißen pro ich",
+              "acceptableAnswers": ["heiße"],
+              "explanationCs": "Sloveso heißen má v 1. osobě tvar ich heiße (pozor na ostré ß).",
+              "grammarRefId": "l01_g_conjugation"
+            },
+            {
+              "id": "l01_a_p2_ex2",
+              "type": "TILE_BUILDER",
+              "promptCs": "Sestav otázku (tykání): „Jak se jmenuješ?“",
+              "tiles": ["du", "Wie", "heißt", "heißen", "ist"],
+              "acceptableAnswers": ["Wie heißt du"],
+              "explanationCs": "Kmen končí na -ß, proto se ve 2. osobě přidává pouze -t (ne -st): du heißt.",
+              "grammarRefId": "l01_g_conjugation"
+            },
+            {
+              "id": "l01_a_p2_ex3",
+              "type": "FILL_IN_BLANK",
+              "promptCs": "Doplň správný tvar slovesa sein: „Jste pan Král?“",
+              "sentenceBeforeBlank": "",
+              "sentenceAfterBlank": " Sie Herr Král?",
+              "blankHintCs": "tvar od sein pro Sie na začátku věty",
+              "acceptableAnswers": ["Sind"],
+              "explanationCs": "Ve zjišťovací otázce stojí sloveso na 1. místě s velkým písmenem. Pro vykání Sie je tvar sind.",
+              "grammarRefId": "l01_g_questions"
+            },
+            {
+              "id": "l01_a_p2_ex4",
+              "type": "TRANSLATION",
+              "direction": "DE_TO_CS",
+              "promptCs": "Přelož do češtiny: „Guten Tag, mein Name ist Lukas.“",
+              "acceptableAnswers": [
+                "Dobrý den, moje jméno je Lukáš",
+                "Dobrý den, jmenuji se Lukáš",
+                "Dobrý den, moje jméno je Lukas",
+                "Dobrý den, jmenuji se Lukas"
+              ],
+              "explanationCs": "Mein Name ist… doslova znamená Moje jméno je… (běžně se překládá i jako Jmenuji se…).",
+              "grammarRefId": "l01_g_sentences"
+            },
+            {
+              "id": "l01_a_p2_ex5",
+              "type": "FILL_IN_BLANK",
+              "promptCs": "Doplň tvar slovesa sein ve 2. osobě j. č.: „Ty jsi zde nový?“",
+              "sentenceBeforeBlank": "",
+              "sentenceAfterBlank": " du neu hier?",
+              "blankHintCs": "tvar od sein pro du",
+              "acceptableAnswers": ["Bist"],
+              "explanationCs": "2. osoba jednotného čísla slovesa sein je du bist; na začátku otázky s velkým B.",
+              "grammarRefId": "l01_g_conjugation"
+            }
+          ]
         },
         {
-          "id": "l01_a_ex3",
-          "type": "MATCHING_PAIRS",
-          "promptCs": "Spoj německé pozdravy a fráze s českým významem.",
-          "pairs": [
-            { "id": "p1", "left": "Herzlich willkommen!", "right": "Srdečně vítejte!" },
-            { "id": "p2", "left": "Guten Tag!", "right": "Dobrý den!" },
-            { "id": "p3", "left": "Vielen Dank!", "right": "Mockrát děkuji!" },
-            { "id": "p4", "left": "Grüß Gott!", "right": "Dobrý den (jižní Německo/Rakousko)" }
-          ],
-          "explanationCs": "Grüß Gott se běžně používá v Bavorsku a Rakousku jako formální i zdvořilý pozdrav.",
-          "grammarRefId": "l01_g_sentences"
-        },
-        {
-          "id": "l01_a_ex4",
-          "type": "TILE_BUILDER",
-          "promptCs": "Sestav německou větu: „Moje jméno je Marek.“",
-          "tiles": [
-            "ist",
-            "Mein",
-            "Name",
-            "Marek",
-            "bin"
-          ],
-          "acceptableAnswers": [
-            "Mein Name ist Marek"
-          ],
-          "explanationCs": "Sloveso sein stojí v oznamovací větě vždy na druhém větném místě: Mein Name (1.) ist (2.) Marek.",
-          "grammarRefId": "l01_g_sentences"
-        },
-        {
-          "id": "l01_a_ex5",
-          "type": "TRANSLATION",
-          "direction": "CS_TO_DE",
-          "promptCs": "Přelož do němčiny: „Ahoj, jsem Anna.“",
-          "acceptableAnswers": [
-            "Hallo, ich bin Anna",
-            "Hallo ich bin Anna"
-          ],
-          "explanationCs": "Neformální pozdrav je Hallo, po kterém následuje ich bin + jméno.",
-          "grammarRefId": "l01_g_conjugation"
-        },
-        {
-          "id": "l01_a_ex6",
-          "type": "MULTIPLE_CHOICE",
-          "promptCs": "Která otázka je gramaticky správná při vykání?",
-          "options": [
-            "Wie heißen Sie?",
-            "Wie heißt Sie?",
-            "Wie heiße Sie?",
-            "Wie bist Sie?"
-          ],
-          "correctOptionIndex": 0,
-          "explanationCs": "Vykání (Sie – s velkým S) má u všech sloves stejný tvar jako infinitiv: Wie heißen Sie?",
-          "grammarRefId": "l01_g_questions"
+          "passNumber": 3,
+          "titleCs": "Zkoušková přesnost",
+          "difficultyLabelCs": "Úroveň 3/3 · Přísná",
+          "xpReward": 25,
+          "exercises": [
+            {
+              "id": "l01_a_p3_ex1",
+              "type": "TRANSLATION",
+              "direction": "CS_TO_DE",
+              "promptCs": "Přelož do němčiny: „Ahoj, jsem Anna.“",
+              "acceptableAnswers": ["Hallo, ich bin Anna", "Hallo ich bin Anna"],
+              "explanationCs": "Nezapomeň na velké H na začátku věty a velké A u vlastního jména.",
+              "grammarRefId": "l01_g_conjugation"
+            },
+            {
+              "id": "l01_a_p3_ex2",
+              "type": "TRANSLATION",
+              "direction": "CS_TO_DE",
+              "promptCs": "Přelož do němčiny (vykání): „Jak se jmenujete?“",
+              "acceptableAnswers": ["Wie heißen Sie"],
+              "explanationCs": "Vykací zájmeno Sie se v němčině píše vždy s velkým S, a sloveso heißen obsahuje ß.",
+              "grammarRefId": "l01_g_questions"
+            },
+            {
+              "id": "l01_a_p3_ex3",
+              "type": "FILL_IN_BLANK",
+              "promptCs": "Doplň sloveso begrüßen (pozdravit) pro 1. osobu mn. č.: „Zdravíme paní Bauerovou.“",
+              "sentenceBeforeBlank": "Wir ",
+              "sentenceAfterBlank": " Frau Bauer.",
+              "blankHintCs": "sloveso begrüßen pro wir",
+              "acceptableAnswers": ["begrüßen"],
+              "explanationCs": "Pro osobu wir má sloveso koncovku -en. Pozor na přehlasované ü a ostré ß.",
+              "grammarRefId": "l01_g_conjugation"
+            },
+            {
+              "id": "l01_a_p3_ex4",
+              "type": "TRANSLATION",
+              "direction": "CS_TO_DE",
+              "promptCs": "Přelož do němčiny: „Dobrý den, jmenuji se Petr.“ (použij heißen)",
+              "acceptableAnswers": ["Guten Tag, ich heiße Petr", "Guten Tag ich heiße Petr"],
+              "explanationCs": "Guten Tag (Tag je podstatné jméno → velké T), ich heiße Petr.",
+              "grammarRefId": "l01_g_sentences"
+            },
+            {
+              "id": "l01_a_p3_ex5",
+              "type": "TRANSLATION",
+              "direction": "CS_TO_DE",
+              "promptCs": "Přelož do němčiny (tykání): „Jsi Eva?“",
+              "acceptableAnswers": ["Bist du Eva"],
+              "explanationCs": "Ve zjišťovací otázce je sloveso na 1. pozici před podmětem du.",
+              "grammarRefId": "l01_g_questions"
+            }
+          ]
         }
       ]
     },
@@ -103,89 +210,202 @@
       "code": "B",
       "titleDe": "Guten Tag, das ist …",
       "titleCs": "Představování kolegů a povolání",
-      "focusCs": "3. osoba jednotného čísla (er/sie), názvy povolání",
-      "xpReward": 20,
-      "exercises": [
+      "focusCs": "3. osoba jednotného čísla (er/sie), názvy povolání a otázka na profesi",
+      "passes": [
         {
-          "id": "l01_b_ex1",
-          "type": "MULTIPLE_CHOICE",
-          "promptCs": "Doplň správné zájmeno: „To je paní Králová. ___ je inženýrka.“",
-          "options": [
-            "Sie",
-            "Er",
-            "Du",
-            "Ich"
-          ],
-          "correctOptionIndex": 0,
-          "explanationCs": "Pro ženu ve 3. osobě jednotného čísla používáme zájmeno sie (na začátku věty s velkým S).",
-          "grammarRefId": "l01_g_conjugation"
+          "passNumber": 1,
+          "titleCs": "Základy a povolání",
+          "difficultyLabelCs": "Úroveň 1/3 · Lehká",
+          "xpReward": 15,
+          "exercises": [
+            {
+              "id": "l01_b_p1_ex1",
+              "type": "MULTIPLE_CHOICE",
+              "promptCs": "Doplň správné zájmeno: „To je paní Králová. ___ je inženýrka.“",
+              "options": ["Sie", "Er", "Du", "Ich"],
+              "correctOptionIndex": 0,
+              "explanationCs": "Pro ženu ve 3. osobě jednotného čísla používáme zájmeno sie (na začátku věty s velkým S).",
+              "grammarRefId": "l01_g_conjugation"
+            },
+            {
+              "id": "l01_b_p1_ex2",
+              "type": "MATCHING_PAIRS",
+              "promptCs": "Přiřaď povolání k českému překladu.",
+              "pairs": [
+                { "id": "p1", "left": "der Ingenieur", "right": "inženýr" },
+                { "id": "p2", "left": "der Informatiker", "right": "informatik" },
+                { "id": "p3", "left": "der Architekt", "right": "architekt" },
+                { "id": "p4", "left": "der Praktikant", "right": "praktikant" }
+              ],
+              "explanationCs": "Podstatná jména se v němčině píšou s velkým počátečním písmenem; mužská povolání mají člen der.",
+              "grammarRefId": "l01_g_sentences"
+            },
+            {
+              "id": "l01_b_p1_ex3",
+              "type": "MULTIPLE_CHOICE",
+              "promptCs": "Jak řekneš: „To je můj kolega pan Weber.“ – vyber správný začátek věty pro představování:",
+              "options": [
+                "Das ist Herr Weber.",
+                "Der ist Herr Weber.",
+                "Das sind Herr Weber.",
+                "Er bist Herr Weber."
+              ],
+              "correctOptionIndex": 0,
+              "explanationCs": "K představování osob se v němčině používá ustálená vazba Das ist…",
+              "grammarRefId": "l01_g_sentences"
+            },
+            {
+              "id": "l01_b_p1_ex4",
+              "type": "TILE_BUILDER",
+              "promptCs": "Sestav otázku (vykání): „Co děláte profesně?“",
+              "tiles": ["Sie", "Was", "machen", "beruflich", "macht"],
+              "acceptableAnswers": ["Was machen Sie beruflich"],
+              "explanationCs": "Tázací slovo (Was) stojí na 1. pozici, sloveso (machen) na 2. pozici.",
+              "grammarRefId": "l01_g_questions"
+            },
+            {
+              "id": "l01_b_p1_ex5",
+              "type": "MULTIPLE_CHOICE",
+              "promptCs": "Jak zní ženská podoba povolání „der Bauingenieur“?",
+              "options": [
+                "die Bauingenieurin",
+                "die Bauingenieure",
+                "das Bauingenieurin",
+                "der Bauingenieurin"
+              ],
+              "correctOptionIndex": 0,
+              "explanationCs": "Ženské názvy povolání se tvoří příponou -in a mají člen die.",
+              "grammarRefId": "l01_g_sentences"
+            }
+          ]
         },
         {
-          "id": "l01_b_ex2",
-          "type": "FILL_IN_BLANK",
-          "promptCs": "Doplň správný tvar slovesa sein: „Pan Weber je konstruktér.“",
-          "sentenceBeforeBlank": "Herr Weber ",
-          "sentenceAfterBlank": " Ingenieur von Beruf.",
-          "blankHintCs": "3. os. j. č. od sein",
-          "acceptableAnswers": [
-            "ist"
-          ],
-          "explanationCs": "U 3. osoby jednotného čísla (er/sie/es nebo jméno osoby) má sein tvar ist.",
-          "grammarRefId": "l01_g_conjugation"
+          "passNumber": 2,
+          "titleCs": "Představování osob",
+          "difficultyLabelCs": "Úroveň 2/3 · Střední",
+          "xpReward": 20,
+          "exercises": [
+            {
+              "id": "l01_b_p2_ex1",
+              "type": "FILL_IN_BLANK",
+              "promptCs": "Doplň tvar slovesa sein: „Pan Weber je povoláním inženýr.“",
+              "sentenceBeforeBlank": "Herr Weber ",
+              "sentenceAfterBlank": " Ingenieur von Beruf.",
+              "blankHintCs": "3. os. j. č. od sein",
+              "acceptableAnswers": ["ist"],
+              "explanationCs": "Ve 3. osobě jednotného čísla má sein tvar ist.",
+              "grammarRefId": "l01_g_conjugation"
+            },
+            {
+              "id": "l01_b_p2_ex2",
+              "type": "TILE_BUILDER",
+              "promptCs": "Sestav větu: „Jsem povoláním praktikant.“",
+              "tiles": ["Praktikant", "Ich", "bin", "von", "Beruf", "ein"],
+              "acceptableAnswers": [
+                "Ich bin Praktikant von Beruf",
+                "Ich bin von Beruf Praktikant"
+              ],
+              "explanationCs": "Po slovesu sein se u názvu povolání nepíše neurčitý člen ein.",
+              "grammarRefId": "l01_g_sentences"
+            },
+            {
+              "id": "l01_b_p2_ex3",
+              "type": "TRANSLATION",
+              "direction": "DE_TO_CS",
+              "promptCs": "Přelož do češtiny: „Das ist Frau Bauer.“",
+              "acceptableAnswers": ["To je paní Bauerová", "To je paní Bauer"],
+              "explanationCs": "Frau + příjmení slouží k formálnímu oslovení či představení ženy.",
+              "grammarRefId": "l01_g_sentences"
+            },
+            {
+              "id": "l01_b_p2_ex4",
+              "type": "FILL_IN_BLANK",
+              "promptCs": "Doplň předložku ve frázi „povoláním“: „Jsem povoláním informatik.“",
+              "sentenceBeforeBlank": "Ich bin Informatiker ",
+              "sentenceAfterBlank": " Beruf.",
+              "blankHintCs": "předložka před Beruf",
+              "acceptableAnswers": ["von"],
+              "explanationCs": "Ustálené spojení pro povolání je von Beruf.",
+              "grammarRefId": "l01_g_sentences"
+            },
+            {
+              "id": "l01_b_p2_ex5",
+              "type": "FILL_IN_BLANK",
+              "promptCs": "Doplň sloveso machen ve 3. os. j. č.: „Co dělá Jan profesně?“",
+              "sentenceBeforeBlank": "Was ",
+              "sentenceAfterBlank": " Jan beruflich?",
+              "blankHintCs": "3. os. j. č. od machen",
+              "acceptableAnswers": ["macht"],
+              "explanationCs": "Pravidelné sloveso machen má pro 3. osobu j. č. koncovku -t: er/Jan macht.",
+              "grammarRefId": "l01_g_conjugation"
+            }
+          ]
         },
         {
-          "id": "l01_b_ex3",
-          "type": "MATCHING_PAIRS",
-          "promptCs": "Přiřaď povolání k českému překladu.",
-          "pairs": [
-            { "id": "p1", "left": "der Ingenieur", "right": "inženýr" },
-            { "id": "p2", "left": "der Informatiker", "right": "informatik" },
-            { "id": "p3", "left": "der Architekt", "right": "architekt" },
-            { "id": "p4", "left": "der Praktikant", "right": "praktikant" }
-          ],
-          "explanationCs": "Všechna podstatná jména se v němčině píšou s velkým počátečním písmenem. Mužská povolání mají člen der.",
-          "grammarRefId": "l01_g_sentences"
-        },
-        {
-          "id": "l01_b_ex4",
-          "type": "TILE_BUILDER",
-          "promptCs": "Sestav otázku (vykání): „Co děláte profesně / jaké máte povolání?“",
-          "tiles": [
-            "Sie",
-            "Was",
-            "machen",
-            "beruflich",
-            "macht"
-          ],
-          "acceptableAnswers": [
-            "Was machen Sie beruflich"
-          ],
-          "explanationCs": "V W-otázce stojí tázací slovo (Was) na 1. místě a vyčasované sloveso (machen) na 2. místě.",
-          "grammarRefId": "l01_g_questions"
-        },
-        {
-          "id": "l01_b_ex5",
-          "type": "TRANSLATION",
-          "direction": "CS_TO_DE",
-          "promptCs": "Přelož do němčiny: „Jsem povoláním inženýrka.“ (použij von Beruf)",
-          "acceptableAnswers": [
-            "Ich bin Ingenieurin von Beruf",
-            "Ich bin von Beruf Ingenieurin"
-          ],
-          "explanationCs": "Povolání se po slovesu sein uvádí bez neurčitého členu: Ich bin Ingenieurin (von Beruf). Ženská forma má příponu -in.",
-          "grammarRefId": "l01_g_sentences"
-        },
-        {
-          "id": "l01_b_ex6",
-          "type": "TRANSLATION",
-          "direction": "DE_TO_CS",
-          "promptCs": "Přelož do češtiny: „Das ist Frau Bauer.“",
-          "acceptableAnswers": [
-            "To je paní Bauerová",
-            "To je paní Bauer"
-          ],
-          "explanationCs": "Vazba Das ist… slouží k představování osob (To je…).",
-          "grammarRefId": "l01_g_sentences"
+          "passNumber": 3,
+          "titleCs": "Zkoušková přesnost",
+          "difficultyLabelCs": "Úroveň 3/3 · Přísná",
+          "xpReward": 25,
+          "exercises": [
+            {
+              "id": "l01_b_p3_ex1",
+              "type": "TRANSLATION",
+              "direction": "CS_TO_DE",
+              "promptCs": "Přelož do němčiny: „Jsem povoláním inženýrka.“ (použij von Beruf)",
+              "acceptableAnswers": [
+                "Ich bin Ingenieurin von Beruf",
+                "Ich bin von Beruf Ingenieurin"
+              ],
+              "explanationCs": "Pozor na pravopis: Ingenieurin (velké I, bez členu) a Beruf (velké B).",
+              "grammarRefId": "l01_g_sentences"
+            },
+            {
+              "id": "l01_b_p3_ex2",
+              "type": "TRANSLATION",
+              "direction": "CS_TO_DE",
+              "promptCs": "Přelož do němčiny: „To je pan Novák. On je architekt.“",
+              "acceptableAnswers": [
+                "Das ist Herr Novák. Er ist Architekt",
+                "Das ist Herr Novak. Er ist Architekt"
+              ],
+              "explanationCs": "Všechna podstatná jména (Herr, Architekt) mají velké počáteční písmeno.",
+              "grammarRefId": "l01_g_sentences"
+            },
+            {
+              "id": "l01_b_p3_ex3",
+              "type": "TRANSLATION",
+              "direction": "CS_TO_DE",
+              "promptCs": "Přelož do němčiny (vykání): „Jaké máte povolání?“ (použij Was sind Sie…)",
+              "acceptableAnswers": ["Was sind Sie von Beruf"],
+              "explanationCs": "Vazba Was sind Sie von Beruf? je druhou hlavní formou dotazu na povolání.",
+              "grammarRefId": "l01_g_questions"
+            },
+            {
+              "id": "l01_b_p3_ex4",
+              "type": "FILL_IN_BLANK",
+              "promptCs": "Doplň německý výraz pro „stavební inženýr“ (slovo na B…).",
+              "sentenceBeforeBlank": "Er ist ",
+              "sentenceAfterBlank": " von Beruf.",
+              "blankHintCs": "stavební inženýr",
+              "acceptableAnswers": ["Bauingenieur"],
+              "explanationCs": "Bau (stavba) + Ingenieur = der Bauingenieur.",
+              "grammarRefId": "l01_g_sentences"
+            },
+            {
+              "id": "l01_b_p3_ex5",
+              "type": "TRANSLATION",
+              "direction": "CS_TO_DE",
+              "promptCs": "Přelož do němčiny: „Ona je mentorka a jmenuje se Klára.“",
+              "acceptableAnswers": [
+                "Sie ist Mentorin und heißt Klára",
+                "Sie ist Mentorin und heißt Klara",
+                "Sie ist Mentorin und sie heißt Klára",
+                "Sie ist Mentorin und sie heißt Klara"
+              ],
+              "explanationCs": "Mentorin = mentorka, sloveso heißt má ostré ß.",
+              "grammarRefId": "l01_g_conjugation"
+            }
+          ]
         }
       ]
     },
@@ -193,90 +413,189 @@
       "id": "l01_c",
       "code": "C",
       "titleDe": "Kommen Sie aus …?",
-      "titleCs": "Země původu a zjišťovací otázky",
-      "focusCs": "Předložka aus, země se členem i bez členu, W-otázky vs. zjišťovací otázky",
-      "xpReward": 20,
-      "exercises": [
+      "titleCs": "Země původu a otázky",
+      "focusCs": "Předložka aus, státy se členem ve 3. pádě a zjišťovací otázky",
+      "passes": [
         {
-          "id": "l01_c_ex1",
-          "type": "MULTIPLE_CHOICE",
-          "promptCs": "Která věta správně vyjadřuje: „Pocházím ze Švýcarska.“?",
-          "options": [
-            "Ich komme aus der Schweiz.",
-            "Ich komme aus Schweiz.",
-            "Ich komme aus die Schweiz.",
-            "Ich komme in der Schweiz."
-          ],
-          "correctOptionIndex": 0,
-          "explanationCs": "Země ženského rodu (die Schweiz) používají po předložce aus povinně 3. pád: aus der Schweiz.",
-          "grammarRefId": "l01_g_countries"
+          "passNumber": 1,
+          "titleCs": "Země a předložka aus",
+          "difficultyLabelCs": "Úroveň 1/3 · Lehká",
+          "xpReward": 15,
+          "exercises": [
+            {
+              "id": "l01_c_p1_ex1",
+              "type": "MULTIPLE_CHOICE",
+              "promptCs": "Která věta správně vyjadřuje: „Pocházím ze Švýcarska.“?",
+              "options": [
+                "Ich komme aus der Schweiz.",
+                "Ich komme aus Schweiz.",
+                "Ich komme aus die Schweiz.",
+                "Ich komme in der Schweiz."
+              ],
+              "correctOptionIndex": 0,
+              "explanationCs": "Země ženského rodu (die Schweiz) mají po předložce aus povinně 3. pád: aus der Schweiz.",
+              "grammarRefId": "l01_g_countries"
+            },
+            {
+              "id": "l01_c_p1_ex2",
+              "type": "MATCHING_PAIRS",
+              "promptCs": "Spoj německé názvy zemí s českým překladem.",
+              "pairs": [
+                { "id": "p1", "left": "Deutschland", "right": "Německo" },
+                { "id": "p2", "left": "Österreich", "right": "Rakousko" },
+                { "id": "p3", "left": "Tschechien", "right": "Česko" },
+                { "id": "p4", "left": "die Slowakei", "right": "Slovensko" }
+              ],
+              "explanationCs": "Deutschland, Österreich a Tschechien jsou bez členu, die Slowakei má člen ženského rodu.",
+              "grammarRefId": "l01_g_countries"
+            },
+            {
+              "id": "l01_c_p1_ex3",
+              "type": "MULTIPLE_CHOICE",
+              "promptCs": "Který tázací výraz znamená „Odkud?“",
+              "options": ["Woher?", "Wer?", "Wie?", "Was?"],
+              "correctOptionIndex": 0,
+              "explanationCs": "Woher = Odkud (původ, směr z místa). Pojí se se slovesem kommen.",
+              "grammarRefId": "l01_g_questions"
+            },
+            {
+              "id": "l01_c_p1_ex4",
+              "type": "TILE_BUILDER",
+              "promptCs": "Sestav zjišťovací otázku (tykání): „Pocházíš z Česka?“",
+              "tiles": ["du", "Kommst", "aus", "Tschechien", "kommst"],
+              "acceptableAnswers": ["Kommst du aus Tschechien"],
+              "explanationCs": "Ve zjišťovací otázce stojí na 1. místě sloveso: Kommst du…?",
+              "grammarRefId": "l01_g_questions"
+            },
+            {
+              "id": "l01_c_p1_ex5",
+              "type": "MULTIPLE_CHOICE",
+              "promptCs": "Jak řekneš správně: „Pocházím z USA.“?",
+              "options": [
+                "Ich komme aus den USA.",
+                "Ich komme aus USA.",
+                "Ich komme aus der USA.",
+                "Ich komme aus die USA."
+              ],
+              "correctOptionIndex": 0,
+              "explanationCs": "die USA jsou pomnožné (mn. č.), ve 3. pádě po aus tedy mají člen den: aus den USA.",
+              "grammarRefId": "l01_g_countries"
+            }
+          ]
         },
         {
-          "id": "l01_c_ex2",
-          "type": "FILL_IN_BLANK",
-          "promptCs": "Doplň správný tvar slovesa kommen (vykání): „Odkud pocházíte?“",
-          "sentenceBeforeBlank": "Woher ",
-          "sentenceAfterBlank": " Sie?",
-          "blankHintCs": "sloveso kommen pro Sie",
-          "acceptableAnswers": [
-            "kommen"
-          ],
-          "explanationCs": "Woher znamená Odkud a váže se se slovesem kommen. Pro vykání Sie je tvar kommen.",
-          "grammarRefId": "l01_g_questions"
+          "passNumber": 2,
+          "titleCs": "Státy se členem a časování",
+          "difficultyLabelCs": "Úroveň 2/3 · Střední",
+          "xpReward": 20,
+          "exercises": [
+            {
+              "id": "l01_c_p2_ex1",
+              "type": "FILL_IN_BLANK",
+              "promptCs": "Doplň tvar slovesa kommen (vykání): „Odkud pocházíte?“",
+              "sentenceBeforeBlank": "Woher ",
+              "sentenceAfterBlank": " Sie?",
+              "blankHintCs": "tvar od kommen pro Sie",
+              "acceptableAnswers": ["kommen"],
+              "explanationCs": "Pro vykání Sie má sloveso koncovku -en: Woher kommen Sie?",
+              "grammarRefId": "l01_g_questions"
+            },
+            {
+              "id": "l01_c_p2_ex2",
+              "type": "FILL_IN_BLANK",
+              "promptCs": "Doplň člen státu po aus: „On pochází ze Slovenska.“",
+              "sentenceBeforeBlank": "Er kommt aus ",
+              "sentenceAfterBlank": " Slowakei.",
+              "blankHintCs": "3. pád od die",
+              "acceptableAnswers": ["der"],
+              "explanationCs": "die Slowakei je ženského rodu → po aus má člen der.",
+              "grammarRefId": "l01_g_countries"
+            },
+            {
+              "id": "l01_c_p2_ex3",
+              "type": "TILE_BUILDER",
+              "promptCs": "Sestav větu: „Pocházíme z Česka, ne z Polska.“",
+              "tiles": ["Polen", "Wir", "kommen", "aus", "Tschechien", "nicht", "aus", "kommst"],
+              "acceptableAnswers": ["Wir kommen aus Tschechien nicht aus Polen"],
+              "explanationCs": "U výčtu s nicht (ne) se předložka aus před druhým státem opakuje.",
+              "grammarRefId": "l01_g_countries"
+            },
+            {
+              "id": "l01_c_p2_ex4",
+              "type": "FILL_IN_BLANK",
+              "promptCs": "Doplň člen pro stát mužského rodu: „Kolega pochází z Íránu.“",
+              "sentenceBeforeBlank": "Der Kollege kommt aus ",
+              "sentenceAfterBlank": " Iran.",
+              "blankHintCs": "3. pád od der",
+              "acceptableAnswers": ["dem"],
+              "explanationCs": "der Iran je mužského rodu → po předložce aus (vždy 3. pád) má člen dem.",
+              "grammarRefId": "l01_g_countries"
+            },
+            {
+              "id": "l01_c_p2_ex5",
+              "type": "TRANSLATION",
+              "direction": "DE_TO_CS",
+              "promptCs": "Přelož do češtiny: „Kommen Sie aus Deutschland?“",
+              "acceptableAnswers": ["Pocházíte z Německa"],
+              "explanationCs": "Zjišťovací otázka s vykáním (Sie) a státem bez členu.",
+              "grammarRefId": "l01_g_questions"
+            }
+          ]
         },
         {
-          "id": "l01_c_ex3",
-          "type": "MATCHING_PAIRS",
-          "promptCs": "Spoj německé názvy zemí s českým překladem.",
-          "pairs": [
-            { "id": "p1", "left": "Deutschland", "right": "Německo" },
-            { "id": "p2", "left": "Österreich", "right": "Rakousko" },
-            { "id": "p3", "left": "Tschechien", "right": "Česko" },
-            { "id": "p4", "left": "die Slowakei", "right": "Slovensko" }
-          ],
-          "explanationCs": "Deutschland, Österreich a Tschechien jsou bez členu, zatímco die Slowakei má člen ženského rodu.",
-          "grammarRefId": "l01_g_countries"
-        },
-        {
-          "id": "l01_c_ex4",
-          "type": "TILE_BUILDER",
-          "promptCs": "Sestav zjišťovací otázku (tykání): „Pocházíš z České republiky?“",
-          "tiles": [
-            "du",
-            "Kommst",
-            "aus",
-            "Tschechien",
-            "kommst"
-          ],
-          "acceptableAnswers": [
-            "Kommst du aus Tschechien"
-          ],
-          "explanationCs": "Ve zjišťovací otázce (odpověď ano/ne) stojí na 1. místě vyčasované sloveso: Kommst du…?",
-          "grammarRefId": "l01_g_questions"
-        },
-        {
-          "id": "l01_c_ex5",
-          "type": "TRANSLATION",
-          "direction": "CS_TO_DE",
-          "promptCs": "Přelož do němčiny: „Ona pochází z Rakouska.“",
-          "acceptableAnswers": [
-            "Sie kommt aus Österreich"
-          ],
-          "explanationCs": "3. osoba jednotného čísla od kommen je kommt. Rakousko = Österreich (nezapomeň na velké Ö).",
-          "grammarRefId": "l01_g_countries"
-        },
-        {
-          "id": "l01_c_ex6",
-          "type": "FILL_IN_BLANK",
-          "promptCs": "Doplň správný člen pro zemi v množném čísle: „Pocházím z USA.“",
-          "sentenceBeforeBlank": "Ich komme aus ",
-          "sentenceAfterBlank": " USA.",
-          "blankHintCs": "člen v 3. pádě mn. č.",
-          "acceptableAnswers": [
-            "den"
-          ],
-          "explanationCs": "die USA jsou pomnožné (pl.). Po předložce aus (vždy s 3. pádem) mají tvar aus den USA.",
-          "grammarRefId": "l01_g_countries"
+          "passNumber": 3,
+          "titleCs": "Zkoušková přesnost",
+          "difficultyLabelCs": "Úroveň 3/3 · Přísná",
+          "xpReward": 25,
+          "exercises": [
+            {
+              "id": "l01_c_p3_ex1",
+              "type": "TRANSLATION",
+              "direction": "CS_TO_DE",
+              "promptCs": "Přelož do němčiny: „Ona pochází z Rakouska.“",
+              "acceptableAnswers": ["Sie kommt aus Österreich"],
+              "explanationCs": "Rakousko = Österreich (s velkým Ö), 3. os. j. č. = kommt.",
+              "grammarRefId": "l01_g_countries"
+            },
+            {
+              "id": "l01_c_p3_ex2",
+              "type": "TRANSLATION",
+              "direction": "CS_TO_DE",
+              "promptCs": "Přelož do němčiny: „Pocházím ze Švýcarska.“",
+              "acceptableAnswers": ["Ich komme aus der Schweiz"],
+              "explanationCs": "Častý zkouškový chyták: nezapomenout na člen der před Schweiz!",
+              "grammarRefId": "l01_g_countries"
+            },
+            {
+              "id": "l01_c_p3_ex3",
+              "type": "TRANSLATION",
+              "direction": "CS_TO_DE",
+              "promptCs": "Přelož do němčiny: „Odkud pocházíš?“ (tykání)",
+              "acceptableAnswers": ["Woher kommst du"],
+              "explanationCs": "Pro tykání du má sloveso kommen koncovku -st: kommst.",
+              "grammarRefId": "l01_g_conjugation"
+            },
+            {
+              "id": "l01_c_p3_ex4",
+              "type": "TRANSLATION",
+              "direction": "CS_TO_DE",
+              "promptCs": "Přelož do němčiny: „Pan Miller pochází z USA.“",
+              "acceptableAnswers": ["Herr Miller kommt aus den USA"],
+              "explanationCs": "U pomnožného názvu die USA je po aus povinně člen den.",
+              "grammarRefId": "l01_g_countries"
+            },
+            {
+              "id": "l01_c_p3_ex5",
+              "type": "FILL_IN_BLANK",
+              "promptCs": "Doplň předložku a člen: „Pocházíte z Turecka?“ (die Türkei)",
+              "sentenceBeforeBlank": "Kommen Sie ",
+              "sentenceAfterBlank": " Türkei?",
+              "blankHintCs": "předložka + 3. pád od die",
+              "acceptableAnswers": ["aus der"],
+              "explanationCs": "die Türkei je ženského rodu, stejně jako die Schweiz a die Slowakei → aus der Türkei.",
+              "grammarRefId": "l01_g_countries"
+            }
+          ]
         }
       ]
     },
@@ -286,90 +605,191 @@
       "titleDe": "Mein Name ist …",
       "titleCs": "Vizitka, čísla 1–10 a hláskování",
       "focusCs": "Údaje na vizitce, hláskování jména, číslovky 1–10",
-      "xpReward": 20,
-      "exercises": [
+      "passes": [
         {
-          "id": "l01_d_ex1",
-          "type": "MULTIPLE_CHOICE",
-          "promptCs": "Co znamená německý výraz „die Postleitzahl“?",
+          "passNumber": 1,
+          "titleCs": "Vizitka a čísla 1–10",
+          "difficultyLabelCs": "Úroveň 1/3 · Lehká",
+          "xpReward": 15,
+          "exercises": [
+            {
+              "id": "l01_d_p1_ex1",
+              "type": "MULTIPLE_CHOICE",
+              "promptCs": "Co znamená německý výraz „die Postleitzahl“?",
           "options": [
-            "poštovní směrovací číslo (PSČ)",
-            "číslo domu",
-            "telefonní číslo",
-            "číslo kanceláře"
-          ],
-          "correctOptionIndex": 0,
-          "explanationCs": "die Postleitzahl (zkratka PLZ) je poštovní směrovací číslo. Hausnummer je číslo domu.",
-          "grammarRefId": "l01_g_sentences"
+                "poštovní směrovací číslo (PSČ)",
+                "číslo domu",
+                "telefonní číslo",
+                "název ulice"
+              ],
+              "correctOptionIndex": 0,
+              "explanationCs": "die Postleitzahl = poštovní směrovací číslo (PSČ).",
+              "grammarRefId": "l01_g_sentences"
+            },
+            {
+              "id": "l01_d_p1_ex2",
+              "type": "MATCHING_PAIRS",
+              "promptCs": "Spoj německé číslovky s číslicemi.",
+              "pairs": [
+                { "id": "p1", "left": "drei", "right": "3" },
+                { "id": "p2", "left": "fünf", "right": "5" },
+                { "id": "p3", "left": "sieben", "right": "7" },
+                { "id": "p4", "left": "neun", "right": "9" }
+              ],
+              "explanationCs": "Řada 1–10: eins, zwei, drei, vier, fünf, sechs, sieben, acht, neun, zehn.",
+              "grammarRefId": "l01_g_sentences"
+            },
+            {
+              "id": "l01_d_p1_ex3",
+              "type": "MULTIPLE_CHOICE",
+              "promptCs": "Který pojem na vizitce znamená „křestní jméno“?",
+              "options": ["der Vorname", "der Familienname", "der Titel", "die Firma"],
+              "correctOptionIndex": 0,
+              "explanationCs": "der Vorname = křestní jméno, der Familienname = příjmení.",
+              "grammarRefId": "l01_g_sentences"
+            },
+            {
+              "id": "l01_d_p1_ex4",
+              "type": "TILE_BUILDER",
+              "promptCs": "Sestav otázku: „Jak se to píše?“",
+              "tiles": ["man", "Wie", "schreibt", "das", "schreiben"],
+              "acceptableAnswers": ["Wie schreibt man das"],
+              "explanationCs": "Neosobní podmět man má vždy sloveso ve 3. osobě j. č.: man schreibt.",
+              "grammarRefId": "l01_g_questions"
+            },
+            {
+              "id": "l01_d_p1_ex5",
+              "type": "MATCHING_PAIRS",
+              "promptCs": "Spoj pojmy z vizitky a kanceláře s překladem.",
+              "pairs": [
+                { "id": "p1", "left": "die Stadt", "right": "město" },
+                { "id": "p2", "left": "die Straße", "right": "ulice" },
+                { "id": "p3", "left": "das Büro", "right": "kancelář" },
+                { "id": "p4", "left": "die Zahl", "right": "číslo, počet" }
+              ],
+              "explanationCs": "Zapamatuj si rody: die Stadt, die Straße, das Büro, die Zahl.",
+              "grammarRefId": "l01_g_sentences"
+            }
+          ]
         },
         {
-          "id": "l01_d_ex2",
-          "type": "FILL_IN_BLANK",
-          "promptCs": "Doplň sloveso buchstabieren (vykání): „Hláskujte to prosím.“",
-          "sentenceBeforeBlank": "",
-          "sentenceAfterBlank": " Sie das bitte.",
-          "blankHintCs": "tvar slovesa buchstabieren na začátku věty",
-          "acceptableAnswers": [
-            "Buchstabieren"
-          ],
-          "explanationCs": "Zdvořilostní rozkaz při vykání začíná slovesem ve tvaru pro Sie a zájmenem Sie: Buchstabieren Sie…",
-          "grammarRefId": "l01_g_questions"
+          "passNumber": 2,
+          "titleCs": "Hláskování a údaje",
+          "difficultyLabelCs": "Úroveň 2/3 · Střední",
+          "xpReward": 20,
+          "exercises": [
+            {
+              "id": "l01_d_p2_ex1",
+              "type": "FILL_IN_BLANK",
+              "promptCs": "Doplň zdvořilostní rozkaz od buchstabieren: „Hláskujte to prosím.“",
+              "sentenceBeforeBlank": "",
+              "sentenceAfterBlank": " Sie das bitte.",
+              "blankHintCs": "sloveso buchstabieren na začátku věty",
+              "acceptableAnswers": ["Buchstabieren"],
+              "explanationCs": "Zdvořilostní výzva (vykání) začíná slovesem ve tvaru pro Sie: Buchstabieren Sie…",
+              "grammarRefId": "l01_g_questions"
+            },
+            {
+              "id": "l01_d_p2_ex2",
+              "type": "FILL_IN_BLANK",
+              "promptCs": "Doplň slovo pro město: „Město se jmenuje Plzeň.“",
+              "sentenceBeforeBlank": "Die ",
+              "sentenceAfterBlank": " heißt Pilsen.",
+              "blankHintCs": "město (německy)",
+              "acceptableAnswers": ["Stadt"],
+              "explanationCs": "die Stadt = město (velké S).",
+              "grammarRefId": "l01_g_sentences"
+            },
+            {
+              "id": "l01_d_p2_ex3",
+              "type": "TILE_BUILDER",
+              "promptCs": "Sestav větu: „Číslo mého telefonu je osm čtyři dva.“ (zde: „Moje telefonní číslo je zde.“)",
+              "tiles": ["ist", "Meine", "Telefonnummer", "hier", "sind"],
+              "acceptableAnswers": ["Meine Telefonnummer ist hier"],
+              "explanationCs": "die Telefonnummer je ženského rodu → přivlastňovací zájmeno meine.",
+              "grammarRefId": "l01_g_sentences"
+            },
+            {
+              "id": "l01_d_p2_ex4",
+              "type": "TRANSLATION",
+              "direction": "DE_TO_CS",
+              "promptCs": "Přelož do češtiny: „Wie schreibt man das?“",
+              "acceptableAnswers": ["Jak se to píše"],
+              "explanationCs": "Užitečná otázka, pokud si nejsi jistý pravopisem jména.",
+              "grammarRefId": "l01_g_questions"
+            },
+            {
+              "id": "l01_d_p2_ex5",
+              "type": "FILL_IN_BLANK",
+              "promptCs": "Doplň správně německy číslo 8: „Kancelář číslo osm.“",
+              "sentenceBeforeBlank": "Büro Nummer ",
+              "sentenceAfterBlank": ".",
+              "blankHintCs": "číslovka 8 slovy",
+              "acceptableAnswers": ["acht"],
+              "explanationCs": "8 = acht.",
+              "grammarRefId": "l01_g_sentences"
+            }
+          ]
         },
         {
-          "id": "l01_d_ex3",
-          "type": "MATCHING_PAIRS",
-          "promptCs": "Spoj německé číslovky s číslicemi.",
-          "pairs": [
-            { "id": "p1", "left": "drei", "right": "3" },
-            { "id": "p2", "left": "fünf", "right": "5" },
-            { "id": "p3", "left": "sieben", "right": "7" },
-            { "id": "p4", "left": "neun", "right": "9" }
-          ],
-          "explanationCs": "Základní řada 1–10: eins, zwei, drei, vier, fünf, sechs, sieben, acht, neun, zehn.",
-          "grammarRefId": "l01_g_sentences"
-        },
-        {
-          "id": "l01_d_ex4",
-          "type": "TILE_BUILDER",
-          "promptCs": "Sestav otázku: „Jak se to píše?“",
-          "tiles": [
-            "man",
-            "Wie",
-            "schreibt",
-            "das",
-            "schreiben"
-          ],
-          "acceptableAnswers": [
-            "Wie schreibt man das"
-          ],
-          "explanationCs": "Neosobní zájmeno man se pojí se slovesem ve 3. osobě jednotného čísla: Wie schreibt man das?",
-          "grammarRefId": "l01_g_questions"
-        },
-        {
-          "id": "l01_d_ex5",
-          "type": "TRANSLATION",
-          "direction": "CS_TO_DE",
-          "promptCs": "Přelož do němčiny: „Moje příjmení je Horák.“ (použij der Familienname)",
-          "acceptableAnswers": [
-            "Mein Familienname ist Horák",
-            "Mein Familienname ist Horak"
-          ],
-          "explanationCs": "der Vorname = křestní jméno, der Familienname = příjmení.",
-          "grammarRefId": "l01_g_sentences"
-        },
-        {
-          "id": "l01_d_ex6",
-          "type": "MULTIPLE_CHOICE",
-          "promptCs": "Který údaj na vizitce označuje „die Stadt“?",
-          "options": [
-            "město",
-            "ulice",
-            "název firmy",
-            "kancelář"
-          ],
-          "correctOptionIndex": 0,
-          "explanationCs": "die Stadt = město, die Straße = ulice, der Firmenname = název firmy, das Büro = kancelář.",
-          "grammarRefId": "l01_g_sentences"
+          "passNumber": 3,
+          "titleCs": "Zkoušková přesnost",
+          "difficultyLabelCs": "Úroveň 3/3 · Přísná",
+          "xpReward": 25,
+          "exercises": [
+            {
+              "id": "l01_d_p3_ex1",
+              "type": "TRANSLATION",
+              "direction": "CS_TO_DE",
+              "promptCs": "Přelož do němčiny: „Moje příjmení je Horák.“ (použij der Familienname)",
+              "acceptableAnswers": [
+                "Mein Familienname ist Horák",
+                "Mein Familienname ist Horak"
+              ],
+              "explanationCs": "Familienname je mužského rodu (mein) a píše se s velkým F.",
+              "grammarRefId": "l01_g_sentences"
+            },
+            {
+              "id": "l01_d_p3_ex2",
+              "type": "TRANSLATION",
+              "direction": "CS_TO_DE",
+              "promptCs": "Přelož do němčiny: „Hláskujte to prosím.“ (vykání)",
+              "acceptableAnswers": ["Buchstabieren Sie das bitte"],
+              "explanationCs": "Nezapomeň na velké S u zájmena Sie.",
+              "grammarRefId": "l01_g_questions"
+            },
+            {
+              "id": "l01_d_p3_ex3",
+              "type": "FILL_IN_BLANK",
+              "promptCs": "Doplň německý výraz pro „ulice“ včetně velkého písmene a ostrého s:",
+              "sentenceBeforeBlank": "Die ",
+              "sentenceAfterBlank": " heißt Technická.",
+              "blankHintCs": "ulice (německy)",
+              "acceptableAnswers": ["Straße"],
+              "explanationCs": "die Straße obsahuje po dlouhém a ostré ß.",
+              "grammarRefId": "l01_g_sentences"
+            },
+            {
+              "id": "l01_d_p3_ex4",
+              "type": "TRANSLATION",
+              "direction": "CS_TO_DE",
+              "promptCs": "Přelož do němčiny: „Moje křestní jméno je Jan.“",
+              "acceptableAnswers": ["Mein Vorname ist Jan"],
+              "explanationCs": "der Vorname = křestní jméno → Mein Vorname ist Jan.",
+              "grammarRefId": "l01_g_sentences"
+            },
+            {
+              "id": "l01_d_p3_ex5",
+              "type": "FILL_IN_BLANK",
+              "promptCs": "Doplň německou číslovku 5 s přehláskou: „Místnost číslo pět.“",
+              "sentenceBeforeBlank": "Raum Nummer ",
+              "sentenceAfterBlank": ".",
+              "blankHintCs": "číslovka 5 slovy",
+              "acceptableAnswers": ["fünf"],
+              "explanationCs": "5 = fünf (nezapomeň na ü).",
+              "grammarRefId": "l01_g_sentences"
+            }
+          ]
         }
       ]
     },
@@ -378,91 +798,197 @@
       "code": "E",
       "titleDe": "Schlusspunkt",
       "titleCs": "Souhrn a opakování Lekce 1",
-      "focusCs": "Kombinace sloves, otázek, zemí a povolání z celé Lekce 1",
-      "xpReward": 25,
-      "exercises": [
+      "focusCs": "Kombinace sloves (včetně nehmen), otázek, zemí a povolání z celé Lekce 1",
+      "passes": [
         {
-          "id": "l01_e_ex1",
-          "type": "MULTIPLE_CHOICE",
-          "promptCs": "Vyber správné tázací slovo: „___ ist das?“ – „Das ist Herr Novotný.“",
-          "options": [
-            "Wer",
-            "Wie",
-            "Woher",
-            "Was"
-          ],
-          "correctOptionIndex": 0,
-          "explanationCs": "Na osobu se ptáme zájmenem Wer? (Kdo?). Wie = jak, Woher = odkud, Was = co.",
-          "grammarRefId": "l01_g_questions"
+          "passNumber": 1,
+          "titleCs": "Opakování pojmů a otázek",
+          "difficultyLabelCs": "Úroveň 1/3 · Lehká",
+          "xpReward": 20,
+          "exercises": [
+            {
+              "id": "l01_e_p1_ex1",
+              "type": "MULTIPLE_CHOICE",
+              "promptCs": "Vyber správné tázací slovo: „___ ist das?“ – „Das ist Herr Novotný.“",
+              "options": ["Wer", "Wie", "Woher", "Was"],
+              "correctOptionIndex": 0,
+              "explanationCs": "Na osobu se ptáme zájmenem Wer? (Kdo?).",
+              "grammarRefId": "l01_g_questions"
+            },
+            {
+              "id": "l01_e_p1_ex2",
+              "type": "MATCHING_PAIRS",
+              "promptCs": "Spoj protiklady a důležitá slova z Lekce 1.",
+              "pairs": [
+                { "id": "p1", "left": "richtig", "right": "správný" },
+                { "id": "p2", "left": "falsch", "right": "chybný" },
+                { "id": "p3", "left": "groß", "right": "velký" },
+                { "id": "p4", "left": "klein", "right": "malý" }
+              ],
+              "explanationCs": "Základní dvojice přídavných jmen v Lekci 1.",
+              "grammarRefId": "l01_g_sentences"
+            },
+            {
+              "id": "l01_e_p1_ex3",
+              "type": "MULTIPLE_CHOICE",
+              "promptCs": "Který tvar slovesa nehmen (brát) patří k osobě „du“?",
+              "options": ["du nimmst", "du nehmst", "du nehmt", "du nimmt"],
+              "correctOptionIndex": 0,
+              "explanationCs": "Silné sloveso nehmen mění u du a er/sie/es kmenové e na i a zdvojuje m: du nimmst.",
+              "grammarRefId": "l01_g_conjugation"
+            },
+            {
+              "id": "l01_e_p1_ex4",
+              "type": "TILE_BUILDER",
+              "promptCs": "Sestav větu: „Ona pochází z Německa a je inženýrka.“",
+              "tiles": ["und", "Sie", "kommt", "Deutschland", "aus", "ist", "Ingenieurin"],
+              "acceptableAnswers": ["Sie kommt aus Deutschland und ist Ingenieurin"],
+              "explanationCs": "Spojka und spojuje dva přísudky se společným podmětem Sie.",
+              "grammarRefId": "l01_g_sentences"
+            },
+            {
+              "id": "l01_e_p1_ex5",
+              "type": "MATCHING_PAIRS",
+              "promptCs": "Spoj slovesa Lekce 1 s jejich významem.",
+              "pairs": [
+                { "id": "p1", "left": "fragen", "right": "ptát se" },
+                { "id": "p2", "left": "antworten", "right": "odpovídat" },
+                { "id": "p3", "left": "sprechen", "right": "mluvit" },
+                { "id": "p4", "left": "nehmen", "right": "vzít, brát" }
+              ],
+              "explanationCs": "Tato slovesa tvoří základ pokynů i konverzace.",
+              "grammarRefId": "l01_g_conjugation"
+            }
+          ]
         },
         {
-          "id": "l01_e_ex2",
-          "type": "FILL_IN_BLANK",
-          "promptCs": "Doplň správný tvar slovesa gehen: „Jak se máš / jak to jde?“",
-          "sentenceBeforeBlank": "Wie ",
-          "sentenceAfterBlank": " es dir?",
-          "blankHintCs": "3. os. j. č. od gehen",
-          "acceptableAnswers": [
-            "geht"
-          ],
-          "explanationCs": "Sloveso gehen tvoří v 3. os. j. č. (es) pravidelný tvar geht: Wie geht es dir?",
-          "grammarRefId": "l01_g_conjugation"
+          "passNumber": 2,
+          "titleCs": "Kombinovaná cvičení",
+          "difficultyLabelCs": "Úroveň 2/3 · Střední",
+          "xpReward": 25,
+          "exercises": [
+            {
+              "id": "l01_e_p2_ex1",
+              "type": "FILL_IN_BLANK",
+              "promptCs": "Doplň tvar slovesa gehen: „Jak se máš?“",
+              "sentenceBeforeBlank": "Wie ",
+              "sentenceAfterBlank": " es dir?",
+              "blankHintCs": "3. os. j. č. od gehen",
+              "acceptableAnswers": ["geht"],
+              "explanationCs": "Sloveso gehen má pro es pravidelný tvar geht.",
+              "grammarRefId": "l01_g_conjugation"
+            },
+            {
+              "id": "l01_e_p2_ex2",
+              "type": "FILL_IN_BLANK",
+              "promptCs": "Doplň tvar slovesa nehmen ve 2. osobě j. č.: „Bereš tu knihu.“",
+              "sentenceBeforeBlank": "Du ",
+              "sentenceAfterBlank": " das Buch.",
+              "blankHintCs": "2. os. j. č. od nehmen",
+              "acceptableAnswers": ["nimmst"],
+              "explanationCs": "Pozor na nepravidelnou změnu kmene: du nimmst.",
+              "grammarRefId": "l01_g_conjugation"
+            },
+            {
+              "id": "l01_e_p2_ex3",
+              "type": "TILE_BUILDER",
+              "promptCs": "Sestav otázku: „Kdo mluví německy a česky?“",
+              "tiles": ["spricht", "Wer", "Deutsch", "und", "Tschechisch", "sprechen"],
+              "acceptableAnswers": ["Wer spricht Deutsch und Tschechisch"],
+              "explanationCs": "Po tázacím zájmenu Wer stojí sloveso vždy ve 3. os. j. č. (sprechen → spricht).",
+              "grammarRefId": "l01_g_questions"
+            },
+            {
+              "id": "l01_e_p2_ex4",
+              "type": "TRANSLATION",
+              "direction": "DE_TO_CS",
+              "promptCs": "Přelož do češtiny: „Er kommt aus der Schweiz und ist Informatiker.“",
+              "acceptableAnswers": [
+                "Pochází ze Švýcarska a je informatik",
+                "On pochází ze Švýcarska a je informatik"
+              ],
+              "explanationCs": "aus der Schweiz = ze Švýcarska; povolání bez členu.",
+              "grammarRefId": "l01_g_countries"
+            },
+            {
+              "id": "l01_e_p2_ex5",
+              "type": "FILL_IN_BLANK",
+              "promptCs": "Doplň tvar slovesa sprechen ve 3. os. j. č. (e → i): „Anna mluví hlasitě.“",
+              "sentenceBeforeBlank": "Anna ",
+              "sentenceAfterBlank": " laut.",
+              "blankHintCs": "3. os. j. č. od sprechen",
+              "acceptableAnswers": ["spricht"],
+              "explanationCs": "Silné sloveso sprechen mění kmenové e na i: du sprichst, er/sie spricht.",
+              "grammarRefId": "l01_g_conjugation"
+            }
+          ]
         },
         {
-          "id": "l01_e_ex3",
-          "type": "TILE_BUILDER",
-          "promptCs": "Sestav větu: „Pracujeme a mluvíme německy nebo anglicky?“ – ne, jednoduše: „Kdo bere tu knihu?“ → Sestav: „Ona pochází z Německa a je inženýrka.“",
-          "tiles": [
-            "und",
-            "Sie",
-            "kommt",
-            "Deutschland",
-            "aus",
-            "ist",
-            "Ingenieurin"
-          ],
-          "acceptableAnswers": [
-            "Sie kommt aus Deutschland und ist Ingenieurin"
-          ],
-          "explanationCs": "Spojka und spojuje dvě části věty se společným podmětem Sie.",
-          "grammarRefId": "l01_g_sentences"
-        },
-        {
-          "id": "l01_e_ex4",
-          "type": "MATCHING_PAIRS",
-          "promptCs": "Spoj protiklady a výrazy z Lekce 1.",
-          "pairs": [
-            { "id": "p1", "left": "richtig", "right": "správný" },
-            { "id": "p2", "left": "falsch", "right": "chybný" },
-            { "id": "p3", "left": "groß", "right": "velký" },
-            { "id": "p4", "left": "klein", "right": "malý" }
-          ],
-          "explanationCs": "Tyto dvojice přídavných jmen patří k základním pojmům Lekce 1.",
-          "grammarRefId": "l01_g_sentences"
-        },
-        {
-          "id": "l01_e_ex5",
-          "type": "TRANSLATION",
-          "direction": "CS_TO_DE",
-          "promptCs": "Přelož do němčiny: „Odkud pocházíš?“ (tykání)",
-          "acceptableAnswers": [
-            "Woher kommst du"
-          ],
-          "explanationCs": "Pro 2. osobu jednotného čísla (du) je koncovka -st: Woher kommst du?",
-          "grammarRefId": "l01_g_conjugation"
-        },
-        {
-          "id": "l01_e_ex6",
-          "type": "FILL_IN_BLANK",
-          "promptCs": "Doplň správný tvar slovesa nehmen (brát) ve 2. os. j. č. (pozor na změnu samohlásky!).",
-          "sentenceBeforeBlank": "Du ",
-          "sentenceAfterBlank": " das Buch.",
-          "blankHintCs": "2. os. j. č. od nehmen",
-          "acceptableAnswers": [
-            "nimmst"
-          ],
-          "explanationCs": "Silné sloveso nehmen mění v 2. a 3. os. j. č. kmenové e na i a zdvojuje m: du nimmst, er/sie nimmt.",
-          "grammarRefId": "l01_g_conjugation"
+          "passNumber": 3,
+          "titleCs": "Finální zkouška Lekce 1",
+          "difficultyLabelCs": "Úroveň 3/3 · Přísná",
+          "xpReward": 30,
+          "exercises": [
+            {
+              "id": "l01_e_p3_ex1",
+              "type": "TRANSLATION",
+              "direction": "CS_TO_DE",
+              "promptCs": "Přelož do němčiny: „Jmenuji se Tomáš a pocházím z Česka.“ (použij heißen)",
+              "acceptableAnswers": [
+                "Ich heiße Tomáš und komme aus Tschechien",
+                "Ich heiße Tomas und komme aus Tschechien",
+                "Ich heiße Tomáš und ich komme aus Tschechien",
+                "Ich heiße Tomas und ich komme aus Tschechien"
+              ],
+              "explanationCs": "Kombinace slovesa heißen (s ß) a kommen aus Tschechien.",
+              "grammarRefId": "l01_g_conjugation"
+            },
+            {
+              "id": "l01_e_p3_ex2",
+              "type": "TRANSLATION",
+              "direction": "CS_TO_DE",
+              "promptCs": "Přelož do němčiny: „Pocházíte ze Švýcarska nebo z Rakouska?“ (vykání)",
+              "acceptableAnswers": [
+                "Kommen Sie aus der Schweiz oder aus Österreich",
+                "Kommen Sie aus der Schweiz oder Österreich"
+              ],
+              "explanationCs": "Zjišťovací otázka začíná slovesem Kommen, Sie s velkým S, aus der Schweiz a Österreich s Ö.",
+              "grammarRefId": "l01_g_countries"
+            },
+            {
+              "id": "l01_e_p3_ex3",
+              "type": "TRANSLATION",
+              "direction": "CS_TO_DE",
+              "promptCs": "Přelož do němčiny: „Paní Weberová je inženýrka a pochází z USA.“",
+              "acceptableAnswers": [
+                "Frau Weber ist Ingenieurin und kommt aus den USA",
+                "Frau Weber ist Ingenieurin und sie kommt aus den USA"
+              ],
+              "explanationCs": "Frau Weber, Ingenieurin (velké I, bez členu), aus den USA (3. pád mn. č.).",
+              "grammarRefId": "l01_g_countries"
+            },
+            {
+              "id": "l01_e_p3_ex4",
+              "type": "TRANSLATION",
+              "direction": "CS_TO_DE",
+              "promptCs": "Přelož do němčiny: „Kdo to je a jak se jmenuje?“ (o muži: er)",
+              "acceptableAnswers": [
+                "Wer ist das und wie heißt er",
+                "Wer ist das, und wie heißt er"
+              ],
+              "explanationCs": "Wer ist das? (Kdo to je?) + wie heißt er? (s ß a tvarem heißt pro er).",
+              "grammarRefId": "l01_g_questions"
+            },
+            {
+              "id": "l01_e_p3_ex5",
+              "type": "TRANSLATION",
+              "direction": "CS_TO_DE",
+              "promptCs": "Přelož do němčiny: „Bereš tu knihu?“ (tykání, tu knihu = das Buch)",
+              "acceptableAnswers": ["Nimmst du das Buch"],
+              "explanationCs": "Nimmst (velké N na začátku otázky, silné sloveso nehmen) du das Buch (velké B).",
+              "grammarRefId": "l01_g_conjugation"
+            }
+          ]
         }
       ]
     }
@@ -489,30 +1015,33 @@
     { "id": "v01_19", "lessonNumber": 1, "subchapterCode": "C", "article": "die", "german": "Schweiz", "czech": "Švýcarsko", "partOfSpeech": "vlastní jméno", "exampleDe": "Er kommt aus der Schweiz.", "exampleCs": "Pochází ze Švýcarska." },
     { "id": "v01_20", "lessonNumber": 1, "subchapterCode": "C", "german": "Tschechien", "czech": "Česko, Česká republika", "partOfSpeech": "vlastní jméno" },
     { "id": "v01_21", "lessonNumber": 1, "subchapterCode": "C", "article": "die", "german": "Slowakei", "czech": "Slovensko", "partOfSpeech": "vlastní jméno" },
-    { "id": "v01_22", "lessonNumber": 1, "subchapterCode": "C", "article": "die", "german": "USA", "plural": "(pl.)", "czech": "USA", "partOfSpeech": "vlastní jméno" },
-    { "id": "v01_23", "lessonNumber": 1, "subchapterCode": "C", "german": "Woher?", "czech": "Odkud?", "partOfSpeech": "tázací zájmeno" },
-    { "id": "v01_24", "lessonNumber": 1, "subchapterCode": "D", "article": "der", "german": "Vorname", "plural": "-n", "czech": "křestní jméno", "partOfSpeech": "podstatné jméno" },
-    { "id": "v01_25", "lessonNumber": 1, "subchapterCode": "D", "article": "der", "german": "Familienname", "plural": "-n", "czech": "příjmení", "partOfSpeech": "podstatné jméno" },
-    { "id": "v01_26", "lessonNumber": 1, "subchapterCode": "D", "article": "die", "german": "Straße", "plural": "-n", "czech": "ulice", "partOfSpeech": "podstatné jméno" },
-    { "id": "v01_27", "lessonNumber": 1, "subchapterCode": "D", "article": "die", "german": "Postleitzahl", "plural": "-en", "czech": "PSČ", "partOfSpeech": "podstatné jméno" },
-    { "id": "v01_28", "lessonNumber": 1, "subchapterCode": "D", "article": "die", "german": "Stadt", "plural": "¨-e", "czech": "město", "partOfSpeech": "podstatné jméno" },
-    { "id": "v01_29", "lessonNumber": 1, "subchapterCode": "D", "article": "die", "german": "Telefonnummer", "plural": "-n", "czech": "telefonní číslo", "partOfSpeech": "podstatné jméno" },
-    { "id": "v01_30", "lessonNumber": 1, "subchapterCode": "D", "article": "das", "german": "Büro", "plural": "-s", "czech": "kancelář", "partOfSpeech": "podstatné jméno" },
-    { "id": "v01_31", "lessonNumber": 1, "subchapterCode": "D", "german": "buchstabieren", "czech": "hláskovat", "partOfSpeech": "sloveso" },
-    { "id": "v01_32", "lessonNumber": 1, "subchapterCode": "D", "german": "schreiben", "czech": "psát", "partOfSpeech": "sloveso" },
-    { "id": "v01_33", "lessonNumber": 1, "subchapterCode": "E", "german": "fragen", "czech": "ptát se", "partOfSpeech": "sloveso" },
-    { "id": "v01_34", "lessonNumber": 1, "subchapterCode": "E", "german": "antworten", "czech": "odpovídat", "partOfSpeech": "sloveso" },
-    { "id": "v01_35", "lessonNumber": 1, "subchapterCode": "E", "german": "gehen", "czech": "jít, chodit", "partOfSpeech": "sloveso" },
-    { "id": "v01_36", "lessonNumber": 1, "subchapterCode": "E", "german": "nehmen", "czech": "vzít, brát", "partOfSpeech": "sloveso" },
-    { "id": "v01_37", "lessonNumber": 1, "subchapterCode": "E", "german": "sprechen", "czech": "mluvit", "partOfSpeech": "sloveso" },
-    { "id": "v01_38", "lessonNumber": 1, "subchapterCode": "E", "german": "Wer?", "czech": "Kdo?", "partOfSpeech": "tázací zájmeno" },
-    { "id": "v01_39", "lessonNumber": 1, "subchapterCode": "E", "german": "Wie?", "czech": "Jak?, Jaký?", "partOfSpeech": "tázací zájmeno" },
-    { "id": "v01_40", "lessonNumber": 1, "subchapterCode": "E", "german": "richtig", "czech": "správný", "partOfSpeech": "přídavné jméno" },
-    { "id": "v01_41", "lessonNumber": 1, "subchapterCode": "E", "german": "falsch", "czech": "chybný, špatný", "partOfSpeech": "přídavné jméno" },
-    { "id": "v01_42", "lessonNumber": 1, "subchapterCode": "E", "german": "groß", "czech": "velký", "partOfSpeech": "přídavné jméno" },
-    { "id": "v01_43", "lessonNumber": 1, "subchapterCode": "E", "german": "klein", "czech": "malý", "partOfSpeech": "přídavné jméno" },
-    { "id": "v01_44", "lessonNumber": 1, "subchapterCode": "E", "german": "oder", "czech": "nebo", "partOfSpeech": "spojka" },
-    { "id": "v01_45", "lessonNumber": 1, "subchapterCode": "E", "german": "und", "czech": "a", "partOfSpeech": "spojka" }
+    { "id": "v01_22", "lessonNumber": 1, "subchapterCode": "C", "article": "die", "german": "Türkei", "czech": "Turecko", "partOfSpeech": "vlastní jméno" },
+    { "id": "v01_23", "lessonNumber": 1, "subchapterCode": "C", "article": "die", "german": "USA", "plural": "(pl.)", "czech": "USA", "partOfSpeech": "vlastní jméno" },
+    { "id": "v01_24", "lessonNumber": 1, "subchapterCode": "C", "article": "der", "german": "Iran", "czech": "Írán", "partOfSpeech": "vlastní jméno" },
+    { "id": "v01_25", "lessonNumber": 1, "subchapterCode": "C", "german": "Woher?", "czech": "Odkud?", "partOfSpeech": "tázací zájmeno" },
+    { "id": "v01_26", "lessonNumber": 1, "subchapterCode": "D", "article": "der", "german": "Vorname", "plural": "-n", "czech": "křestní jméno", "partOfSpeech": "podstatné jméno" },
+    { "id": "v01_27", "lessonNumber": 1, "subchapterCode": "D", "article": "der", "german": "Familienname", "plural": "-n", "czech": "příjmení", "partOfSpeech": "podstatné jméno" },
+    { "id": "v01_28", "lessonNumber": 1, "subchapterCode": "D", "article": "die", "german": "Straße", "plural": "-n", "czech": "ulice", "partOfSpeech": "podstatné jméno" },
+    { "id": "v01_29", "lessonNumber": 1, "subchapterCode": "D", "article": "die", "german": "Postleitzahl", "plural": "-en", "czech": "PSČ", "partOfSpeech": "podstatné jméno" },
+    { "id": "v01_30", "lessonNumber": 1, "subchapterCode": "D", "article": "die", "german": "Stadt", "plural": "¨-e", "czech": "město", "partOfSpeech": "podstatné jméno" },
+    { "id": "v01_31", "lessonNumber": 1, "subchapterCode": "D", "article": "die", "german": "Telefonnummer", "plural": "-n", "czech": "telefonní číslo", "partOfSpeech": "podstatné jméno" },
+    { "id": "v01_32", "lessonNumber": 1, "subchapterCode": "D", "article": "das", "german": "Büro", "plural": "-s", "czech": "kancelář", "partOfSpeech": "podstatné jméno" },
+    { "id": "v01_33", "lessonNumber": 1, "subchapterCode": "D", "article": "der", "german": "Raum", "plural": "¨-e", "czech": "místnost", "partOfSpeech": "podstatné jméno" },
+    { "id": "v01_34", "lessonNumber": 1, "subchapterCode": "D", "german": "buchstabieren", "czech": "hláskovat", "partOfSpeech": "sloveso" },
+    { "id": "v01_35", "lessonNumber": 1, "subchapterCode": "D", "german": "schreiben", "czech": "psát", "partOfSpeech": "sloveso" },
+    { "id": "v01_36", "lessonNumber": 1, "subchapterCode": "E", "german": "fragen", "czech": "ptát se", "partOfSpeech": "sloveso" },
+    { "id": "v01_37", "lessonNumber": 1, "subchapterCode": "E", "german": "antworten", "czech": "odpovídat", "partOfSpeech": "sloveso" },
+    { "id": "v01_38", "lessonNumber": 1, "subchapterCode": "E", "german": "gehen", "czech": "jít, chodit", "partOfSpeech": "sloveso" },
+    { "id": "v01_39", "lessonNumber": 1, "subchapterCode": "E", "german": "nehmen", "czech": "vzít, brát", "partOfSpeech": "sloveso" },
+    { "id": "v01_40", "lessonNumber": 1, "subchapterCode": "E", "german": "sprechen", "czech": "mluvit", "partOfSpeech": "sloveso" },
+    { "id": "v01_41", "lessonNumber": 1, "subchapterCode": "E", "german": "Wer?", "czech": "Kdo?", "partOfSpeech": "tázací zájmeno" },
+    { "id": "v01_42", "lessonNumber": 1, "subchapterCode": "E", "german": "Wie?", "czech": "Jak?, Jaký?", "partOfSpeech": "tázací zájmeno" },
+    { "id": "v01_43", "lessonNumber": 1, "subchapterCode": "E", "german": "richtig", "czech": "správný", "partOfSpeech": "přídavné jméno" },
+    { "id": "v01_44", "lessonNumber": 1, "subchapterCode": "E", "german": "falsch", "czech": "chybný, špatný", "partOfSpeech": "přídavné jméno" },
+    { "id": "v01_45", "lessonNumber": 1, "subchapterCode": "E", "german": "groß", "czech": "velký", "partOfSpeech": "přídavné jméno" },
+    { "id": "v01_46", "lessonNumber": 1, "subchapterCode": "E", "german": "klein", "czech": "malý", "partOfSpeech": "přídavné jméno" },
+    { "id": "v01_47", "lessonNumber": 1, "subchapterCode": "E", "german": "oder", "czech": "nebo", "partOfSpeech": "spojka" },
+    { "id": "v01_48", "lessonNumber": 1, "subchapterCode": "E", "german": "und", "czech": "a", "partOfSpeech": "spojka" }
   ],
   "grammar": [
     {
@@ -561,12 +1090,12 @@
       "id": "l01_g_conjugation",
       "lessonNumber": 1,
       "titleCs": "Časování sloves v přítomném čase (Präsens)",
-      "summaryCs": "Pravidelná slovesa odtrhnou koncovku -en a přidají osobní koncovku. Pozor na sein, heißen a nehmen.",
+      "summaryCs": "Pravidelná slovesa odtrhnou koncovku -en a přidají osobní koncovku. Pozor na sein, heißen, sprechen a nehmen.",
       "rulesCs": [
-        "Pravidelné koncovky: ich -e, du -st, er/sie/es -t, Sie -en.",
+        "Pravidelné koncovky: ich -e, du -st, er/sie/es -t, wir/Sie -en.",
         "U sloves s kmenem na -s, -ß, -z (např. heißen) se ve 2. os. j. č. (du) přidává jen -t: du heißt.",
-        "Sloveso sein je zcela nepravidelné: ich bin, du bist, er/sie/es ist, Sie sind.",
-        "Silné sloveso nehmen mění kmenovou samohlásku: du nimmst, er nimmt."
+        "Sloveso sein je zcela nepravidelné: ich bin, du bist, er/sie/es ist, wir/Sie sind.",
+        "Silná slovesa nehmen a sprechen mění u du a er/sie/es kmenové e na i: du nimmst, er spricht."
       ],
       "tables": [
         {
@@ -581,7 +1110,7 @@
       ],
       "examples": [
         { "de": "Woher kommst du?", "cs": "Odkud pocházíš?" },
-        { "de": "Du nimmst das Wörterbuch.", "cs": "Bereš ten slovník." }
+        { "de": "Du nimmst das Buch.", "cs": "Bereš tu knihu." }
       ]
     },
     {

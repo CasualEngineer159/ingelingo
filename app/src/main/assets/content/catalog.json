@@ -8,6 +8,13 @@
       "titleCs": "Seznámení, povolání a země",
       "subtitleCs": "Představení sebe i kolegů, státy, abeceda a čísla 1–10",
       "grammarSummaryCs": "Oznamovací věta, W-otázky, zjišťovací otázky, časování sloves v přítomném čase",
+      "subchapterTitlesDe": [
+        "Herzlich willkommen!",
+        "Guten Tag, das ist …",
+        "Kommen Sie aus …?",
+        "Mein Name ist …",
+        "Schlusspunkt"
+      ],
       "assetFile": "lesson_01.json",
       "available": true
     },
@@ -19,8 +26,14 @@
       "titleCs": "Ve firmě a osobní dotazník",
       "subtitleCs": "Oddělení a funkce, jazyky, státní příslušnost a vyšší čísla",
       "grammarSummaryCs": "Určitý člen v 1. pádě, množné číslo, složená jména, osobní zájmena a inverze",
-      "assetFile": "lesson_02.json",
-      "available": true
+      "subchapterTitlesDe": [
+        "Neu in der Firma",
+        "Im Personalbüro",
+        "Das Team",
+        "Arbeiten hier und dort",
+        "Schlusspunkt"
+      ],
+      "available": false
     },
     {
       "id": "lesson_03",
@@ -30,6 +43,13 @@
       "titleCs": "Kancelář, technika a e-mail",
       "subtitleCs": "Vybavení kanceláře, přístroje, barvy a objednávka",
       "grammarSummaryCs": "Neurčitý a nulový člen, sloveso haben, 4. pád (Akkusativ), tázací Welch-?",
+      "subchapterTitlesDe": [
+        "Arbeitsalltag",
+        "Ich habe ein Problem",
+        "Alles neu im Büro",
+        "Viele Grüße aus …",
+        "Schlusspunkt"
+      ],
       "available": false
     },
     {
@@ -40,6 +60,13 @@
       "titleCs": "Termíny, čas a kalendář",
       "subtitleCs": "Hodiny, dny, měsíce, roční období a domlouvání schůzek",
       "grammarSummaryCs": "Zápor nicht/kein-, časové předložky, zájmena ve 4. pádě, spojky aber/denn/und/oder",
+      "subchapterTitlesDe": [
+        "Termine wann und wo?",
+        "Hast du Zeit?",
+        "Arbeit und Urlaub",
+        "Ich grüße dich!",
+        "Schlusspunkt"
+      ],
       "available": false
     },
     {
@@ -50,6 +77,13 @@
       "titleCs": "V závodě a organizační struktura",
       "subtitleCs": "Prohlídka podniku, bezpečnost, oddělení výroby a média",
       "grammarSummaryCs": "Modální slovesa v prézentu, větný rámec, místní/časové in a an, préteritum haben/sein",
+      "subchapterTitlesDe": [
+        "Das Werk",
+        "Die Werksbesichtigung",
+        "Die Firmenstruktur",
+        "Wie war die Besichtigung?",
+        "Schlusspunkt"
+      ],
       "available": false
     },
     {
@@ -60,6 +94,13 @@
       "titleCs": "Pracovní oběd a small talk",
       "subtitleCs": "Restaurace, objednávání, počasí, rodina a volný čas",
       "grammarSummaryCs": "Přivlastňovací zájmena v 1. a 4. pádě, mögen, slovesa se změnou kmenové samohlásky",
+      "subchapterTitlesDe": [
+        "Ein Arbeitsessen",
+        "Ein bisschen Small Talk",
+        "Ich nehme …",
+        "Wir möchten zahlen!",
+        "Schlusspunkt"
+      ],
       "available": false
     },
     {
@@ -70,6 +111,13 @@
       "titleCs": "Popis cesty a stěhování",
       "subtitleCs": "Orientace ve městě, doprava a úkony při stěhování",
       "grammarSummaryCs": "Odlučitelné předpony, rozkazovací způsob (Imperativ), místní předložky",
+      "subchapterTitlesDe": [
+        "Wo finde ich Sie?",
+        "Wenden Sie bitte!",
+        "Ziehen Sie um mit …",
+        "Besuch mich mal!",
+        "Schlusspunkt"
+      ],
       "available": false
     },
     {
@@ -80,6 +128,13 @@
       "titleCs": "Výročí firmy a dovolená",
       "subtitleCs": "Strojírenské pojmy, plánování oslavy a letní aktivity",
       "grammarSummaryCs": "Předložky ab/seit, modální sollen, Perfekt se sein a větný rámec",
+      "subchapterTitlesDe": [
+        "Einladung zum Firmenjubiläum",
+        "Nur noch 14 Tage!",
+        "Das Fest",
+        "Sommer-Small-Talk",
+        "Schlusspunkt"
+      ],
       "available": false
     },
     {
@@ -90,6 +145,13 @@
       "titleCs": "Trainee program a práce na PC",
       "subtitleCs": "Úkoly v odděleních, cestovní náklady a počítačové příkazy",
       "grammarSummaryCs": "Perfekt s haben, odlučitelné/neodlučitelné předpony v perfektu, ukazovací zájmena",
+      "subchapterTitlesDe": [
+        "Der erste Tag bei Holzer",
+        "Was hast du denn gemacht?",
+        "Am Computer arbeiten",
+        "Beim Trainee-Stammtisch",
+        "Schlusspunkt"
+      ],
       "available": false
     },
     {
@@ -100,6 +162,13 @@
       "titleCs": "Služební cesta a vývoj firmy",
       "subtitleCs": "Cestování, předpověď počasí, oblečení, grafy a snídaně",
       "grammarSummaryCs": "Konstrukce nicht/kein ... sondern, modální slovesa v préteritu",
+      "subchapterTitlesDe": [
+        "Eine Dienstreise",
+        "Wetter und Kleider",
+        "Die Niederlassung",
+        "Frühstück international",
+        "Schlusspunkt"
+      ],
       "available": false
     },
     {
@@ -110,6 +179,13 @@
       "titleCs": "Rozloučení s kolegy a dárky",
       "subtitleCs": "Oslavy, catering a blahopřání",
       "grammarSummaryCs": "3. pád (Dativ), osobní zájmena v dativu, slovosled s Dat. a Akk., slovesa s dativem",
+      "subchapterTitlesDe": [
+        "Feier mit Kollegen",
+        "Was schenken wir?",
+        "Alles gut geplant?",
+        "Alles Gute für die Zukunft!",
+        "Schlusspunkt"
+      ],
       "available": false
     },
     {
@@ -120,6 +196,13 @@
       "titleCs": "Nový byt a zařizování",
       "subtitleCs": "Bydlení, nábytek, lokalita a infrastruktura",
       "grammarSummaryCs": "Skloňování přídavných jmen bez členu, Wechselpräpositionen, dvojice sloves (stellen/stehen aj.)",
+      "subchapterTitlesDe": [
+        "Die neue Wohnung",
+        "Wohin stellst du …?",
+        "Wo steht …?",
+        "So wohne ich",
+        "Schlusspunkt"
+      ],
       "available": false
     },
     {
@@ -130,6 +213,13 @@
       "titleCs": "Vyučení, strojírenství a historie firmy",
       "subtitleCs": "Duální vzdělávání, vývoj podniku a rodinná historie",
       "grammarSummaryCs": "n-Deklination, Präteritum pravidelných, nepravidelných a smíšených sloves",
+      "subchapterTitlesDe": [
+        "Eine Ausbildung zu …",
+        "Eine Erfolgsgeschichte",
+        "Wie kam das?",
+        "Eine Firmenpräsentation",
+        "Schlusspunkt"
+      ],
       "available": false
     },
     {
@@ -140,6 +230,13 @@
       "titleCs": "Home-office, IT a reklamace",
       "subtitleCs": "Technická podpora, telefonování na hotline a stížnosti",
       "grammarSummaryCs": "Slovosled ve vedlejších větách s weil, da, wenn, dass",
+      "subchapterTitlesDe": [
+        "Home-Office, aber wie?",
+        "Wählen Sie bitte die …",
+        "Installation leicht?",
+        "Endlich arbeitsfähig",
+        "Schlusspunkt"
+      ],
       "available": false
     },
     {
@@ -150,6 +247,13 @@
       "titleCs": "Správa budov a služby",
       "subtitleCs": "Úklid, třídění odpadu a hlášení závad",
       "grammarSummaryCs": "Zvratná slovesa a zájmena, skloňování přídavných jmen po členech",
+      "subchapterTitlesDe": [
+        "Dienstleistungen",
+        "Unser Auftrag für Sie!",
+        "Bitte trennen Sie …",
+        "Ihr Gebäude – wir managen es!",
+        "Schlusspunkt"
+      ],
       "available": false
     },
     {
@@ -160,6 +264,13 @@
       "titleCs": "Služební cesta do Hamburku",
       "subtitleCs": "Hotelová recepce, letiště, město a reklamace",
       "grammarSummaryCs": "Nepřímé tázací věty, časové věty s wenn a als, směrové příslovce",
+      "subchapterTitlesDe": [
+        "Auf Geschäftsreise",
+        "Auf dem Weg nach Hamburg",
+        "Unterwegs in der Stadt",
+        "An der Hotelrezeption",
+        "Schlusspunkt"
+      ],
       "available": false
     }
   ]

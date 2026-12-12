@@ -10,6 +10,8 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "subchapter_progress")
@@ -19,7 +21,8 @@ data class SubchapterProgressEntity(
     val completedCount: Int,
     val bestAccuracyPercent: Int,
     val totalXpEarned: Int,
-    val lastCompletedAtMillis: Long
+    val lastCompletedAtMillis: Long,
+    val highestPassCompleted: Int = 0
 )
 
 @Entity(tableName = "daily_activity")
@@ -92,7 +95,7 @@ interface MistakeDao {
         DailyActivityEntity::class,
         MistakeEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 abstract class IngeLingoDatabase : RoomDatabase() {
@@ -100,11 +103,24 @@ abstract class IngeLingoDatabase : RoomDatabase() {
     abstract fun mistakeDao(): MistakeDao
 
     companion object {
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE subchapter_progress ADD COLUMN highestPassCompleted INTEGER NOT NULL DEFAULT 0"
+                )
+                db.execSQL(
+                    "UPDATE subchapter_progress SET highestPassCompleted = CASE WHEN completedCount > 0 THEN 1 ELSE 0 END"
+                )
+            }
+        }
+
         fun create(context: Context): IngeLingoDatabase =
             Room.databaseBuilder(
                 context.applicationContext,
                 IngeLingoDatabase::class.java,
                 "ingelingo.db"
-            ).build()
+            )
+                .addMigrations(MIGRATION_1_2)
+                .build()
     }
 }

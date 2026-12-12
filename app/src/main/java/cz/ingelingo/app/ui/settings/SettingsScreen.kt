@@ -117,28 +117,36 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                val statusLabel = when (updateState) {
-                    UpdateUiState.Checking -> "Kontroluji dostupnost nové verze…"
-                    UpdateUiState.UpToDate -> "Máš nejnovější verzi aplikace."
-                    is UpdateUiState.UpdateAvailable -> "Dostupná aktualizace: ${updateState.release.versionName}"
-                    is UpdateUiState.Downloading -> "Stahuji aktualizaci…"
-                    is UpdateUiState.NeedsInstallPermission -> "Čekám na povolení instalace."
-                    is UpdateUiState.Error -> "Kontrola aktualizací selhala."
-                    UpdateUiState.Idle -> "Aktualizace jsou kontrolovány automaticky přes GitHub Releases."
-                }
-                Text(
-                    text = statusLabel,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                Button(
-                    onClick = onCheckUpdates,
-                    enabled = updateState !is UpdateUiState.Checking &&
-                        updateState !is UpdateUiState.Downloading,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Zkontrolovat aktualizace")
+                if (BuildConfig.DEBUG) {
+                    Text(
+                        text = "Izolovaný debug build (${BuildConfig.APPLICATION_ID}). Kontrola release aktualizací je vypnuta, aby nezasahovala do hlavní verze.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    val statusLabel = when (updateState) {
+                        UpdateUiState.Checking -> "Kontroluji dostupnost nové verze…"
+                        UpdateUiState.UpToDate -> "Máš nejnovější verzi aplikace."
+                        is UpdateUiState.UpdateAvailable -> "Dostupná aktualizace: ${updateState.release.versionName}"
+                        is UpdateUiState.Downloading -> "Stahuji aktualizaci…"
+                        is UpdateUiState.NeedsInstallPermission -> "Čekám na povolení instalace."
+                        is UpdateUiState.Error -> "Kontrola aktualizací selhala."
+                        UpdateUiState.Idle -> "Aktualizace jsou kontrolovány automaticky přes GitHub Releases."
+                    }
+                    Text(
+                        text = statusLabel,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Button(
+                        onClick = onCheckUpdates,
+                        enabled = updateState !is UpdateUiState.Checking &&
+                            updateState !is UpdateUiState.Downloading,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Zkontrolovat aktualizace")
+                    }
                 }
             }
         }
