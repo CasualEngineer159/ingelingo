@@ -93,6 +93,7 @@ import cz.ingelingo.app.ui.learn.mountain3d.Mountain3DNode
 import cz.ingelingo.app.ui.learn.mountain3d.Mountain3DRenderer
 import cz.ingelingo.app.ui.learn.mountain3d.Mountain3DSceneData
 import cz.ingelingo.app.ui.learn.mountain3d.MountainRenderSnapshot
+import cz.ingelingo.app.ui.learn.mountain3d.Vec3
 import cz.ingelingo.app.ui.theme.StreakColor
 import cz.ingelingo.app.ui.theme.XpColor
 import kotlinx.coroutines.Dispatchers
@@ -198,7 +199,7 @@ private fun Mountain3DContent(
     }
 
     val trailAnim = remember { Animatable(activeNode?.trailProgress ?: 0.01f) }
-    val zoomAnim = remember { Animatable(0.76f) }
+    val zoomAnim = remember { Animatable(0.78f) }
     val orbitAnim = remember { Animatable(0f) }
 
     var selectedNode by remember { mutableStateOf<Mountain3DNode?>(null) }
@@ -296,7 +297,7 @@ private fun Mountain3DContent(
                         var bestNode: Mountain3DNode? = null
                         var bestDist = tapRadiusPx
                         for (node in scene.nodes) {
-                            if (!Mountain3DCamera.isFacingCamera(node, scene.peakPosition, matrices.eye)) {
+                            if (!Mountain3DCamera.isFacingCamera(node, matrices.eye)) {
                                 continue
                             }
                             val proj = Mountain3DCamera.projectToScreen(
@@ -328,7 +329,7 @@ private fun Mountain3DContent(
 
             // Summit flag label
             val summitProj = Mountain3DCamera.projectToScreen(
-                world = scene.peakPosition.copy(y = scene.peakPosition.y + 0.85f),
+                world = scene.peakPosition.copy(y = scene.peakPosition.y + 1.65f),
                 matrices = matrices,
                 viewWidthPx = size.width,
                 viewHeightPx = size.height
@@ -359,6 +360,48 @@ private fun Mountain3DContent(
                 }
             }
 
+            // Centered short glyph inside nearby front-facing Duolingo circles when zoomed in
+            if (latestZoom >= 0.50f) {
+                for (node in scene.nodes) {
+                    val distAlongTrail = kotlin.math.abs(node.trailProgress - trailAnim.value)
+                    if (distAlongTrail > 0.22f) continue
+                    if (!Mountain3DCamera.isFacingCamera(node, matrices.eye)) continue
+
+                    val centerProj = Mountain3DCamera.projectToScreen(
+                        world = Vec3(
+                            x = node.position.x + node.normal.x * 0.06f,
+                            y = node.position.y + node.normal.y * 0.06f,
+                            z = node.position.z + node.normal.z * 0.06f
+                        ),
+                        matrices = matrices,
+                        viewWidthPx = size.width,
+                        viewHeightPx = size.height
+                    )
+                    if (!centerProj.visible) continue
+
+                    val glyph = if (node.isPlateau) {
+                        "★"
+                    } else {
+                        "${node.lessonNumber}${node.subchapterCode}"
+                    }
+                    val glyphLayout = textMeasurer.measure(
+                        text = glyph,
+                        style = TextStyle(
+                            color = Color.White,
+                            fontSize = if (node.isPlateau) 12.sp else 10.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    )
+                    val gx = centerProj.screenX - glyphLayout.size.width / 2f
+                    val gy = centerProj.screenY - glyphLayout.size.height / 2f
+                    if (gx in 8f..(size.width - glyphLayout.size.width - 8f) &&
+                        gy in 8f..(size.height - glyphLayout.size.height - 8f)
+                    ) {
+                        drawText(textLayoutResult = glyphLayout, topLeft = Offset(gx, gy))
+                    }
+                }
+            }
+
             // Order nodes: active + available first, then plateaus, then remaining
             val prioritized = scene.nodes.sortedBy { node ->
                 val meta = catalog.lessons.getOrNull(node.lessonNumber - 1)
@@ -382,10 +425,14 @@ private fun Mountain3DContent(
                     else -> latestZoom >= 0.82f && distAlongTrail <= 0.18f
                 }
                 if (!showThisLabel) continue
-                if (!Mountain3DCamera.isFacingCamera(node, scene.peakPosition, matrices.eye)) continue
+                if (!Mountain3DCamera.isFacingCamera(node, matrices.eye)) continue
 
                 val proj = Mountain3DCamera.projectToScreen(
-                    world = node.position.copy(y = node.position.y + 0.24f),
+                    world = Vec3(
+                        x = node.position.x + node.normal.x * 0.14f,
+                        y = node.position.y + node.normal.y * 0.14f,
+                        z = node.position.z + node.normal.z * 0.14f
+                    ),
                     matrices = matrices,
                     viewWidthPx = size.width,
                     viewHeightPx = size.height
@@ -408,9 +455,10 @@ private fun Mountain3DContent(
                         fontWeight = if (isAvailable || node.isPlateau) FontWeight.Bold else FontWeight.Medium
                     )
                 )
-                val tx = (proj.screenX + 14f)
+                val circleOffsetPx = if (latestZoom >= 0.45f) 56f else 26f
+                val tx = (proj.screenX - measured.size.width / 2f)
                     .coerceIn(12f, (size.width - measured.size.width - 12f).coerceAtLeast(12f))
-                val ty = (proj.screenY - measured.size.height / 2f)
+                val ty = (proj.screenY + circleOffsetPx)
                     .coerceIn(12f, (size.height - measured.size.height - 12f).coerceAtLeast(12f))
 
                 val box = Rect(
@@ -581,7 +629,7 @@ private fun Mountain3DContent(
                 onClick = {
                     val targetP = activeNode?.trailProgress ?: 0.01f
                     scope.launch {
-                        launch { zoomAnim.animateTo(0.76f, tween(380)) }
+                        launch { zoomAnim.animateTo(0.78f, tween(380)) }
                         launch { trailAnim.animateTo(targetP, tween(380)) }
                         launch { orbitAnim.animateTo(0f, tween(380)) }
                     }

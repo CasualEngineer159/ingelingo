@@ -12,6 +12,7 @@ import javax.microedition.khronos.opengles.GL10
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 data class MountainRenderSnapshot(
     val cameraState: Camera3DState,
@@ -23,8 +24,9 @@ data class MountainRenderSnapshot(
 )
 
 /**
- * OpenGL ES 3.0 renderer drawing the low-poly GLB mountain, ground base,
- * 3D contour-hugging ascent trail, 16 plateau ledges, 80 node gems, and the Summit Flag.
+ * OpenGL ES 3.0 renderer drawing the 2x-scaled low-poly GLB mountain, ground base,
+ * organic surface-embedded 3D dotted trail, 80 wall-glued Duolingo-style circular badges,
+ * and the Summit Flag.
  */
 class Mountain3DRenderer(
     private val scene: Mountain3DSceneData,
@@ -55,6 +57,7 @@ class Mountain3DRenderer(
     private var litFogColorLoc = -1
     private var litEyePosLoc = -1
     private var litLinearLoc = -1
+    private var litUnlitBoostLoc = -1
 
     private class GpuMesh(
         val vbo: Int,
@@ -65,10 +68,12 @@ class Mountain3DRenderer(
 
     private val mountainGpuMeshes = ArrayList<GpuMesh>()
     private var meadowMesh: GpuMesh? = null
-    private var trailMesh: GpuMesh? = null
-    private var trailSegmentCounts: Int = 0
-    private var plateauMesh: GpuMesh? = null
-    private var gemMesh: GpuMesh? = null
+    private var trailDotsMesh: GpuMesh? = null
+    private var dotProgresses: FloatArray = FloatArray(0)
+    private var indicesPerDot: Int = 0
+    private var plateauHaloMesh: GpuMesh? = null
+    private var nodeRimMesh: GpuMesh? = null
+    private var nodeInnerMesh: GpuMesh? = null
     private var poleMesh: GpuMesh? = null
     private var flagMesh: GpuMesh? = null
 
@@ -94,6 +99,7 @@ class Mountain3DRenderer(
         litFogColorLoc = GLES30.glGetUniformLocation(litProgram, "uFogColor")
         litEyePosLoc = GLES30.glGetUniformLocation(litProgram, "uEyePos")
         litLinearLoc = GLES30.glGetUniformLocation(litProgram, "uUseLinearSrgb")
+        litUnlitBoostLoc = GLES30.glGetUniformLocation(litProgram, "uUnlitBoost")
 
         skyVbo = uploadFloatVbo(
             floatArrayOf(
@@ -118,12 +124,13 @@ class Mountain3DRenderer(
             )
         }
 
-        meadowMesh = buildDiscMesh(radius = scene.baseRadius * 2.4f, height = 0.12f, segments = 28, yOffset = -0.10f)
-        plateauMesh = buildDiscMesh(radius = 0.20f, height = 0.055f, segments = 10, yOffset = -0.04f)
-        gemMesh = buildOctahedronMesh(radius = 0.115f, height = 0.19f)
-        poleMesh = buildCylinderPrismMesh(radius = 0.024f, height = 0.72f, segments = 6)
+        meadowMesh = buildEmbeddedDiscMesh(radius = scene.baseRadius * 2.5f, topHeight = 0.04f, skirtDepth = 0.20f, segments = 32)
+        nodeRimMesh = buildEmbeddedDiscMesh(radius = 0.27f, topHeight = 0.028f, skirtDepth = 0.08f, segments = 24)
+        nodeInnerMesh = buildEmbeddedDiscMesh(radius = 0.21f, topHeight = 0.044f, skirtDepth = 0.02f, segments = 24)
+        plateauHaloMesh = buildEmbeddedDiscMesh(radius = 0.33f, topHeight = 0.016f, skirtDepth = 0.08f, segments = 24)
+        poleMesh = buildCylinderPrismMesh(radius = 0.048f, height = 1.45f, segments = 8)
         flagMesh = buildFlagPennantMesh()
-        buildTrailRibbonMesh()
+        buildTrailDotsMesh()
     }
 
     override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
@@ -191,90 +198,99 @@ class Mountain3DRenderer(
             } else {
                 floatArrayOf(0.32f, 0.56f, 0.31f, 1f)
             }
-            drawMesh(mesh, mvpMatrix, modelMatrix, meadowColor, useLinearSrgb = false)
+            drawMesh(mesh, mvpMatrix, modelMatrix, meadowColor, useLinearSrgb = false, unlitBoost = 0f)
         }
 
         // GLB mountain rock + snow meshes
         for (mesh in mountainGpuMeshes) {
-            drawMesh(mesh, mvpMatrix, modelMatrix, mesh.colorRgba, useLinearSrgb = true)
+            drawMesh(mesh, mvpMatrix, modelMatrix, mesh.colorRgba, useLinearSrgb = true, unlitBoost = 0f)
         }
 
-        // 3D Trail ribbon split into unlocked (green) & locked (gray)
-        trailMesh?.let { mesh ->
-            val segs = trailSegmentCounts
-            if (segs > 0) {
-                val unlockedSegs = (snap.unlockedMaxProgress.coerceIn(0f, 1f) * segs)
-                    .toInt()
-                    .coerceIn(0, segs)
-                if (unlockedSegs > 0) {
+        // Batched 3D Trail Dots split into progressed (green) & locked (slate-gray)
+        trailDotsMesh?.let { mesh ->
+            val dotCount = dotProgresses.size
+            if (dotCount > 0 && indicesPerDot > 0) {
+                var unlockedDots = 0
+                val maxP = snap.unlockedMaxProgress.coerceIn(0f, 1f)
+                while (unlockedDots < dotCount && dotProgresses[unlockedDots] <= maxP) {
+                    unlockedDots++
+                }
+                if (unlockedDots > 0) {
                     drawMeshRange(
                         mesh = mesh,
                         mvp = mvpMatrix,
                         model = modelMatrix,
-                        color = floatArrayOf(0.13f, 0.77f, 0.37f, 1f),
+                        color = floatArrayOf(0.13f, 0.78f, 0.37f, 1f),
                         useLinearSrgb = false,
+                        unlitBoost = 0.48f,
                         indexOffset = 0,
-                        count = unlockedSegs * 6
+                        count = unlockedDots * indicesPerDot
                     )
                 }
-                val remainingSegs = segs - unlockedSegs
-                if (remainingSegs > 0) {
+                val remainingDots = dotCount - unlockedDots
+                if (remainingDots > 0) {
                     drawMeshRange(
                         mesh = mesh,
                         mvp = mvpMatrix,
                         model = modelMatrix,
                         color = if (isDark) {
-                            floatArrayOf(0.45f, 0.50f, 0.57f, 1f)
+                            floatArrayOf(0.52f, 0.58f, 0.66f, 1f)
                         } else {
-                            floatArrayOf(0.68f, 0.73f, 0.79f, 1f)
+                            floatArrayOf(0.47f, 0.53f, 0.61f, 1f)
                         },
                         useLinearSrgb = false,
-                        indexOffset = unlockedSegs * 6,
-                        count = remainingSegs * 6
+                        unlitBoost = 0.48f,
+                        indexOffset = unlockedDots * indicesPerDot,
+                        count = remainingDots * indicesPerDot
                     )
                 }
             }
         }
 
-        // 16 Plateau ledges & 80 3D nodes
-        val plateau = plateauMesh
-        val gem = gemMesh
+        // 80 Wall-Glued Duolingo Circular Nodes
+        val rim = nodeRimMesh
+        val inner = nodeInnerMesh
+        val halo = plateauHaloMesh
         for (node in scene.nodes) {
             val isCompleted = snap.completedSubchapterIds.contains(node.subchapterId)
             val isUnlocked = snap.unlockedSubchapterIds.contains(node.subchapterId)
             val isActive = snap.activeSubchapterId == node.subchapterId
 
-            if (node.isPlateau && plateau != null) {
-                Matrix.setIdentityM(modelMatrix, 0)
-                Matrix.translateM(modelMatrix, 0, node.position.x, node.position.y, node.position.z)
-                Matrix.multiplyMM(mvpMatrix, 0, cam.viewProjMatrix, 0, modelMatrix, 0)
-                val plateauColor = when {
-                    isCompleted -> floatArrayOf(0.11f, 0.64f, 0.30f, 1f)
-                    isUnlocked -> floatArrayOf(0.22f, 0.45f, 0.85f, 1f)
-                    isDark -> floatArrayOf(0.32f, 0.36f, 0.41f, 1f)
-                    else -> floatArrayOf(0.55f, 0.59f, 0.65f, 1f)
+            val scaleFactor = when {
+                node.isPlateau -> 1.22f
+                isActive -> 1.16f
+                else -> 1.0f
+            }
+            buildSurfaceAlignedMatrix(modelMatrix, node.position, node.normal, scaleFactor)
+            Matrix.multiplyMM(mvpMatrix, 0, cam.viewProjMatrix, 0, modelMatrix, 0)
+
+            if (node.isPlateau && halo != null) {
+                val haloColor = when {
+                    isUnlocked || isCompleted -> floatArrayOf(0.95f, 0.68f, 0.10f, 1f)
+                    else -> floatArrayOf(0.58f, 0.61f, 0.66f, 1f)
                 }
-                drawMesh(plateau, mvpMatrix, modelMatrix, plateauColor, useLinearSrgb = false)
+                drawMesh(halo, mvpMatrix, modelMatrix, haloColor, useLinearSrgb = false, unlitBoost = 0.48f)
             }
 
-            if (gem != null) {
-                val scaleFactor = when {
-                    isActive -> 1.32f
-                    node.isPlateau -> 1.15f
-                    else -> 0.92f
+            if (rim != null) {
+                val rimColor = when {
+                    isActive -> floatArrayOf(0.98f, 0.74f, 0.12f, 1f)
+                    isUnlocked || isCompleted -> floatArrayOf(0.97f, 0.98f, 1.0f, 1f)
+                    isDark -> floatArrayOf(0.58f, 0.63f, 0.70f, 1f)
+                    else -> floatArrayOf(0.84f, 0.87f, 0.91f, 1f)
                 }
-                Matrix.setIdentityM(modelMatrix, 0)
-                Matrix.translateM(modelMatrix, 0, node.position.x, node.position.y + 0.14f, node.position.z)
-                Matrix.scaleM(modelMatrix, 0, scaleFactor, scaleFactor, scaleFactor)
-                Matrix.multiplyMM(mvpMatrix, 0, cam.viewProjMatrix, 0, modelMatrix, 0)
-                val gemColor = when {
-                    isActive -> floatArrayOf(0.96f, 0.62f, 0.04f, 1f)
-                    isCompleted -> floatArrayOf(0.09f, 0.68f, 0.32f, 1f)
-                    isUnlocked -> floatArrayOf(0.15f, 0.40f, 0.92f, 1f)
-                    isDark -> floatArrayOf(0.36f, 0.40f, 0.46f, 1f)
-                    else -> floatArrayOf(0.45f, 0.49f, 0.55f, 1f)
+                drawMesh(rim, mvpMatrix, modelMatrix, rimColor, useLinearSrgb = false, unlitBoost = 0.48f)
+            }
+
+            if (inner != null) {
+                val innerColor = when {
+                    isCompleted -> floatArrayOf(0.12f, 0.75f, 0.34f, 1f)
+                    isActive -> floatArrayOf(0.12f, 0.62f, 0.96f, 1f)
+                    isUnlocked -> floatArrayOf(0.18f, 0.48f, 0.92f, 1f)
+                    isDark -> floatArrayOf(0.36f, 0.41f, 0.48f, 1f)
+                    else -> floatArrayOf(0.46f, 0.51f, 0.58f, 1f)
                 }
-                drawMesh(gem, mvpMatrix, modelMatrix, gemColor, useLinearSrgb = false)
+                drawMesh(inner, mvpMatrix, modelMatrix, innerColor, useLinearSrgb = false, unlitBoost = 0.48f)
             }
         }
 
@@ -284,12 +300,31 @@ class Mountain3DRenderer(
             modelMatrix,
             0,
             scene.peakPosition.x,
-            scene.peakPosition.y - 0.02f,
+            scene.peakPosition.y - 0.04f,
             scene.peakPosition.z
         )
         Matrix.multiplyMM(mvpMatrix, 0, cam.viewProjMatrix, 0, modelMatrix, 0)
-        poleMesh?.let { drawMesh(it, mvpMatrix, modelMatrix, floatArrayOf(0.84f, 0.87f, 0.91f, 1f), false) }
-        flagMesh?.let { drawMesh(it, mvpMatrix, modelMatrix, floatArrayOf(0.88f, 0.15f, 0.15f, 1f), false) }
+        poleMesh?.let { drawMesh(it, mvpMatrix, modelMatrix, floatArrayOf(0.84f, 0.87f, 0.91f, 1f), false, 0.15f) }
+        flagMesh?.let { drawMesh(it, mvpMatrix, modelMatrix, floatArrayOf(0.88f, 0.15f, 0.15f, 1f), false, 0.25f) }
+    }
+
+    private fun buildSurfaceAlignedMatrix(
+        out: FloatArray,
+        pos: Vec3,
+        normal: Vec3,
+        scale: Float
+    ) {
+        val len = sqrt(normal.x * normal.x + normal.y * normal.y + normal.z * normal.z)
+        val n = if (len > 1e-5f) {
+            Vec3(normal.x / len, normal.y / len, normal.z / len)
+        } else {
+            Vec3(0f, 1f, 0f)
+        }
+        val (right, forward) = buildTangentBasis(n)
+        out[0] = right.x * scale; out[1] = right.y * scale; out[2] = right.z * scale; out[3] = 0f
+        out[4] = n.x * scale;     out[5] = n.y * scale;     out[6] = n.z * scale;     out[7] = 0f
+        out[8] = forward.x * scale; out[9] = forward.y * scale; out[10] = forward.z * scale; out[11] = 0f
+        out[12] = pos.x;          out[13] = pos.y;          out[14] = pos.z;          out[15] = 1f
     }
 
     private fun drawMesh(
@@ -297,9 +332,10 @@ class Mountain3DRenderer(
         mvp: FloatArray,
         model: FloatArray,
         color: FloatArray,
-        useLinearSrgb: Boolean
+        useLinearSrgb: Boolean,
+        unlitBoost: Float
     ) {
-        drawMeshRange(mesh, mvp, model, color, useLinearSrgb, 0, mesh.indexCount)
+        drawMeshRange(mesh, mvp, model, color, useLinearSrgb, unlitBoost, 0, mesh.indexCount)
     }
 
     private fun drawMeshRange(
@@ -308,6 +344,7 @@ class Mountain3DRenderer(
         model: FloatArray,
         color: FloatArray,
         useLinearSrgb: Boolean,
+        unlitBoost: Float,
         indexOffset: Int,
         count: Int
     ) {
@@ -316,6 +353,7 @@ class Mountain3DRenderer(
         GLES30.glUniformMatrix4fv(litModelLoc, 1, false, model, 0)
         GLES30.glUniform4fv(litColorLoc, 1, color, 0)
         GLES30.glUniform1f(litLinearLoc, if (useLinearSrgb) 1f else 0f)
+        GLES30.glUniform1f(litUnlitBoostLoc, unlitBoost)
 
         GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, mesh.vbo)
         GLES30.glEnableVertexAttribArray(0)
@@ -334,47 +372,121 @@ class Mountain3DRenderer(
         GLES30.glDisableVertexAttribArray(1)
     }
 
-    private fun buildTrailRibbonMesh() {
+    private fun buildTrailDotsMesh() {
         val samples = scene.trailSamples
         if (samples.size < 2) return
-        val halfW = 0.085f
-        val vertCount = samples.size * 2
-        val pos = FloatArray(vertCount * 3)
-        val norm = FloatArray(vertCount * 3)
 
+        // Subdivide with midpoints between consecutive trail samples so 3-5 crisp dots
+        // connect every pair of Duolingo circles smoothly without overlapping node rims.
+        val subdivided = ArrayList<TrailSample3D>(samples.size * 2)
         for (i in samples.indices) {
-            val s = samples[i]
-            val dx = cos(s.azimuthRad) * halfW
-            val dz = sin(s.azimuthRad) * halfW
-            val lx = s.position.x - dx
-            val lz = s.position.z - dz
-            val rx = s.position.x + dx
-            val rz = s.position.z + dz
-
-            val b = i * 6
-            pos[b] = lx; pos[b + 1] = s.position.y; pos[b + 2] = lz
-            pos[b + 3] = rx; pos[b + 4] = s.position.y; pos[b + 5] = rz
-
-            norm[b] = 0f; norm[b + 1] = 1f; norm[b + 2] = 0f
-            norm[b + 3] = 0f; norm[b + 4] = 1f; norm[b + 5] = 0f
+            val s0 = samples[i]
+            subdivided.add(s0)
+            if (i + 1 < samples.size) {
+                val s1 = samples[i + 1]
+                val nx = s0.normal.x + s1.normal.x
+                val ny = s0.normal.y + s1.normal.y
+                val nz = s0.normal.z + s1.normal.z
+                val nLen = sqrt(nx * nx + ny * ny + nz * nz).coerceAtLeast(1e-5f)
+                subdivided.add(
+                    TrailSample3D(
+                        progress = (s0.progress + s1.progress) * 0.5f,
+                        position = Vec3(
+                            x = (s0.position.x + s1.position.x) * 0.5f,
+                            y = (s0.position.y + s1.position.y) * 0.5f,
+                            z = (s0.position.z + s1.position.z) * 0.5f
+                        ),
+                        normal = Vec3(nx / nLen, ny / nLen, nz / nLen),
+                        outwardAzimuthRad = s0.outwardAzimuthRad
+                    )
+                )
+            }
         }
 
-        val segs = samples.size - 1
-        trailSegmentCounts = segs
-        val idx = IntArray(segs * 6)
-        for (i in 0 until segs) {
-            val v0 = i * 2
-            val v1 = v0 + 1
-            val v2 = v0 + 2
-            val v3 = v0 + 3
-            val k = i * 6
-            idx[k] = v0; idx[k + 1] = v2; idx[k + 2] = v1
-            idx[k + 3] = v1; idx[k + 4] = v2; idx[k + 5] = v3
+        // Filter out trail dots that fall inside any lesson circle so dots stop cleanly at circle rims
+        val filtered = subdivided.filter { sample ->
+            scene.nodes.none { node ->
+                val clearance = if (node.isPlateau) 0.37f else 0.31f
+                val dx = sample.position.x - node.position.x
+                val dy = sample.position.y - node.position.y
+                val dz = sample.position.z - node.position.z
+                (dx * dx + dy * dy + dz * dz) < (clearance * clearance)
+            }
         }
-        trailMesh = uploadInterleavedMesh(pos, norm, idx, floatArrayOf(1f, 1f, 1f, 1f))
+        if (filtered.isEmpty()) return
+
+        val segments = 12
+        val radius = 0.058f
+        val yTop = 0.022f
+        val yBot = -0.055f
+        indicesPerDot = segments * 9
+
+        val pos = ArrayList<Float>(filtered.size * segments * 9 * 3)
+        val norm = ArrayList<Float>(filtered.size * segments * 9 * 3)
+        val idx = ArrayList<Int>(filtered.size * indicesPerDot)
+        dotProgresses = FloatArray(filtered.size)
+
+        filtered.forEachIndexed { dotIdx, sample ->
+            dotProgresses[dotIdx] = sample.progress
+            val n = sample.normal
+            val (right, forward) = buildTangentBasis(n)
+            val cx = sample.position.x
+            val cy = sample.position.y
+            val cz = sample.position.z
+
+            fun worldPt(lx: Float, ly: Float, lz: Float): Vec3 = Vec3(
+                x = cx + right.x * lx + n.x * ly + forward.x * lz,
+                y = cy + right.y * lx + n.y * ly + forward.y * lz,
+                z = cz + right.z * lx + n.z * ly + forward.z * lz
+            )
+
+            fun worldNorm(lx: Float, ly: Float, lz: Float): Vec3 = Vec3(
+                x = right.x * lx + n.x * ly + forward.x * lz,
+                y = right.y * lx + n.y * ly + forward.y * lz,
+                z = right.z * lx + n.z * ly + forward.z * lz
+            )
+
+            fun addWorldTri(a: Vec3, b: Vec3, c: Vec3, wn: Vec3) {
+                val base = pos.size / 3
+                pos.addAll(listOf(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z))
+                norm.addAll(listOf(wn.x, wn.y, wn.z, wn.x, wn.y, wn.z, wn.x, wn.y, wn.z))
+                idx.addAll(listOf(base, base + 1, base + 2))
+            }
+
+            val topCenter = worldPt(0f, yTop, 0f)
+            for (s in 0 until segments) {
+                val a0 = (2.0 * PI * s / segments).toFloat()
+                val a1 = (2.0 * PI * (s + 1) / segments).toFloat()
+                val x0 = cos(a0) * radius; val z0 = sin(a0) * radius
+                val x1 = cos(a1) * radius; val z1 = sin(a1) * radius
+
+                val top0 = worldPt(x0, yTop, z0)
+                val top1 = worldPt(x1, yTop, z1)
+                addWorldTri(topCenter, top0, top1, n)
+
+                val bot0 = worldPt(x0, yBot, z0)
+                val bot1 = worldPt(x1, yBot, z1)
+                val midA = (a0 + a1) * 0.5f
+                val sideN = worldNorm(cos(midA), 0.1f, sin(midA))
+                addWorldTri(bot0, top0, top1, sideN)
+                addWorldTri(bot0, top1, bot1, sideN)
+            }
+        }
+
+        trailDotsMesh = uploadInterleavedMesh(
+            pos.toFloatArray(),
+            norm.toFloatArray(),
+            idx.toIntArray(),
+            floatArrayOf(1f, 1f, 1f, 1f)
+        )
     }
 
-    private fun buildDiscMesh(radius: Float, height: Float, segments: Int, yOffset: Float): GpuMesh {
+    private fun buildEmbeddedDiscMesh(
+        radius: Float,
+        topHeight: Float,
+        skirtDepth: Float,
+        segments: Int
+    ): GpuMesh {
         val pos = ArrayList<Float>()
         val norm = ArrayList<Float>()
         val idx = ArrayList<Int>()
@@ -386,8 +498,8 @@ class Mountain3DRenderer(
             idx.addAll(listOf(base, base + 1, base + 2))
         }
 
-        val yTop = yOffset + height
-        val yBot = yOffset
+        val yTop = topHeight
+        val yBot = -skirtDepth
         for (i in 0 until segments) {
             val a0 = (2.0 * PI * i / segments).toFloat()
             val a1 = (2.0 * PI * (i + 1) / segments).toFloat()
@@ -396,54 +508,13 @@ class Mountain3DRenderer(
 
             // Top face
             addTri(0f, yTop, 0f, x0, yTop, z0, x1, yTop, z1, 0f, 1f, 0f)
-            // Side wall
+            // Side wall / embedded skirt
             val midA = (a0 + a1) * 0.5f
             val snx = cos(midA); val snz = sin(midA)
-            addTri(x0, yBot, z0, x0, yTop, z0, x1, yTop, z1, snx, 0.1f, snz)
-            addTri(x0, yBot, z0, x1, yTop, z1, x1, yBot, z1, snx, 0.1f, snz)
+            addTri(x0, yBot, z0, x0, yTop, z0, x1, yTop, z1, snx, 0.08f, snz)
+            addTri(x0, yBot, z0, x1, yTop, z1, x1, yBot, z1, snx, 0.08f, snz)
         }
 
-        return uploadInterleavedMesh(
-            pos.toFloatArray(),
-            norm.toFloatArray(),
-            idx.toIntArray(),
-            floatArrayOf(1f, 1f, 1f, 1f)
-        )
-    }
-
-    private fun buildOctahedronMesh(radius: Float, height: Float): GpuMesh {
-        val top = floatArrayOf(0f, height * 0.65f, 0f)
-        val bot = floatArrayOf(0f, -height * 0.35f, 0f)
-        val ring = arrayOf(
-            floatArrayOf(radius, 0f, 0f),
-            floatArrayOf(0f, 0f, radius),
-            floatArrayOf(-radius, 0f, 0f),
-            floatArrayOf(0f, 0f, -radius)
-        )
-        val pos = ArrayList<Float>()
-        val norm = ArrayList<Float>()
-        val idx = ArrayList<Int>()
-
-        fun addFacet(a: FloatArray, b: FloatArray, c: FloatArray) {
-            val ux = b[0] - a[0]; val uy = b[1] - a[1]; val uz = b[2] - a[2]
-            val vx = c[0] - a[0]; val vy = c[1] - a[1]; val vz = c[2] - a[2]
-            var nx = uy * vz - uz * vy
-            var ny = uz * vx - ux * vz
-            var nz = ux * vy - uy * vx
-            val len = kotlin.math.sqrt(nx * nx + ny * ny + nz * nz).coerceAtLeast(1e-5f)
-            nx /= len; ny /= len; nz /= len
-            val base = pos.size / 3
-            pos.addAll(listOf(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]))
-            norm.addAll(listOf(nx, ny, nz, nx, ny, nz, nx, ny, nz))
-            idx.addAll(listOf(base, base + 1, base + 2))
-        }
-
-        for (i in 0 until 4) {
-            val p0 = ring[i]
-            val p1 = ring[(i + 1) % 4]
-            addFacet(top, p1, p0)
-            addFacet(bot, p0, p1)
-        }
         return uploadInterleavedMesh(
             pos.toFloatArray(),
             norm.toFloatArray(),
@@ -478,14 +549,13 @@ class Mountain3DRenderer(
     }
 
     private fun buildFlagPennantMesh(): GpuMesh {
-        // Point pennant perpendicular to the 225-deg front-left overview azimuth (+X, -Z) so it reads clearly
         val pos = floatArrayOf(
-            0f, 0.72f, 0f,
-            0.34f, 0.61f, -0.24f,
-            0f, 0.44f, 0f,
-            0f, 0.72f, 0f,
-            0f, 0.44f, 0f,
-            0.34f, 0.61f, -0.24f
+            0f, 1.45f, 0f,
+            0.68f, 1.22f, -0.46f,
+            0f, 0.88f, 0f,
+            0f, 1.45f, 0f,
+            0f, 0.88f, 0f,
+            0.68f, 1.22f, -0.46f
         )
         val norm = floatArrayOf(
             0.5f, 0f, 0.86f, 0.5f, 0f, 0.86f, 0.5f, 0f, 0.86f,
@@ -627,6 +697,7 @@ uniform vec3 uGroundAmbient;
 uniform vec3 uFogColor;
 uniform vec3 uEyePos;
 uniform float uUseLinearSrgb;
+uniform float uUnlitBoost;
 out vec4 fragColor;
 void main() {
     float nLen = length(vNormal);
@@ -637,10 +708,12 @@ void main() {
     float hemi = n.y * 0.5 + 0.5;
     vec3 ambient = mix(uGroundAmbient, uSkyAmbient, hemi);
     vec3 baseLin = uUseLinearSrgb > 0.5 ? uBaseColor.rgb : pow(uBaseColor.rgb, vec3(2.2));
-    vec3 lit = baseLin * (ambient + vec3(0.88) * diff + vec3(0.35) * backDiff);
+    vec3 lighting = ambient + vec3(0.88) * diff + vec3(0.35) * backDiff;
+    vec3 boosted = mix(lighting, vec3(1.0), clamp(uUnlitBoost, 0.0, 1.0));
+    vec3 lit = baseLin * boosted;
     vec3 srgb = pow(clamp(lit, 0.0, 1.0), vec3(1.0 / 2.2));
     float dist = length(uEyePos - vWorldPos);
-    float fog = clamp((dist - 12.0) / 28.0, 0.0, 0.45);
+    float fog = clamp((dist - 24.0) / 56.0, 0.0, 0.42);
     vec3 finalCol = mix(srgb, uFogColor, fog);
     fragColor = vec4(finalCol, uBaseColor.a);
 }

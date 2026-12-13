@@ -11,9 +11,9 @@ import java.nio.ByteOrder
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -30,7 +30,8 @@ data class MountainMeshData(
 data class TrailSample3D(
     val progress: Float,
     val position: Vec3,
-    val azimuthRad: Float
+    val normal: Vec3,
+    val outwardAzimuthRad: Float
 )
 
 data class Mountain3DNode(
@@ -44,7 +45,8 @@ data class Mountain3DNode(
     val altitudeMeters: Int,
     val trailProgress: Float,
     val position: Vec3,
-    val azimuthRad: Float
+    val normal: Vec3,
+    val outwardAzimuthRad: Float
 )
 
 class MountainHeightfield(
@@ -74,6 +76,81 @@ class MountainHeightfield(
         val b = h01 * (1f - tx) + h11 * tx
         return a * (1f - tz) + b * tz
     }
+
+    fun sampleNormal(x: Float, z: Float, eps: Float = 0.58f): Vec3 {
+        val offsets = arrayOf(
+            0f to 0f,
+            eps to 0f,
+            -eps to 0f,
+            0f to eps,
+            0f to -eps
+        )
+        val weights = floatArrayOf(2f, 1f, 1f, 1f, 1f)
+        var sx = 0f
+        var sy = 0f
+        var sz = 0f
+        val d = eps * 0.65f
+        for (i in offsets.indices) {
+            val ox = x + offsets[i].first
+            val oz = z + offsets[i].second
+            val c = sampleHeight(ox, oz) ?: continue
+            val hL = sampleHeight(ox - d, oz) ?: c
+            val hR = sampleHeight(ox + d, oz) ?: c
+            val hD = sampleHeight(ox, oz - d) ?: c
+            val hU = sampleHeight(ox, oz + d) ?: c
+            val w = weights[i]
+            val local = normalizeVec3(Vec3(hL - hR, 2f * d, hD - hU))
+            sx += local.x * w
+            sy += local.y * w
+            sz += local.z * w
+        }
+        if (sx == 0f && sy == 0f && sz == 0f) return Vec3(0f, 1f, 0f)
+        // Bias upward gently so jagged low-poly ridge crests never flip circles sideways edge-on
+        return normalizeVec3(Vec3(sx, sy + 1.35f, sz))
+    }
+
+    /**
+     * Computes a world-space center point and unit surface normal for a flat disc (circle/dot)
+     * of given [radius] so it sits flush against the mountain wall without z-fighting or clipping
+     * into adjacent low-poly facets.
+     */
+    fun computeSurfaceEmbeddedPosition(
+        x: Float,
+        z: Float,
+        radius: Float,
+        minLift: Float,
+        fallbackY: Float
+    ): Pair<Vec3, Vec3> {
+        val hC = sampleHeight(x, z) ?: fallbackY
+        val normal = sampleNormal(x, z)
+        val (right, forward) = buildTangentBasis(normal)
+        var maxProtrusion = 0f
+        for (i in 0 until 8) {
+            val angle = (2.0 * PI * i / 8.0).toFloat()
+            val c = cos(angle) * radius
+            val s = sin(angle) * radius
+            val px = x + right.x * c + forward.x * s
+            val py = hC + right.y * c + forward.y * s
+            val pz = z + right.z * c + forward.z * s
+            val hp = sampleHeight(px, pz)
+            if (hp != null) {
+                val dx = px - x
+                val dy = hp - hC
+                val dz = pz - z
+                val protrusion = dx * normal.x + dy * normal.y + dz * normal.z
+                if (protrusion > maxProtrusion) {
+                    maxProtrusion = protrusion
+                }
+            }
+        }
+        val lift = max(minLift, min(maxProtrusion + 0.028f, 0.24f))
+        val pos = Vec3(
+            x = x + normal.x * lift,
+            y = hC + normal.y * lift,
+            z = z + normal.z * lift
+        )
+        return pos to normal
+    }
 }
 
 data class Mountain3DSceneData(
@@ -85,7 +162,7 @@ data class Mountain3DSceneData(
 ) {
     fun sampleTrailAt(progress: Float): TrailSample3D {
         if (trailSamples.isEmpty()) {
-            return TrailSample3D(0f, peakPosition, 0f)
+            return TrailSample3D(0f, peakPosition, Vec3(0f, 1f, 0f), 0f)
         }
         val p = progress.coerceIn(0f, 1f)
         val scaled = p * (trailSamples.size - 1)
@@ -96,14 +173,39 @@ data class Mountain3DSceneData(
         val s1 = trailSamples[i1]
         return TrailSample3D(
             progress = p,
-            position = Vec3(
-                x = s0.position.x + (s1.position.x - s0.position.x) * frac,
-                y = s0.position.y + (s1.position.y - s0.position.y) * frac,
-                z = s0.position.z + (s1.position.z - s0.position.z) * frac
-            ),
-            azimuthRad = lerpAngle(s0.azimuthRad, s1.azimuthRad, frac)
+            position = lerpVec3(s0.position, s1.position, frac),
+            normal = normalizeVec3(lerpVec3(s0.normal, s1.normal, frac)),
+            outwardAzimuthRad = lerpAngle(s0.outwardAzimuthRad, s1.outwardAzimuthRad, frac)
         )
     }
+}
+
+private fun normalizeVec3(v: Vec3): Vec3 {
+    val len = sqrt(v.x * v.x + v.y * v.y + v.z * v.z)
+    if (len < 1e-5f) return Vec3(0f, 1f, 0f)
+    return Vec3(v.x / len, v.y / len, v.z / len)
+}
+
+private fun lerpVec3(a: Vec3, b: Vec3, t: Float): Vec3 = Vec3(
+    x = a.x + (b.x - a.x) * t,
+    y = a.y + (b.y - a.y) * t,
+    z = a.z + (b.z - a.z) * t
+)
+
+internal fun buildTangentBasis(normal: Vec3): Pair<Vec3, Vec3> {
+    val n = normalizeVec3(normal)
+    val ref = if (kotlin.math.abs(n.y) < 0.92f) Vec3(0f, 1f, 0f) else Vec3(0f, 0f, 1f)
+    // right = normalize(ref x n)
+    val rx = ref.y * n.z - ref.z * n.y
+    val ry = ref.z * n.x - ref.x * n.z
+    val rz = ref.x * n.y - ref.y * n.x
+    val right = normalizeVec3(Vec3(rx, ry, rz))
+    // forward = n x right
+    val fx = n.y * right.z - n.z * right.y
+    val fy = n.z * right.x - n.x * right.z
+    val fz = n.x * right.y - n.y * right.x
+    val forward = normalizeVec3(Vec3(fx, fy, fz))
+    return right to forward
 }
 
 private fun lerpAngle(a: Float, b: Float, t: Float): Float {
@@ -253,7 +355,7 @@ object GlbMountainLoader {
         val cx = (minX + maxX) * 0.5f
         val cz = (minZ + maxZ) * 0.5f
         val spanXZ = max(maxX - minX, maxZ - minZ).coerceAtLeast(1e-4f)
-        val scale = 10.0f / spanXZ
+        val scale = 20.0f / spanXZ
 
         val normalizedMeshes = ArrayList<MountainMeshData>(rawMeshes.size)
         var peakX = 0f
@@ -324,7 +426,7 @@ object GlbMountainLoader {
         maxX: Float,
         minZ: Float,
         maxZ: Float,
-        gridSize: Int = 96
+        gridSize: Int = 128
     ): MountainHeightfield {
         val heights = FloatArray(gridSize * gridSize) { Float.NaN }
         val spanX = maxX - minX
@@ -384,89 +486,169 @@ object GlbMountainLoader {
         return MountainHeightfield(minX, maxX, minZ, maxZ, gridSize, heights)
     }
 
+    private val ORGANIC_WAYPOINTS_XZ: List<Pair<Float, Float>> = listOf(
+        -5.92f to  4.32f,
+        -3.60f to  7.40f,
+         0.40f to  8.00f,
+         3.80f to  5.76f,
+         6.48f to  3.20f,
+         6.72f to -0.04f,
+         4.92f to -3.48f,
+         2.72f to -6.70f,
+        -0.58f to -6.52f,
+        -1.64f to -4.42f,
+        -4.52f to -2.84f,
+        -6.58f to -1.48f,
+        -5.42f to  1.56f,
+        -2.16f to  3.20f,
+         1.44f to  4.88f,
+         3.52f to  3.66f,
+         4.66f to  1.28f,
+         3.64f to -1.32f,
+         2.40f to -4.08f,
+         0.56f to -4.64f,
+        -0.64f to -2.72f,
+         0.14f to -1.06f,
+         1.60f to -0.30f,
+         2.44f to -1.70f,
+         1.84f to -3.26f,
+         0.56f to -3.50f,
+         0.16f to -2.18f,
+         0.98f to -1.86f,
+         1.20f to -2.46f
+    )
+
+    private fun catmullRomXZ(
+        p0: Pair<Float, Float>,
+        p1: Pair<Float, Float>,
+        p2: Pair<Float, Float>,
+        p3: Pair<Float, Float>,
+        t: Float
+    ): Pair<Float, Float> {
+        val t2 = t * t
+        val t3 = t2 * t
+        val x = 0.5f * (
+            2f * p1.first +
+                (-p0.first + p2.first) * t +
+                (2f * p0.first - 5f * p1.first + 4f * p2.first - p3.first) * t2 +
+                (-p0.first + 3f * p1.first - 3f * p2.first + p3.first) * t3
+            )
+        val z = 0.5f * (
+            2f * p1.second +
+                (-p0.second + p2.second) * t +
+                (2f * p0.second - 5f * p1.second + 4f * p2.second - p3.second) * t2 +
+                (-p0.second + 3f * p1.second - 3f * p2.second + p3.second) * t3
+            )
+        return x to z
+    }
+
     private fun buildTrailSamples(
         peak: Vec3,
         heightfield: MountainHeightfield,
-        count: Int = 240
+        count: Int = 360
     ): List<TrailSample3D> {
-        val startAngle = Math.toRadians(205.0).toFloat()
-        val totalSweep = Math.toRadians(860.0).toFloat() // ~2.39 turns so upper spire lessons space cleanly
-        val yStart = 0.24f
-        val yEnd = (peak.y - 0.10f).coerceAtLeast(yStart + 0.5f)
+        val dense = ArrayList<Vec3>(ORGANIC_WAYPOINTS_XZ.size * 20)
+        val wpCount = ORGANIC_WAYPOINTS_XZ.size
+        for (i in 0 until wpCount - 1) {
+            val p0 = ORGANIC_WAYPOINTS_XZ[(i - 1).coerceAtLeast(0)]
+            val p1 = ORGANIC_WAYPOINTS_XZ[i]
+            val p2 = ORGANIC_WAYPOINTS_XZ[i + 1]
+            val p3 = ORGANIC_WAYPOINTS_XZ[(i + 2).coerceAtMost(wpCount - 1)]
+            val substeps = 20
+            for (s in 0 until substeps) {
+                val (x, z) = catmullRomXZ(p0, p1, p2, p3, s.toFloat() / substeps.toFloat())
+                val y = heightfield.sampleHeight(x, z) ?: 0f
+                dense.add(Vec3(x, y, z))
+            }
+        }
+        val lastWp = ORGANIC_WAYPOINTS_XZ.last()
+        dense.add(Vec3(lastWp.first, heightfield.sampleHeight(lastWp.first, lastWp.second) ?: peak.y, lastWp.second))
 
-        val rawRadii = FloatArray(count)
-        val angles = FloatArray(count)
+        val cumDist = FloatArray(dense.size)
+        for (i in 1 until dense.size) {
+            val a = dense[i - 1]
+            val b = dense[i]
+            val segLen = sqrt(
+                (b.x - a.x) * (b.x - a.x) +
+                    (b.y - a.y) * (b.y - a.y) +
+                    (b.z - a.z) * (b.z - a.z)
+            )
+            cumDist[i] = cumDist[i - 1] + segLen
+        }
+        val totalLength = cumDist.last().coerceAtLeast(1e-4f)
 
+        val resampledXZ = ArrayList<Vec3>(count)
+        val rawAzimuths = FloatArray(count)
+        val rawNormals = ArrayList<Vec3>(count)
+        val rawPositions = ArrayList<Vec3>(count)
+
+        var segIdx = 0
         for (i in 0 until count) {
             val t = i.toFloat() / (count - 1).toFloat()
-            val targetY = yStart + (yEnd - yStart) * t.pow(1.06f)
-            val ang = startAngle + t * totalSweep
-            angles[i] = ang
-            val dx = cos(ang)
-            val dz = sin(ang)
-
-            var chosenR = 0f
-            for (step in 1..200) {
-                val r = step * 0.028f
-                val sx = peak.x + r * dx
-                val sz = peak.z + r * dz
-                val h = heightfield.sampleHeight(sx, sz) ?: break
-                chosenR = r
-                if (h <= targetY) {
-                    break
-                }
+            val targetDist = totalLength * t
+            while (segIdx < cumDist.size - 2 && cumDist[segIdx + 1] < targetDist) {
+                segIdx++
             }
-            rawRadii[i] = chosenR
+            val segSpan = (cumDist[segIdx + 1] - cumDist[segIdx]).coerceAtLeast(1e-6f)
+            val f = ((targetDist - cumDist[segIdx]) / segSpan).coerceIn(0f, 1f)
+            val p0 = dense[segIdx]
+            val p1 = dense[segIdx + 1]
+            val x = p0.x + (p1.x - p0.x) * f
+            val z = p0.z + (p1.z - p0.z) * f
+            val interpY = p0.y + (p1.y - p0.y) * f
+            resampledXZ.add(Vec3(x, interpY, z))
+
+            val (pos, norm) = heightfield.computeSurfaceEmbeddedPosition(
+                x = x,
+                z = z,
+                radius = 0.065f,
+                minLift = 0.032f,
+                fallbackY = interpY
+            )
+            rawPositions.add(pos)
+            rawNormals.add(norm)
+
+            val normHorizLen = hypot(norm.x, norm.z)
+            val slopeAz = if (normHorizLen > 0.04f) {
+                atan2(norm.z / normHorizLen, norm.x / normHorizLen)
+            } else {
+                atan2(z - (-0.5f), x - 0.5f)
+            }
+            val radialAz = atan2(z - (-0.5f), x - 0.5f)
+            // Weight radial outward slightly more near the steep upper summit cone
+            val radialWeight = (0.28f + t * 0.45f).coerceIn(0.25f, 0.75f)
+            rawAzimuths[i] = lerpAngle(slopeAz, radialAz, radialWeight)
         }
 
-        // Smooth radii slightly across neighboring samples to avoid sharp low-poly ridge kinks
-        val smoothRadii = FloatArray(count)
-        for (i in 0 until count) {
-            var sum = 0f
-            var weight = 0f
-            for (d in -3..3) {
-                val j = (i + d).coerceIn(0, count - 1)
-                val w = (4 - kotlin.math.abs(d)).toFloat()
-                sum += rawRadii[j] * w
-                weight += w
-            }
-            smoothRadii[i] = sum / weight
-        }
-
+        // 7-tap angular smoothing so camera orbiting stays silky smooth across ridge corners
         val samples = ArrayList<TrailSample3D>(count)
         for (i in 0 until count) {
             val t = i.toFloat() / (count - 1).toFloat()
-            val ang = angles[i]
-            val r = smoothRadii[i]
-            val x = peak.x + r * cos(ang)
-            val z = peak.z + r * sin(ang)
-            val y = sampleMaxRibbonHeight(heightfield, x, z, ang, halfWidth = 0.14f, fallback = peak.y) + 0.06f
-            val outwardAzimuth = atan2(z - peak.z, x - peak.x)
+            val baseAz = rawAzimuths[i]
+            var sumSin = 0f
+            var sumCos = 0f
+            for (d in -3..3) {
+                val j = (i + d).coerceIn(0, count - 1)
+                val w = (4 - kotlin.math.abs(d)).toFloat()
+                val ang = rawAzimuths[j]
+                sumSin += sin(ang) * w
+                sumCos += cos(ang) * w
+            }
+            val smoothAz = if (sumSin * sumSin + sumCos * sumCos > 1e-6f) {
+                atan2(sumSin, sumCos)
+            } else {
+                baseAz
+            }
             samples.add(
                 TrailSample3D(
                     progress = t,
-                    position = Vec3(x, y, z),
-                    azimuthRad = if (r < 0.05f) ang else outwardAzimuth
+                    position = rawPositions[i],
+                    normal = rawNormals[i],
+                    outwardAzimuthRad = smoothAz
                 )
             )
         }
         return samples
-    }
-
-    private fun sampleMaxRibbonHeight(
-        heightfield: MountainHeightfield,
-        x: Float,
-        z: Float,
-        azimuthRad: Float,
-        halfWidth: Float,
-        fallback: Float
-    ): Float {
-        val dx = cos(azimuthRad) * halfWidth
-        val dz = sin(azimuthRad) * halfWidth
-        val hC = heightfield.sampleHeight(x, z) ?: fallback
-        val hOut = heightfield.sampleHeight(x + dx, z + dz) ?: hC
-        val hIn = heightfield.sampleHeight(x - dx, z - dz) ?: hC
-        return max(hC, max(hOut, hIn))
     }
 
     private fun buildNodes(
@@ -475,16 +657,16 @@ object GlbMountainLoader {
         heightfield: MountainHeightfield
     ): List<Mountain3DNode> {
         val codes = listOf("A", "B", "C", "D", "E")
-        val subOffsets = listOf(0.16f, 0.34f, 0.52f, 0.70f, 0.88f)
         val totalLessons = catalog.lessons.size.coerceAtLeast(1)
-        val nodes = ArrayList<Mountain3DNode>(totalLessons * 5)
+        val totalNodes = (totalLessons * 5).coerceAtLeast(2)
+        val nodes = ArrayList<Mountain3DNode>(totalNodes)
 
         catalog.lessons.forEachIndexed { lessonIdx, meta ->
-            val pStart = lessonIdx.toFloat() / totalLessons.toFloat()
-            val pSpan = 1f / totalLessons.toFloat()
             for (subIdx in 0 until 5) {
                 val code = codes[subIdx]
-                val p = (pStart + pSpan * subOffsets[subIdx]).coerceIn(0f, 0.99f)
+                val globalIndex = lessonIdx * 5 + subIdx
+                val p = (0.008f + (globalIndex.toFloat() / (totalNodes - 1).toFloat()) * 0.974f)
+                    .coerceIn(0f, 0.99f)
                 val scaled = p * (trailSamples.size - 1)
                 val i0 = scaled.toInt().coerceIn(0, trailSamples.size - 1)
                 val i1 = (i0 + 1).coerceIn(0, trailSamples.size - 1)
@@ -493,18 +675,19 @@ object GlbMountainLoader {
                 val s1 = trailSamples[i1]
                 val wx = s0.position.x + (s1.position.x - s0.position.x) * frac
                 val wz = s0.position.z + (s1.position.z - s0.position.z) * frac
-                val az = lerpAngle(s0.azimuthRad, s1.azimuthRad, frac)
-                val surfaceY = sampleMaxRibbonHeight(
-                    heightfield = heightfield,
+                val interpY = s0.position.y + (s1.position.y - s0.position.y) * frac
+                val az = lerpAngle(s0.outwardAzimuthRad, s1.outwardAzimuthRad, frac)
+                val isPlateau = (subIdx == 4)
+
+                val (embeddedPos, surfaceNormal) = heightfield.computeSurfaceEmbeddedPosition(
                     x = wx,
                     z = wz,
-                    azimuthRad = az,
-                    halfWidth = if (subIdx == 4) 0.22f else 0.14f,
-                    fallback = s0.position.y
-                ) + 0.08f
+                    radius = if (isPlateau) 0.32f else 0.26f,
+                    minLift = 0.036f,
+                    fallbackY = interpY
+                )
 
-                val globalIndex = lessonIdx * 5 + subIdx
-                val altitude = (((globalIndex + 1).toFloat() / (totalLessons * 5).toFloat()) * SUMMIT_ALTITUDE_METERS)
+                val altitude = (((globalIndex + 1).toFloat() / totalNodes.toFloat()) * SUMMIT_ALTITUDE_METERS)
                     .toInt()
                     .coerceIn(0, SUMMIT_ALTITUDE_METERS)
                 val subId = "l%02d_%s".format(meta.number, code.lowercase())
@@ -518,11 +701,12 @@ object GlbMountainLoader {
                         subchapterCode = code,
                         subchapterId = subId,
                         titleDe = titleDe,
-                        isPlateau = (subIdx == 4),
+                        isPlateau = isPlateau,
                         altitudeMeters = altitude,
                         trailProgress = p,
-                        position = Vec3(wx, surfaceY, wz),
-                        azimuthRad = az
+                        position = embeddedPos,
+                        normal = surfaceNormal,
+                        outwardAzimuthRad = az
                     )
                 )
             }

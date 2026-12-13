@@ -1,7 +1,6 @@
 package cz.ingelingo.app.ui.learn.mountain3d
 
 import kotlin.math.cos
-import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sin
@@ -28,9 +27,9 @@ data class ProjectedPoint(
 object Mountain3DCamera {
 
     private const val FOV_Y_DEG = 50f
-    private const val NEAR_PLANE = 0.25f
-    private const val FAR_PLANE = 120f
-    private val OVERVIEW_AZIMUTH_RAD = Math.toRadians(225.0).toFloat()
+    private const val NEAR_PLANE = 0.35f
+    private const val FAR_PLANE = 240f
+    private val OVERVIEW_AZIMUTH_RAD = Math.toRadians(125.0).toFloat()
 
     data class CameraMatrices(
         val eye: Vec3,
@@ -52,25 +51,25 @@ object Mountain3DCamera {
         val tanHalfFovY = tan(Math.toRadians(FOV_Y_DEG * 0.5)).toFloat()
 
         val trailSample = scene.sampleTrailAt(state.trailProgress)
-        val closeupAz = trailSample.azimuthRad + state.orbitOffsetRad
-        val closeupDist = (2.15f / min(aspect, 1f)).coerceIn(2.6f, 5.2f)
+        val closeupAz = trailSample.outwardAzimuthRad + state.orbitOffsetRad
+        val closeupDist = (3.8f / min(aspect, 1f)).coerceIn(4.6f, 9.2f)
         val closeupEye = Vec3(
             x = trailSample.position.x + cos(closeupAz) * closeupDist,
-            y = (trailSample.position.y + 1.15f).coerceAtLeast(0.75f),
+            y = (trailSample.position.y + 2.5f).coerceAtLeast(1.5f),
             z = trailSample.position.z + sin(closeupAz) * closeupDist
         )
         val closeupTarget = Vec3(
-            x = trailSample.position.x * 0.75f + scene.peakPosition.x * 0.25f,
-            y = trailSample.position.y + 0.18f,
-            z = trailSample.position.z * 0.75f + scene.peakPosition.z * 0.25f
+            x = trailSample.position.x * 0.85f + scene.peakPosition.x * 0.15f,
+            y = trailSample.position.y + 0.25f,
+            z = trailSample.position.z * 0.85f + scene.peakPosition.z * 0.15f
         )
 
         val overviewAz = OVERVIEW_AZIMUTH_RAD + state.orbitOffsetRad
-        val overviewDist = (4.35f / (tanHalfFovY * min(aspect, 1f))).coerceIn(11.0f, 21.0f)
-        val overviewTarget = Vec3(0f, scene.peakPosition.y * 0.48f, 0f)
+        val overviewDist = (8.8f / (tanHalfFovY * min(aspect, 1f))).coerceIn(22.0f, 40.0f)
+        val overviewTarget = Vec3(0f, scene.peakPosition.y * 0.44f, 0f)
         val overviewEye = Vec3(
             x = overviewTarget.x + cos(overviewAz) * overviewDist,
-            y = scene.peakPosition.y * 1.18f,
+            y = scene.peakPosition.y * 1.42f,
             z = overviewTarget.z + sin(overviewAz) * overviewDist
         )
 
@@ -118,18 +117,18 @@ object Mountain3DCamera {
     }
 
     /**
-     * Checks whether a node on the mountain surface faces toward the camera
-     * (so labels on the hidden back side of the mountain stay cleanly hidden).
+     * Checks whether a node on the mountain wall faces toward the camera using its 3D surface normal
+     * (so labels & hit targets on the hidden back side of the mountain stay cleanly hidden).
      */
-    fun isFacingCamera(node: Mountain3DNode, peak: Vec3, eye: Vec3): Boolean {
-        val nx = node.position.x - peak.x * 0.5f
-        val nz = node.position.z - peak.z * 0.5f
-        val nLen = hypot(nx, nz).coerceAtLeast(1e-4f)
+    fun isFacingCamera(node: Mountain3DNode, eye: Vec3): Boolean {
         val vx = eye.x - node.position.x
+        val vy = eye.y - node.position.y
         val vz = eye.z - node.position.z
-        val vLen = hypot(vx, vz).coerceAtLeast(1e-4f)
-        val dot = (nx / nLen) * (vx / vLen) + (nz / nLen) * (vz / vLen)
-        return dot > -0.15f
+        val vLen = sqrt(vx * vx + vy * vy + vz * vz).coerceAtLeast(1e-4f)
+        val dot = node.normal.x * (vx / vLen) +
+            node.normal.y * (vy / vLen) +
+            node.normal.z * (vz / vLen)
+        return dot > -0.10f
     }
 
     private fun lerpVec3(a: Vec3, b: Vec3, t: Float): Vec3 = Vec3(

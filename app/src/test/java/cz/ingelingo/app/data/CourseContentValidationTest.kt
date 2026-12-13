@@ -42,10 +42,42 @@ class CourseContentValidationTest {
         assertEquals(2, scene3d.meshes.size)
         assertEquals(80, scene3d.nodes.size)
         assertEquals(16, scene3d.nodes.count { it.isPlateau })
-        assertTrue(scene3d.peakPosition.y > 3.0f)
+        assertEquals(360, scene3d.trailSamples.size)
+        assertTrue("2x peak should exceed 7.0 units", scene3d.peakPosition.y > 7.0f)
         assertTrue(scene3d.nodes.last().position.y > scene3d.nodes.first().position.y)
 
-        // Verify 3D projection puts overview peak inside portrait viewport
+        // Verify surface normals on all 80 wall-glued circular badges
+        scene3d.nodes.forEach { node ->
+            val nLen = kotlin.math.sqrt(
+                node.normal.x * node.normal.x +
+                    node.normal.y * node.normal.y +
+                    node.normal.z * node.normal.z
+            )
+            assertTrue("Normal length out of range ($nLen) at ${node.subchapterId}", nLen in 0.95f..1.05f)
+            assertTrue("Normal y should face upward/outward at ${node.subchapterId}", node.normal.y > 0.1f)
+        }
+
+        // Verify organic terrain continuity (no vertical jumps across ridges/cliffs)
+        for (i in 1 until scene3d.trailSamples.size) {
+            val dy = kotlin.math.abs(scene3d.trailSamples[i].position.y - scene3d.trailSamples[i - 1].position.y)
+            assertTrue("Trail jump |dy|=$dy at step $i", dy < 0.45f)
+        }
+
+        // Verify generous 3D spacing between non-adjacent Duolingo circles
+        for (i in scene3d.nodes.indices) {
+            for (j in i + 3 until scene3d.nodes.size) {
+                val a = scene3d.nodes[i].position
+                val b = scene3d.nodes[j].position
+                val dist = kotlin.math.sqrt(
+                    (a.x - b.x) * (a.x - b.x) +
+                        (a.y - b.y) * (a.y - b.y) +
+                        (a.z - b.z) * (a.z - b.z)
+                )
+                assertTrue("Nodes $i & $j too close ($dist)", dist > 1.0f)
+            }
+        }
+
+        // Verify 3D projection puts both overview peak and Lesson 1A inside portrait viewport
         val overviewMat = Mountain3DCamera.compute(
             scene = scene3d,
             state = Camera3DState(trailProgress = 0.01f, zoomFactor = 0f),
@@ -54,6 +86,8 @@ class CourseContentValidationTest {
         )
         val peakProj = Mountain3DCamera.projectToScreen(scene3d.peakPosition, overviewMat, 1080f, 2424f)
         assertTrue("Peak should be visible in whole-mountain overview", peakProj.visible)
+        val firstNodeProj = Mountain3DCamera.projectToScreen(scene3d.nodes.first().position, overviewMat, 1080f, 2424f)
+        assertTrue("Lesson 1A should be visible in whole-mountain overview", firstNodeProj.visible)
 
         val available = repo.getAvailableLessons()
         assertEquals(1, available.size)
