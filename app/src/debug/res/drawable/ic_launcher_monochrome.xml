@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Mountain silhouette + flag with corner cutout for D badge -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M24,78 L36,52 L46,56 L58,34 L67,52 L63,56 C61,60 61,72 64,78 Z" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M57.2,24 L58.8,24 L58.8,35 L57.2,35 Z M58.8,24.5 L68,28 L58.8,31.5 Z" />
+    <!-- Bold D badge outline/glyph in bottom-right safe corner (center ~72,72) -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M67,63 L73.5,63 C77.8,63 80.5,66.2 80.5,71 C80.5,75.8 77.8,79 73.5,79 L67,79 Z M70.2,66 L70.2,76 L73.2,76 C75.8,76 77.2,74.1 77.2,71 C77.2,67.9 75.8,66 73.2,66 Z" />
+</vector>

@@ -1,5 +1,6 @@
 package cz.ingelingo.app.ui
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Settings
@@ -48,9 +50,14 @@ import cz.ingelingo.app.BuildConfig
 import cz.ingelingo.app.data.local.ThemeMode
 import cz.ingelingo.app.data.local.UserSettings
 import cz.ingelingo.app.data.model.GrammarSection
+import cz.ingelingo.app.data.remote.QueuedFormSubmission
 import cz.ingelingo.app.data.repository.DashboardProgress
 import cz.ingelingo.app.data.repository.SUMMIT_ALTITUDE_METERS
+import cz.ingelingo.app.domain.AppErrorLogger
 import cz.ingelingo.app.domain.PronunciationSpeaker
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import cz.ingelingo.app.ui.common.FeedbackDialog
 import cz.ingelingo.app.ui.learn.MountainMapScreen
 import cz.ingelingo.app.ui.practice.PracticeScreen
 import cz.ingelingo.app.ui.reference.GrammarDetailDialog
@@ -110,8 +117,13 @@ fun IngeLingoApp(container: AppContainer) {
             totalCoursePasses = 240
         )
     }
-    val progress by remember(catalog, loadedLessonsMap) {
-        container.progressRepository.observeDashboardProgress(catalog, loadedLessonsMap)
+    val progress by remember(catalog, loadedLessonsMap, settings.dailyXpGoal, settings.debugDayOffset) {
+        container.progressRepository.observeDashboardProgress(
+            catalog = catalog,
+            loadedLessons = loadedLessonsMap,
+            dailyXpGoal = settings.dailyXpGoal,
+            debugDayOffset = settings.debugDayOffset
+        )
     }.collectAsState(initial = emptyProgress)
 
     val speaker = remember { PronunciationSpeaker(context) }
@@ -122,6 +134,7 @@ fun IngeLingoApp(container: AppContainer) {
     var currentTab by remember { mutableStateOf(MainTab.LEARN) }
     var activeSession by remember { mutableStateOf<SessionMode?>(null) }
     var activeGrammar by remember { mutableStateOf<GrammarSection?>(null) }
+    var showGeneralFeedbackDialog by remember { mutableStateOf(false) }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
 
     var updateState by remember { mutableStateOf<UpdateUiState>(UpdateUiState.Idle) }
@@ -146,6 +159,7 @@ fun IngeLingoApp(container: AppContainer) {
             } catch (ce: CancellationException) {
                 throw ce
             } catch (e: Exception) {
+                AppErrorLogger.record("UpdateCheck", "Failed to check latest release", e)
                 updateState = if (silentOnError) {
                     UpdateUiState.Idle
                 } else {
@@ -183,6 +197,7 @@ fun IngeLingoApp(container: AppContainer) {
                 updateState = UpdateUiState.Idle
                 throw ce
             } catch (e: Exception) {
+                AppErrorLogger.record("UpdateDownload", "Failed to download APK update", e)
                 updateState = UpdateUiState.Error(
                     e.localizedMessage ?: "Stahování aktualizace selhalo."
                 )
@@ -190,10 +205,87 @@ fun IngeLingoApp(container: AppContainer) {
         }
     }
 
+    val feedbackJsonCodec = remember { Json { ignoreUnknownKeys = true } }
+
+    fun sendFeedbackToFormOrQueue(
+        reportType: String,
+        popis: String,
+        payloadJson: String,
+        errorLog: String,
+        successToastText: String
+    ) {
+        scope.launch {
+            val sent = container.feedbackClient.submitToGoogleForm(
+                popis = popis,
+                payloadJson = payloadJson,
+                errorLog = errorLog
+            )
+            if (sent) {
+                AppErrorLogger.clearLastCrash(context)
+                Toast.makeText(context, successToastText, Toast.LENGTH_SHORT).show()
+            } else {
+                val wrapped = feedbackJsonCodec.encodeToString(
+                    QueuedFormSubmission(popis = popis, payloadJson = payloadJson, errorLog = errorLog)
+                )
+                container.progressRepository.enqueueFeedback(reportType, wrapped)
+                Toast.makeText(context, "Offline — hlášení se odešle automaticky později.", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    suspend fun flushQueuedFeedback(): Int {
+        val pending = container.progressRepository.getUnsyncedFeedback()
+        var flushed = 0
+        for (item in pending) {
+            val formSubmission = runCatching {
+                feedbackJsonCodec.decodeFromString<QueuedFormSubmission>(item.payloadJson)
+            }.getOrElse {
+                QueuedFormSubmission(
+                    popis = "Čekající hlášení z aplikace (${item.reportType})",
+                    payloadJson = item.payloadJson,
+                    errorLog = AppErrorLogger.collectRecentLog(context).orEmpty()
+                )
+            }
+            val ok = container.feedbackClient.submitToGoogleForm(
+                popis = formSubmission.popis,
+                payloadJson = formSubmission.payloadJson,
+                errorLog = formSubmission.errorLog
+            )
+            if (ok) {
+                container.progressRepository.markFeedbackSynced(item.id)
+                flushed++
+            }
+        }
+        if (flushed > 0) {
+            AppErrorLogger.clearLastCrash(context)
+        }
+        return flushed
+    }
+
     LaunchedEffect(Unit) {
         ApkInstaller.cleanupOldUpdates(context)
         if (!BuildConfig.DEBUG) {
             checkForUpdates(silentOnError = true)
+        }
+        container.feedbackClient.fetchRemoteOverrides()?.let { raw ->
+            container.contentRepository.updateCachedOverrides(raw)
+        }
+        flushQueuedFeedback()
+    }
+
+    LaunchedEffect(progress.currentStreak) {
+        container.settingsRepository.syncBivakStreakMilestone(progress.currentStreak)
+    }
+
+    LaunchedEffect(progress.todayIso, progress.activeGoalDates, progress.bivakDates, settings.bivakTokens) {
+        val usedEmergency = container.progressRepository.tryAutoEmergencyBivak(
+            todayIso = progress.todayIso,
+            activeGoalDates = progress.activeGoalDates,
+            bivakDates = progress.bivakDates,
+            availableTokens = settings.bivakTokens
+        )
+        if (usedEmergency) {
+            container.settingsRepository.adjustBivakTokens(-1)
         }
     }
 
@@ -220,18 +312,39 @@ fun IngeLingoApp(container: AppContainer) {
                 themeMode = ThemeMode.LIGHT,
                 soundEnabled = settings.soundEnabled,
                 hapticsEnabled = settings.hapticsEnabled,
+                highestReachedLesson = progress.highestReachedLesson,
+                hasWorkerConfigured = settings.workerBaseUrl.isNotBlank(),
+                lookupWord = { token -> container.contentRepository.lookupLexiconWord(token) },
+                getExtraAnswers = { exId -> container.contentRepository.getExtraAnswers(exId) },
+                onSpeak = { text, rate -> speaker.speak(text, rate) },
+                onJudgeAnswer = { req ->
+                    container.feedbackClient.judgeAnswer(settings.workerBaseUrl, req)
+                },
+                onSubmitFeedback = { type, popis, payload, errLog ->
+                    val msg = if (type == "answer-report" && popis.startsWith("Automatický report")) {
+                        "Odpověď uznána a nahlášena"
+                    } else {
+                        "Díky, hlášení bylo odesláno!"
+                    }
+                    sendFeedbackToFormOrQueue(type, popis, payload, errLog, msg)
+                },
                 onExerciseMistake = { item ->
                     scope.launch {
                         container.progressRepository.recordMistake(
                             exerciseId = item.exercise.id,
                             lessonId = item.lessonId,
-                            subchapterId = item.subchapterId
+                            subchapterId = item.subchapterId,
+                            todayIso = progress.todayIso
                         )
                     }
                 },
                 onMistakeReviewResult = { exerciseId, wasCorrect ->
                     scope.launch {
-                        container.progressRepository.recordMistakeReviewed(exerciseId, wasCorrect)
+                        container.progressRepository.recordMistakeReviewed(
+                            exerciseId = exerciseId,
+                            wasCorrect = wasCorrect,
+                            todayIso = progress.todayIso
+                        )
                     }
                 },
                 onOpenGrammar = { grammarId ->
@@ -246,7 +359,20 @@ fun IngeLingoApp(container: AppContainer) {
                                     subchapterId = m.subchapter.id,
                                     passNumber = m.pass.passNumber,
                                     xpEarned = outcome.xpEarned,
-                                    accuracyPercent = outcome.accuracyPercent
+                                    accuracyPercent = outcome.accuracyPercent,
+                                    effectiveNowMillis = progress.effectiveNowMillis,
+                                    todayIso = progress.todayIso
+                                )
+                            }
+                            is SessionMode.Maintenance -> {
+                                val tentId = m.lesson.subchapters.lastOrNull()?.id ?: "${m.lesson.id}_e"
+                                container.progressRepository.recordMaintenanceCompleted(
+                                    lessonId = m.lesson.id,
+                                    subchapterId = tentId,
+                                    xpEarned = outcome.xpEarned,
+                                    accuracyPercent = outcome.accuracyPercent,
+                                    effectiveNowMillis = progress.effectiveNowMillis,
+                                    todayIso = progress.todayIso
                                 )
                             }
                             is SessionMode.TestOut -> {
@@ -254,14 +380,16 @@ fun IngeLingoApp(container: AppContainer) {
                                     container.progressRepository.recordTestOutPassed(
                                         lesson = m.lesson,
                                         xpEarned = outcome.xpEarned,
-                                        accuracyPercent = outcome.accuracyPercent
+                                        accuracyPercent = outcome.accuracyPercent,
+                                        effectiveNowMillis = progress.effectiveNowMillis,
+                                        todayIso = progress.todayIso
                                     )
                                 } else {
-                                    container.progressRepository.addDailyXp(outcome.xpEarned)
+                                    container.progressRepository.addDailyXp(outcome.xpEarned, progress.todayIso)
                                 }
                             }
                             is SessionMode.MistakeReview -> {
-                                container.progressRepository.addDailyXp(outcome.xpEarned)
+                                container.progressRepository.addDailyXp(outcome.xpEarned, progress.todayIso)
                             }
                         }
                     }
@@ -283,7 +411,7 @@ fun IngeLingoApp(container: AppContainer) {
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "Výška ${progress.currentAltitudeMeters} / ${progress.summitAltitudeMeters} m · ${progress.totalXp} XP",
+                                text = "Výška ${progress.currentAltitudeMeters} / ${progress.summitAltitudeMeters} m · ${progress.climberRank.titleCs}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -305,6 +433,20 @@ fun IngeLingoApp(container: AppContainer) {
                                 modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
                             )
                         }
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                        NavigationDrawerItem(
+                            label = { Text("Nahlásit chybu / zpětná vazba") },
+                            icon = { Icon(Icons.Filled.BugReport, contentDescription = null) },
+                            selected = false,
+                            onClick = {
+                                scope.launch { drawerState.close() }
+                                showGeneralFeedbackDialog = true
+                            },
+                            badge = if (progress.pendingFeedbackCount > 0) {
+                                { Text("${progress.pendingFeedbackCount}") }
+                            } else null,
+                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+                        )
                     }
                 }
             ) {
@@ -314,16 +456,42 @@ fun IngeLingoApp(container: AppContainer) {
                         loadedLessons = loadedLessonsMap,
                         progress = progress,
                         dailyXpGoal = settings.dailyXpGoal,
+                        bivakTokens = settings.bivakTokens,
+                        skyTheme = settings.skyTheme,
                         navigationMode = settings.mountainNavigationMode,
                         themeMode = ThemeMode.LIGHT,
                         onOpenDrawer = { scope.launch { drawerState.open() } },
-                        onStartPass = { lesson, sub, pass ->
-                            activeSession = SessionMode.Subchapter(lesson, sub, pass)
+                        onStartPass = { lesson, sub, pass, isCooldown, effectiveXp ->
+                            activeSession = SessionMode.Subchapter(
+                                lesson = lesson,
+                                subchapter = sub,
+                                pass = pass,
+                                isTent = sub.code == "E",
+                                isCooldownActive = isCooldown,
+                                effectiveXpReward = effectiveXp
+                            )
+                        },
+                        onStartMaintenance = { lesson ->
+                            val items = container.contentRepository.buildMaintenanceExercises(lesson.id)
+                            if (items.isNotEmpty()) {
+                                activeSession = SessionMode.Maintenance(lesson, items)
+                            }
                         },
                         onStartTestOut = { lesson ->
                             val items = container.contentRepository.buildTestOutExercises(lesson.id)
                             if (items.isNotEmpty()) {
                                 activeSession = SessionMode.TestOut(lesson, items)
+                            }
+                        },
+                        onTogglePlannedBivak = { dateIso ->
+                            scope.launch {
+                                val delta = container.progressRepository.togglePlannedBivak(
+                                    dateIso = dateIso,
+                                    availableTokens = settings.bivakTokens
+                                )
+                                if (delta != 0) {
+                                    container.settingsRepository.adjustBivakTokens(delta)
+                                }
                             }
                         }
                     )
@@ -349,7 +517,9 @@ fun IngeLingoApp(container: AppContainer) {
                                     totalMistakesCount = progress.totalMistakesCount,
                                     onStartMistakeReview = {
                                         scope.launch {
-                                            val due = container.progressRepository.getDueMistakes()
+                                            val due = container.progressRepository.getDueMistakes(
+                                                todayIso = progress.todayIso
+                                            )
                                             val items = due.mapNotNull {
                                                 container.contentRepository.findExercise(it.exerciseId)
                                             }
@@ -373,6 +543,9 @@ fun IngeLingoApp(container: AppContainer) {
                             MainTab.SETTINGS -> {
                                 SettingsScreen(
                                     settings = settings,
+                                    currentStreak = progress.currentStreak,
+                                    todayIso = progress.todayIso,
+                                    pendingFeedbackCount = progress.pendingFeedbackCount,
                                     updateState = updateState,
                                     onDailyGoalChange = { goal ->
                                         scope.launch { container.settingsRepository.setDailyXpGoal(goal) }
@@ -380,13 +553,71 @@ fun IngeLingoApp(container: AppContainer) {
                                     onMountainNavModeChange = { mode ->
                                         scope.launch { container.settingsRepository.setMountainNavigationMode(mode) }
                                     },
+                                    onSkyThemeChange = { sky ->
+                                        scope.launch { container.settingsRepository.setSkyTheme(sky) }
+                                    },
                                     onSoundChange = { enabled ->
                                         scope.launch { container.settingsRepository.setSoundEnabled(enabled) }
                                     },
                                     onHapticsChange = { enabled ->
                                         scope.launch { container.settingsRepository.setHapticsEnabled(enabled) }
                                     },
+                                    onWorkerUrlSave = { url ->
+                                        scope.launch { container.settingsRepository.setWorkerBaseUrl(url) }
+                                    },
+                                    onFlushPendingFeedback = {
+                                        scope.launch {
+                                            val count = flushQueuedFeedback()
+                                            Toast.makeText(
+                                                context,
+                                                if (count > 0) "Odesláno $count čekajících hlášení" else "Nepodařilo se odeslat (zkontroluj připojení)",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
+                                    },
+                                    onSyncOverrides = {
+                                        scope.launch {
+                                            val raw = container.feedbackClient.fetchRemoteOverrides()
+                                            val ok = raw != null && container.contentRepository.updateCachedOverrides(raw)
+                                            Toast.makeText(
+                                                context,
+                                                if (ok) "Uznávané odpovědi aktualizovány" else "Nepodařilo se stáhnout odpovědi",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
+                                    },
+                                    onOpenFeedbackDialog = { showGeneralFeedbackDialog = true },
                                     onCheckUpdates = { checkForUpdates(silentOnError = false) },
+                                    onDebugAddDays = { delta ->
+                                        scope.launch { container.settingsRepository.addDebugDayOffset(delta) }
+                                    },
+                                    onDebugSeedStreak = { days ->
+                                        scope.launch {
+                                            container.progressRepository.debugSeedStreakDays(
+                                                days = days,
+                                                dailyXpGoal = settings.dailyXpGoal,
+                                                todayIso = progress.todayIso
+                                            )
+                                        }
+                                    },
+                                    onDebugForceL1Decayed = {
+                                        scope.launch {
+                                            loadedLessonsMap["lesson_01"]?.let { l1 ->
+                                                container.progressRepository.debugForceLessonGoldDecayed(
+                                                    lesson = l1,
+                                                    effectiveNowMillis = progress.effectiveNowMillis
+                                                )
+                                                Toast.makeText(context, "L1 nastavena na odrolené Zlato!", Toast.LENGTH_SHORT).show()
+                                            }
+                                        }
+                                    },
+                                    onDebugResetAll = {
+                                        scope.launch {
+                                            container.progressRepository.debugResetAllProgress()
+                                            container.settingsRepository.resetDebugSimulators()
+                                            Toast.makeText(context, "Lokální progres resetován", Toast.LENGTH_SHORT).show()
+                                        }
+                                    },
                                     modifier = contentModifier
                                 )
                             }
@@ -401,6 +632,17 @@ fun IngeLingoApp(container: AppContainer) {
             GrammarDetailDialog(
                 section = section,
                 onDismiss = { activeGrammar = null }
+            )
+        }
+
+        if (showGeneralFeedbackDialog) {
+            FeedbackDialog(
+                initialReportType = "bug",
+                onSubmit = { type, popis, payload, errLog ->
+                    showGeneralFeedbackDialog = false
+                    sendFeedbackToFormOrQueue(type, popis, payload, errLog, "Díky, hlášení bylo odesláno!")
+                },
+                onDismiss = { showGeneralFeedbackDialog = false }
             )
         }
 

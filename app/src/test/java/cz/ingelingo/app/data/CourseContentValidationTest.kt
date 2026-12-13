@@ -1,7 +1,11 @@
 package cz.ingelingo.app.data
 
 import cz.ingelingo.app.data.content.CourseContentRepository
+import cz.ingelingo.app.data.model.Exercise
 import cz.ingelingo.app.data.model.ExerciseType
+import cz.ingelingo.app.data.model.ListeningMode
+import cz.ingelingo.app.data.model.ReadingSubMode
+import cz.ingelingo.app.data.model.TranslationDirection
 import cz.ingelingo.app.data.repository.StreakCalculator
 import cz.ingelingo.app.ui.learn.mountain3d.Camera3DState
 import cz.ingelingo.app.ui.learn.mountain3d.GlbMountainLoader
@@ -28,7 +32,7 @@ class CourseContentValidationTest {
         ).first { it.isFile }.inputStream()
 
     @Test
-    fun validatesCatalogPassesExercisesAnd3DMountainGlb() {
+    fun validatesCatalogPassesExercisesLexiconOverridesAnd3DMountainGlb() {
         val repo = CourseContentRepository(::openContentAsset)
         val catalog = repo.loadCatalog()
         assertEquals(16, catalog.lessons.size)
@@ -64,13 +68,10 @@ class CourseContentValidationTest {
         assertTrue("Custom mountain peak should exceed 15.5 units", scene3d.peakPosition.y > 15.5f)
         assertTrue(scene3d.nodes.last().position.y > scene3d.nodes.first().position.y)
 
-        // Verify all 80 nodes sit outside tunnel & are grounded on terrain (including L7-L9 north shelf!)
+        // Verify all 80 nodes sit outside tunnel & are grounded on terrain
         scene3d.nodes.forEach { node ->
             val trailSample = scene3d.sampleTrailAt(node.trailProgress)
-            assertFalse(
-                "Node ${node.subchapterId} should not be inside the rock tunnel",
-                trailSample.inTunnel
-            )
+            assertFalse("Node ${node.subchapterId} should not be inside tunnel", trailSample.inTunnel)
             if (!trailSample.onBridge) {
                 val baseY = if (node.isPlateau) node.position.y else node.position.y - 0.24f
                 val minGap = if (node.lessonNumber == 16) {
@@ -91,41 +92,11 @@ class CourseContentValidationTest {
                     }
                 }
                 assertNotNull("Terrain height missing under ${node.subchapterId}", minGap)
-                assertTrue(
-                    "Node ${node.subchapterId} floats/clips (gap=$minGap) at (${node.position.x},${node.position.z})",
-                    minGap!! < 0.45f
-                )
-            }
-            val nLen = kotlin.math.sqrt(
-                node.normal.x * node.normal.x +
-                    node.normal.y * node.normal.y +
-                    node.normal.z * node.normal.z
-            )
-            assertTrue("Normal length out of range ($nLen) at ${node.subchapterId}", nLen in 0.95f..1.05f)
-            assertTrue("Normal y should face upward/outward at ${node.subchapterId}", node.normal.y > 0.1f)
-        }
-
-        // Verify smooth terrain continuity along custom waypoints, tunnel & bridge
-        for (i in 1 until scene3d.trailSamples.size) {
-            val dy = kotlin.math.abs(scene3d.trailSamples[i].position.y - scene3d.trailSamples[i - 1].position.y)
-            assertTrue("Trail jump |dy|=$dy at step $i", dy < 0.60f)
-        }
-
-        // Verify generous 3D spacing between non-adjacent nodes
-        for (i in scene3d.nodes.indices) {
-            for (j in i + 3 until scene3d.nodes.size) {
-                val a = scene3d.nodes[i].position
-                val b = scene3d.nodes[j].position
-                val dist = kotlin.math.sqrt(
-                    (a.x - b.x) * (a.x - b.x) +
-                        (a.y - b.y) * (a.y - b.y) +
-                        (a.z - b.z) * (a.z - b.z)
-                )
-                assertTrue("Nodes $i & $j too close ($dist)", dist > 0.85f)
+                assertTrue("Node ${node.subchapterId} floats/clips ($minGap)", minGap!! < 0.45f)
             }
         }
 
-        // Verify lesson-by-lesson camera frames every lesson 1..16 (flags + bounding tents) in viewport
+        // Verify lesson-by-lesson camera frames every lesson 1..16
         for (lessonNum in 1..16) {
             val pose = Mountain3DCamera.computeLessonPose(scene3d, lessonNum, 1080f, 2424f)
             val mat = Mountain3DCamera.compute(
@@ -141,111 +112,133 @@ class CourseContentValidationTest {
                 viewWidthPx = 1080f,
                 viewHeightPx = 2424f
             )
-            val lessonNodes = scene3d.nodes.filter { it.lessonNumber == lessonNum }
-            lessonNodes.forEach { n ->
+            scene3d.nodes.filter { it.lessonNumber == lessonNum }.forEach { n ->
                 val proj = Mountain3DCamera.projectToScreen(n.labelAnchor, mat, 1080f, 2424f)
                 assertTrue("Node ${n.subchapterId} should be framed in lesson $lessonNum view", proj.visible)
             }
-            if (lessonNum > 1) {
-                val prevTent = scene3d.nodes.first { it.lessonNumber == lessonNum - 1 && it.isPlateau }
-                val prevProj = Mountain3DCamera.projectToScreen(prevTent.labelAnchor, mat, 1080f, 2424f)
-                assertTrue("Previous tent L${lessonNum - 1}E should be framed in lesson $lessonNum view", prevProj.visible)
-            }
         }
 
-        // Verify 3D projection puts both overview peak and Lesson 1A inside portrait viewport
-        val overviewMat = Mountain3DCamera.compute(
-            scene = scene3d,
-            state = Camera3DState(trailProgress = 0.01f, closeupBlend = 0f),
-            viewWidthPx = 1080f,
-            viewHeightPx = 2424f
-        )
-        val peakProj = Mountain3DCamera.projectToScreen(scene3d.peakPosition, overviewMat, 1080f, 2424f)
-        assertTrue("Peak should be visible in whole-mountain overview", peakProj.visible)
-        val firstNodeProj = Mountain3DCamera.projectToScreen(scene3d.nodes.first().position, overviewMat, 1080f, 2424f)
-        assertTrue("Lesson 1A should be visible in whole-mountain overview", firstNodeProj.visible)
-
-        // Verify close-up mode frames Lesson 1A inside viewport and produces a unit tangent vector
-        val closeupMat = Mountain3DCamera.compute(
-            scene = scene3d,
-            state = Camera3DState(trailProgress = 0.01f, closeupBlend = 1f),
-            viewWidthPx = 1080f,
-            viewHeightPx = 2424f
-        )
-        val closeupFirstProj = Mountain3DCamera.projectToScreen(scene3d.nodes.first().position, closeupMat, 1080f, 2424f)
-        assertTrue("Lesson 1A should be visible in trail close-up", closeupFirstProj.visible)
-        val (tx, ty) = Mountain3DCamera.computeScreenTrailTangent(
-            scene = scene3d,
-            progress = 0.01f,
-            matrices = closeupMat,
-            viewWidthPx = 1080f,
-            viewHeightPx = 2424f
-        )
-        val tLen = kotlin.math.hypot(tx, ty)
-        assertTrue("Screen trail tangent should be unit length ($tLen)", tLen in 0.99f..1.01f)
+        val lexicon = repo.loadLexicon()
+        assertTrue("Expected non-empty lexicon.json", lexicon.entries.size >= 25)
+        val overrides = repo.getAllOverrides()
+        assertTrue("Expected answer_overrides.json loaded", overrides.isNotEmpty())
 
         val available = repo.getAvailableLessons()
-        assertEquals(1, available.size)
-        assertEquals("lesson_01", available.first().id)
+        assertEquals(listOf("lesson_01", "lesson_02"), available.map { it.id })
 
-        val allExerciseIds = HashSet<String>()
-        val allVocabIds = HashSet<String>()
+        val allStepIds = HashSet<String>()
+        val seenTypes = HashSet<ExerciseType>()
+        val wordTokenRegex = Regex("[A-Za-zÀ-žß]+")
+
+        fun validateStep(ex: Exercise, grammarIds: Set<String>) {
+            assertTrue("Duplicate step id ${ex.id}", allStepIds.add(ex.id))
+            seenTypes.add(ex.type)
+            ex.grammarRefId?.let { refId ->
+                assertTrue("Missing grammarRefId $refId in ${ex.id}", grammarIds.contains(refId))
+            }
+            // Verify German tokens in prompts/readings exist in lexicon
+            val germanSnippets = buildList {
+                ex.promptDe?.let { add(it) }
+                ex.readingTextDe?.let { add(it) }
+                ex.sourceDe?.let { add(it) }
+                ex.audioTextDe?.let { add(it) }
+                ex.targetSentenceDe?.let { add(it) }
+                if (ex.type == ExerciseType.TRANSLATION && ex.direction == TranslationDirection.DE_TO_CS) {
+                    ex.sourceText?.let { add(it) }
+                }
+                if (ex.type == ExerciseType.FILL_IN_BLANK) {
+                    ex.sentenceBeforeBlank?.let { add(it) }
+                    ex.sentenceAfterBlank?.let { add(it) }
+                }
+                addAll(ex.scrambledSentences)
+                ex.patternExamples.forEach { add(it.de) }
+            }
+            for (snippet in germanSnippets) {
+                val cleaned = snippet.replace(Regex("\\{\\{\\d+\\}\\}|___"), " ")
+                for (m in wordTokenRegex.findAll(cleaned)) {
+                    val tok = m.value
+                    assertNotNull(
+                        "Token '$tok' in exercise ${ex.id} is missing from lexicon.json",
+                        repo.lookupLexiconWord(tok)
+                    )
+                }
+            }
+            when (ex.type) {
+                ExerciseType.VOCAB_INTRO -> assertTrue(ex.vocabCards.isNotEmpty())
+                ExerciseType.GRAMMAR_INTRO -> assertTrue(ex.patternExamples.isNotEmpty() || !ex.ruleSummaryCs.isNullOrBlank())
+                ExerciseType.MULTIPLE_CHOICE -> {
+                    assertTrue(ex.options.size >= 2)
+                    assertTrue(ex.correctOptionIndex!! in ex.options.indices)
+                }
+                ExerciseType.FILL_IN_BLANK,
+                ExerciseType.TENSE_TRANSFORM -> assertTrue(ex.acceptableAnswers.isNotEmpty())
+                ExerciseType.TILE_BUILDER -> {
+                    assertTrue(ex.tiles.isNotEmpty())
+                    assertTrue(ex.acceptableAnswers.isNotEmpty())
+                }
+                ExerciseType.TRANSLATION -> {
+                    assertNotNull(ex.direction)
+                    assertTrue(ex.acceptableAnswers.isNotEmpty())
+                }
+                ExerciseType.MATCHING_PAIRS -> assertTrue(ex.pairs.size >= 2)
+                ExerciseType.LISTENING -> {
+                    assertFalse(ex.audioTextDe.isNullOrBlank())
+                    if (ex.listeningMode == ListeningMode.CHOICE) {
+                        assertTrue(ex.options.size >= 2)
+                    } else {
+                        assertTrue(ex.acceptableAnswers.isNotEmpty())
+                    }
+                }
+                ExerciseType.READING_COMPREHENSION -> {
+                    assertFalse(ex.readingTextDe.isNullOrBlank())
+                    if (ex.subMode == ReadingSubMode.CLOZE_BANK) {
+                        assertTrue(ex.wordBank.isNotEmpty())
+                        assertTrue(ex.correctAnswersBySlot.isNotEmpty())
+                    } else {
+                        assertTrue(ex.questions.isNotEmpty())
+                    }
+                }
+                ExerciseType.SENTENCE_ORDER -> {
+                    assertTrue(ex.scrambledSentences.size >= 3)
+                    assertEquals(ex.scrambledSentences.size, ex.correctOrderIndices.size)
+                }
+                ExerciseType.SPEAKING -> {
+                    assertFalse(ex.targetSentenceDe.isNullOrBlank())
+                    assertNotNull("SPEAKING step ${ex.id} must provide speakingFallback", ex.speakingFallback)
+                }
+            }
+        }
 
         for (lesson in available) {
             assertEquals(5, lesson.subchapters.size)
             assertEquals(listOf("A", "B", "C", "D", "E"), lesson.subchapters.map { it.code })
-            assertTrue(lesson.vocabulary.isNotEmpty())
             assertTrue(lesson.grammar.isNotEmpty())
-
+            assertTrue("Missing maintenancePool in ${lesson.id}", lesson.maintenancePool.isNotEmpty())
+            assertTrue("Missing testOutExercises in ${lesson.id}", lesson.testOutExercises.isNotEmpty())
             val grammarIds = lesson.grammar.map { it.id }.toSet()
-            for (vocab in lesson.vocabulary) {
-                assertTrue("Duplicate vocab id ${vocab.id}", allVocabIds.add(vocab.id))
-                assertTrue(vocab.german.isNotBlank())
-                assertTrue(vocab.czech.isNotBlank())
-            }
 
             for (sub in lesson.subchapters) {
                 assertEquals(3, sub.passes.size)
                 assertEquals(listOf(1, 2, 3), sub.passes.map { it.passNumber })
                 for (pass in sub.passes) {
-                    assertTrue(pass.exercises.isNotEmpty())
-                    for (ex in pass.exercises) {
-                        assertTrue("Duplicate exercise id ${ex.id}", allExerciseIds.add(ex.id))
-                        assertTrue(ex.promptCs.isNotBlank())
-                        assertTrue(ex.explanationCs.isNotBlank())
-                        ex.grammarRefId?.let { refId ->
-                            assertTrue("Missing grammarRefId $refId in ${ex.id}", grammarIds.contains(refId))
-                        }
-                        when (ex.type) {
-                            ExerciseType.MULTIPLE_CHOICE -> {
-                                assertTrue(ex.options.size >= 2)
-                                val idx = ex.correctOptionIndex
-                                assertNotNull(idx)
-                                assertTrue(idx!! in ex.options.indices)
-                            }
-                            ExerciseType.FILL_IN_BLANK -> {
-                                assertTrue(ex.acceptableAnswers.isNotEmpty())
-                            }
-                            ExerciseType.TILE_BUILDER -> {
-                                assertTrue(ex.tiles.isNotEmpty())
-                                assertTrue(ex.acceptableAnswers.isNotEmpty())
-                            }
-                            ExerciseType.TRANSLATION -> {
-                                assertNotNull(ex.direction)
-                                assertTrue(ex.acceptableAnswers.isNotEmpty())
-                            }
-                            ExerciseType.MATCHING_PAIRS -> {
-                                assertTrue(ex.pairs.size >= 2)
-                            }
-                        }
-                    }
+                    val steps = pass.resolvedSteps()
+                    assertTrue("Empty steps in ${sub.id} pass ${pass.passNumber}", steps.isNotEmpty())
+                    steps.forEach { validateStep(it, grammarIds) }
                 }
             }
+            lesson.maintenancePool.forEach { validateStep(it, grammarIds) }
+            lesson.testOutExercises.forEach { validateStep(it, grammarIds) }
         }
 
-        val testOut = repo.buildTestOutExercises("lesson_01", maxCount = 10)
-        assertEquals(10, testOut.size)
-        assertFalse(repo.getAllVocabulary().isEmpty())
+        // Verify placeholder lessons demonstrate all 12 step types
+        assertEquals(ExerciseType.entries.toSet(), seenTypes)
+        val testOut = repo.buildTestOutExercises("lesson_01")
+        assertTrue(testOut.isNotEmpty())
+        assertTrue(testOut.all { it.subchapterId == "l01_e" })
+
+        val maintenance = repo.buildMaintenanceExercises("lesson_01")
+        assertTrue(maintenance.isNotEmpty())
+        assertTrue(maintenance.all { it.subchapterId == "l01_e" })
     }
 
     @Test

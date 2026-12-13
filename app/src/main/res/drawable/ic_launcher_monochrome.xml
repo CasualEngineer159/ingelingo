@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Simplified low-poly mountain silhouette + summit flag inside safe zone -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M24,78 L36,52 L46,56 L58,34 L70,58 L78,78 Z" />
+    <!-- Flagpole and pennant -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M57.2,24 L58.8,24 L58.8,35 L57.2,35 Z M58.8,24.5 L68,28 L58.8,31.5 Z" />
+</vector>

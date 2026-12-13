@@ -1,0 +1,422 @@
+{
+  "id": "lesson_02",
+  "number": 2,
+  "level": "A1",
+  "titleDe": "Neu in der Firma",
+  "titleCs": "Ve firmě a osobní dotazník (Placeholder)",
+  "subchapters": [
+    {
+      "id": "l02_a",
+      "code": "A",
+      "titleDe": "Wortschatz & Abteilungen",
+      "titleCs": "Slovní zásoba: Oddělení a tým",
+      "focusCs": "Oddělení, funkce ve firmě a jazyky (Placeholder)",
+      "passes": [
+        {
+          "passNumber": 1,
+          "tier": "BRONZE",
+          "titleCs": "Oddělení a funkce ve firmě",
+          "difficultyLabelCs": "Bronz · Základní osvojení",
+          "xpReward": 40,
+          "steps": [
+            {
+              "id": "l02_a_b_s01",
+              "type": "VOCAB_INTRO",
+              "titleCs": "Nová slovíčka L2: Firma a oddělení",
+              "introNoteCs": "Po odemčení L2 se v klikatelném lexikonu u podstatných jmen nově odemkne i člen a množné číslo.",
+              "vocabCards": [
+                {
+                  "lexiconId": "lex_die_firma",
+                  "germanDisplay": "die Firma",
+                  "czechDisplay": "firma",
+                  "exampleDe": "Die Firma ist groß.",
+                  "exampleCs": "Ta firma je velká."
+                },
+                {
+                  "lexiconId": "lex_das_team",
+                  "germanDisplay": "das Team",
+                  "czechDisplay": "tým",
+                  "exampleDe": "Das Team arbeitet gut.",
+                  "exampleCs": "Ten tým pracuje dobře."
+                }
+              ]
+            },
+            {
+              "id": "l02_a_b_s02",
+              "type": "MULTIPLE_CHOICE",
+              "promptCs": "Který člen patří ke slovu Team?",
+              "promptDe": "___ Team arbeitet zusammen.",
+              "options": ["Das", "Der", "Die", "Den"],
+              "correctOptionIndex": 0,
+              "explanationCs": "Slovo Team je středního rodu: das Team.",
+              "grammarRefId": "l02_g_articles"
+            }
+          ]
+        },
+        {
+          "passNumber": 2,
+          "tier": "SILVER",
+          "titleCs": "Stříbrné upevnění slovíček L2",
+          "difficultyLabelCs": "Stříbro · Aktivní psaní",
+          "xpReward": 50,
+          "steps": [
+            {
+              "id": "l02_a_s_s01",
+              "type": "TRANSLATION",
+              "direction": "CS_TO_DE",
+              "promptCs": "Přelož: „Ten tým pracuje v Praze.“",
+              "acceptableAnswers": ["Das Team arbeitet in Prag"],
+              "reviewFromLesson": 1,
+              "explanationCs": "das Team (střední rod) + 3. osoba arbeitet.",
+              "grammarRefId": "l02_g_articles"
+            }
+          ]
+        },
+        {
+          "passNumber": 3,
+          "tier": "GOLD",
+          "titleCs": "Zlaté zkouškové prověření L2A",
+          "difficultyLabelCs": "Zlato · Zkoušková produkce",
+          "xpReward": 60,
+          "steps": [
+            {
+              "id": "l02_a_g_s01",
+              "type": "TRANSLATION",
+              "direction": "CS_TO_DE",
+              "promptCs": "Přelož: „Ta firma je velká.“",
+              "acceptableAnswers": ["Die Firma ist groß"],
+              "explanationCs": "die Firma (ženský rod), přídavné jméno groß s ß.",
+              "grammarRefId": "l02_g_articles"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "l02_b",
+      "code": "B",
+      "titleDe": "Artikel, Plural & Komposita",
+      "titleCs": "Gramatika 1: Členy a množné číslo",
+      "focusCs": "Určitý člen v nominativu a tvorba množného čísla",
+      "passes": [
+        {
+          "passNumber": 1,
+          "tier": "BRONZE",
+          "titleCs": "Určitý člen der / die / das",
+          "difficultyLabelCs": "Bronz · Základní osvojení",
+          "xpReward": 40,
+          "steps": [
+            {
+              "id": "l02_b_b_s01",
+              "type": "FILL_IN_BLANK",
+              "promptCs": "Doplň určitý člen v 1. pádě:",
+              "sentenceBeforeBlank": "",
+              "sentenceAfterBlank": " Ingenieure arbeiten im Büro.",
+              "blankHintCs": "člen v množném čísle",
+              "acceptableAnswers": ["Die"],
+              "explanationCs": "V množném čísle mají všechna podstatná jména v 1. pádě člen die.",
+              "grammarRefId": "l02_g_articles"
+            }
+          ]
+        },
+        {
+          "passNumber": 2,
+          "tier": "SILVER",
+          "titleCs": "Množné číslo ve větách",
+          "difficultyLabelCs": "Stříbro · Aktivní psaní",
+          "xpReward": 50,
+          "steps": [
+            {
+              "id": "l02_b_s_s01",
+              "type": "TRANSLATION",
+              "direction": "DE_TO_CS",
+              "promptCs": "Přelož: „Die Firmen arbeiten hier.“",
+              "acceptableAnswers": ["[Ty] firmy pracují zde", "[Ty] firmy tu pracují"],
+              "explanationCs": "Množné číslo od die Firma je die Firmen.",
+              "grammarRefId": "l02_g_articles"
+            }
+          ]
+        },
+        {
+          "passNumber": 3,
+          "tier": "GOLD",
+          "titleCs": "Zlatý dril členů L2",
+          "difficultyLabelCs": "Zlato · Zkoušková produkce",
+          "xpReward": 60,
+          "steps": [
+            {
+              "id": "l02_b_g_s01",
+              "type": "TRANSLATION",
+              "direction": "CS_TO_DE",
+              "promptCs": "Přelož: „Tito inženýři jsou z Německa.“ (použij určitý člen)",
+              "acceptableAnswers": ["Die Ingenieure sind aus Deutschland"],
+              "explanationCs": "Množné číslo die Ingenieure + 3. os. mn. č. sind.",
+              "grammarRefId": "l02_g_articles"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "l02_c",
+      "code": "C",
+      "titleDe": "Regelmäßige Verben & Pronomen",
+      "titleCs": "Gramatika 2: Časování v množném čísle",
+      "focusCs": "wir, ihr, sie a kompletní přehled prézentu",
+      "passes": [
+        {
+          "passNumber": 1,
+          "tier": "BRONZE",
+          "titleCs": "Osoby wir, ihr, sie",
+          "difficultyLabelCs": "Bronz · Základní osvojení",
+          "xpReward": 40,
+          "steps": [
+            {
+              "id": "l02_c_b_s01",
+              "type": "MULTIPLE_CHOICE",
+              "promptCs": "Doplň sloveso pro zájmeno wir:",
+              "promptDe": "Wir ___ in Deutschland.",
+              "options": ["arbeiten", "arbeitet", "arbeite", "arbeitest"],
+              "correctOptionIndex": 0,
+              "explanationCs": "wir a sie/Sie mají u sloves koncovku -en.",
+              "grammarRefId": "l02_g_plural_verbs"
+            }
+          ]
+        },
+        {
+          "passNumber": 2,
+          "tier": "SILVER",
+          "titleCs": "Tvary pro ihr a wir",
+          "difficultyLabelCs": "Stříbro · Aktivní psaní",
+          "xpReward": 50,
+          "steps": [
+            {
+              "id": "l02_c_s_s01",
+              "type": "FILL_IN_BLANK",
+              "promptCs": "Doplň tvar pro 2. osobu množného čísla (ihr):",
+              "sentenceBeforeBlank": "Woher ",
+              "sentenceAfterBlank": " ihr?",
+              "blankHintCs": "ihr + kommen",
+              "acceptableAnswers": ["kommt"],
+              "explanationCs": "2. os. mn. č. ihr má vždy koncovku -t: ihr kommt.",
+              "grammarRefId": "l02_g_plural_verbs"
+            }
+          ]
+        },
+        {
+          "passNumber": 3,
+          "tier": "GOLD",
+          "titleCs": "Kompletní časování",
+          "difficultyLabelCs": "Zlato · Zkoušková produkce",
+          "xpReward": 60,
+          "steps": [
+            {
+              "id": "l02_c_g_s01",
+              "type": "TRANSLATION",
+              "direction": "CS_TO_DE",
+              "promptCs": "Přelož: „Odkud pocházíte?“ (vykání více osobám / zdvořile)",
+              "acceptableAnswers": ["Woher kommen Sie"],
+              "explanationCs": "Sie (zdvořilé oslovení jedné i více osob) má vždy infinitivní tvar.",
+              "grammarRefId": "l02_g_plural_verbs"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "l02_d",
+      "code": "D",
+      "titleDe": "Wortstellung & Inversion",
+      "titleCs": "Gramatika 3: Slovosled a inverze",
+      "focusCs": "Inverze podmětu, když je na 1. místě jiný větný člen",
+      "passes": [
+        {
+          "passNumber": 1,
+          "tier": "BRONZE",
+          "titleCs": "Inverze podmětu",
+          "difficultyLabelCs": "Bronz · Základní osvojení",
+          "xpReward": 40,
+          "steps": [
+            {
+              "id": "l02_d_b_s01",
+              "type": "TILE_BUILDER",
+              "promptCs": "Sestav větu začínající slovem „Hier“ (Zde pracujeme.):",
+              "tiles": ["Hier", "arbeiten", "wir", "arbeite"],
+              "acceptableAnswers": ["Hier arbeiten wir"],
+              "explanationCs": "Sloveso musí zůstat na 2. místě -> podmět wir jde za něj.",
+              "grammarRefId": "l02_g_inversion"
+            }
+          ]
+        },
+        {
+          "passNumber": 2,
+          "tier": "SILVER",
+          "titleCs": "Inverze s místním určením",
+          "difficultyLabelCs": "Stříbro · Aktivní psaní",
+          "xpReward": 50,
+          "steps": [
+            {
+              "id": "l02_d_s_s01",
+              "type": "TRANSLATION",
+              "direction": "CS_TO_DE",
+              "promptCs": "Přelož s výrazem „Heute“ na začátku: „Dnes pracujeme v Praze.“",
+              "acceptableAnswers": ["Heute arbeiten wir in Prag"],
+              "explanationCs": "Heute (1. místo) + arbeiten (2. místo) + wir (podmět).",
+              "grammarRefId": "l02_g_inversion"
+            }
+          ]
+        },
+        {
+          "passNumber": 3,
+          "tier": "GOLD",
+          "titleCs": "Zlatý slovosled L2",
+          "difficultyLabelCs": "Zlato · Zkoušková produkce",
+          "xpReward": 60,
+          "steps": [
+            {
+              "id": "l02_d_g_s01",
+              "type": "TRANSLATION",
+              "direction": "CS_TO_DE",
+              "promptCs": "Přelož: „V Praze pracuje tento tým.“ (začni slovy In Prag)",
+              "acceptableAnswers": ["In Prag arbeitet das Team"],
+              "explanationCs": "In Prag (1.) + arbeitet (2.) + das Team (3.).",
+              "grammarRefId": "l02_g_inversion"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "l02_e",
+      "code": "E",
+      "titleDe": "Schlusspunkt L2",
+      "titleCs": "Závěrečný stan Lekce 2",
+      "focusCs": "Souhrn L2 + kumulativní mix L1 (Placeholder)",
+      "passes": [
+        {
+          "passNumber": 1,
+          "tier": "BRONZE",
+          "titleCs": "Bronzový stan Lekce 2",
+          "difficultyLabelCs": "Bronzový stan · Odemkne Lekci 3",
+          "xpReward": 80,
+          "steps": [
+            {
+              "id": "l02_e_b_s01",
+              "type": "TRANSLATION",
+              "direction": "CS_TO_DE",
+              "promptCs": "Přelož: „Dnes pracujeme v Berlíně.“ (začni Heute)",
+              "acceptableAnswers": ["Heute arbeiten wir in Berlin"],
+              "explanationCs": "Inverze: Heute + arbeiten + wir + in Berlin.",
+              "grammarRefId": "l02_g_inversion"
+            },
+            {
+              "id": "l02_e_b_s02",
+              "type": "FILL_IN_BLANK",
+              "promptCs": "Opakování L1: Doplň člen pro Švýcarsko:",
+              "sentenceBeforeBlank": "Wir kommen aus ",
+              "sentenceAfterBlank": " Schweiz.",
+              "blankHintCs": "3. pád ženského rodu",
+              "acceptableAnswers": ["der"],
+              "reviewFromLesson": 1,
+              "explanationCs": "aus der Schweiz.",
+              "grammarRefId": "l02_g_articles"
+            }
+          ]
+        },
+        {
+          "passNumber": 2,
+          "tier": "SILVER",
+          "titleCs": "Stříbrný stan Lekce 2",
+          "difficultyLabelCs": "Stříbrný stan · Zkouškový mix",
+          "xpReward": 100,
+          "steps": [
+            {
+              "id": "l02_e_s_s01",
+              "type": "TRANSLATION",
+              "direction": "CS_TO_DE",
+              "promptCs": "Přelož: „Ta firma je v Praze.“",
+              "acceptableAnswers": ["Die Firma ist in Prag"],
+              "explanationCs": "die Firma + ist + in Prag.",
+              "grammarRefId": "l02_g_articles"
+            }
+          ]
+        },
+        {
+          "passNumber": 3,
+          "tier": "GOLD",
+          "titleCs": "Zlatý stan Lekce 2",
+          "difficultyLabelCs": "Zlatý stan · Zkoušková simulace",
+          "xpReward": 120,
+          "steps": [
+            {
+              "id": "l02_e_g_s01",
+              "type": "TRANSLATION",
+              "direction": "CS_TO_DE",
+              "promptCs": "Přelož: „Zde pracují inženýři ze Švýcarska.“",
+              "acceptableAnswers": ["Hier arbeiten [die] Ingenieure aus der Schweiz"],
+              "explanationCs": "Hier (1.) + arbeiten (2.) + (die) Ingenieure aus der Schweiz.",
+              "grammarRefId": "l02_g_inversion"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "maintenancePool": [
+    {
+      "id": "l02_maint_01",
+      "type": "TRANSLATION",
+      "direction": "CS_TO_DE",
+      "promptCs": "Údržba L2: Přelož „Dnes pracujeme zde.“ (začni Heute)",
+      "acceptableAnswers": ["Heute arbeiten wir hier"],
+      "explanationCs": "Inverze podmětu za příslovcem času.",
+      "grammarRefId": "l02_g_inversion"
+    }
+  ],
+  "testOutExercises": [
+    {
+      "id": "l02_testout_01",
+      "type": "TRANSLATION",
+      "direction": "CS_TO_DE",
+      "promptCs": "Test-out L2: Přelož „Zde pracuje tento tým.“",
+      "acceptableAnswers": ["Hier arbeitet das Team"],
+      "explanationCs": "Hier + arbeitet + das Team.",
+      "grammarRefId": "l02_g_inversion"
+    }
+  ],
+  "vocabulary": [
+    { "id": "v02_01", "lessonNumber": 2, "subchapterCode": "A", "article": "die", "german": "Firma", "plural": "Firmen", "czech": "firma", "partOfSpeech": "podstatné jméno" },
+    { "id": "v02_02", "lessonNumber": 2, "subchapterCode": "A", "article": "das", "german": "Team", "plural": "-s", "czech": "tým", "partOfSpeech": "podstatné jméno" }
+  ],
+  "grammar": [
+    {
+      "id": "l02_g_articles",
+      "lessonNumber": 2,
+      "titleCs": "Určitý člen a množné číslo",
+      "summaryCs": "der (mužský), die (ženský), das (střední), die (množné číslo).",
+      "rulesCs": [
+        "Podstatné jméno se vždy učí společně se členem a tvarem množného čísla.",
+        "V 1. pádě množného čísla je pro všechny rody člen die."
+      ]
+    },
+    {
+      "id": "l02_g_plural_verbs",
+      "lessonNumber": 2,
+      "titleCs": "Časování v množném čísle",
+      "summaryCs": "wir -en, ihr -t, sie/Sie -en.",
+      "rulesCs": [
+        "wir a sie/Sie mají vždy koncovku -en.",
+        "ihr (vy – tykání více osobám) má koncovku -t."
+      ]
+    },
+    {
+      "id": "l02_g_inversion",
+      "lessonNumber": 2,
+      "titleCs": "Slovosled a inverze podmětu",
+      "summaryCs": "Když věta nezačíná podmětem, sloveso zůstává na 2. místě a podmět jde za něj.",
+      "rulesCs": [
+        "Hier arbeiten wir. / Heute ist Frau Weber im Büro."
+      ]
+    }
+  ]
+}

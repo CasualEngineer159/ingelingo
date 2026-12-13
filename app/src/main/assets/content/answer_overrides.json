@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-13",
+  "overrides": {
+    "l01_a_s_s02": [
+      "[(Dobrý den|Zdravím),] jmenuji se Tomáš",
+      "[(Dobrý den|Zdravím),] moje jméno je Tomáš"
+    ]
+  }
+}

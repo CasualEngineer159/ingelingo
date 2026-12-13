@@ -9,11 +9,11 @@
       "subtitleCs": "Představení sebe i kolegů, státy, abeceda a čísla 1–10",
       "grammarSummaryCs": "Oznamovací věta, W-otázky, zjišťovací otázky, časování sloves v přítomném čase",
       "subchapterTitlesDe": [
-        "Herzlich willkommen!",
-        "Guten Tag, das ist …",
-        "Kommen Sie aus …?",
-        "Mein Name ist …",
-        "Schlusspunkt"
+        "Wortschatz & Redemittel",
+        "Verben im Präsens",
+        "Aussagesatz & W-Fragen",
+        "Ja-/Nein-Fragen & Dialog",
+        "Schlusspunkt L1"
       ],
       "assetFile": "lesson_01.json",
       "available": true
@@ -27,13 +27,14 @@
       "subtitleCs": "Oddělení a funkce, jazyky, státní příslušnost a vyšší čísla",
       "grammarSummaryCs": "Určitý člen v 1. pádě, množné číslo, složená jména, osobní zájmena a inverze",
       "subchapterTitlesDe": [
-        "Neu in der Firma",
-        "Im Personalbüro",
-        "Das Team",
-        "Arbeiten hier und dort",
-        "Schlusspunkt"
+        "Wortschatz & Abteilungen",
+        "Artikel, Plural & Komposita",
+        "Regelmäßige Verben & Pronomen",
+        "Wortstellung & Inversion",
+        "Schlusspunkt L2"
       ],
-      "available": false
+      "assetFile": "lesson_02.json",
+      "available": true
     },
     {
       "id": "lesson_03",

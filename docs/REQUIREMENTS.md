@@ -187,11 +187,11 @@ Finální JSON schéma od přepracované Lekce 1 podporuje všech 12 typů krok�
 12. **`SPEAKING`:** Hlasové cvičení (`SpeechRecognizer` v `de-DE`) nasazované volitelně do Stříbra a Zlata. Součástí obrazovky je vždy tlačítko **„Teď nemohu mluvit“**, které úlohu bez ztráty karabinky okamžitě nahradí ekvivalentní úlohou `speakingFallback` (poslech nebo psaný překlad).
 
 ### 6.5 Zpětná vazba (chybějící odpovědi i hlášení bugů)
-- **Kde lze hlášení odeslat:** Přímo z obrazovky vyhodnocení cvičení (chybějící uznávaná varianta nebo chyba v zadání/vysvětlení) i z levého menu / Nastavení (obecné hlášení chyby aplikace nebo 3D hory).
-- **Bezúčetní odesílání do GitHub Issues:** Stejný bezplatný **Cloudflare Worker** přijme report z aplikace a založí strukturované **GitHub Issue** v repozitáři `CasualEngineer159/ingelingo` se štítkem `answer-report` nebo `bug` (uživatel nepotřebuje žádný GitHub účet).
-- **Strojově čitelný kontext pro přímou opravu přes AI:** Každý report automaticky obsahuje strukturovaný JSON blok s veškerými potřebnými údaji: `reportType`, `appVersion`, `deviceInfo`, `lessonId`, `subchapterId`, `tier`, `exerciseId`, `prompt`, `expectedAnswers`, `userInput`, `aiJudgeVerdict`, `manualOverrideUsed`, `userComment`.
-- **Offline fronta a záloha:** Bez připojení k internetu se hlášení uloží lokálně v Room a odešle se po obnovení spojení; vždy je k dispozici i tlačítko *„Zkopírovat diagnostický report“*.
-- **Tiché doplňování uznaných odpovědí:** Jakmile autor (s pomocí AI) schválené varianty zapíše do `answer_overrides.json` v repozitáři, aplikace si aktualizovaný soubor dokáže volitelně tiše stáhnout z GitHubu bez nutnosti vydávat nové APK.
+- **Kde lze hlášení odeslat:** Přímo z chybového banneru v úloze (*„Nahlásit chybu v úloze“*), z horní lišty cvičení i z levého menu / Nastavení (*„Nahlásit chybu“*).
+- **Anonymní odesílání na pozadí přes Google Formulář (bez přihlašování):** Uživateli se zobrazí pouze jednoduchý dialog s **jedním textovým polem** (*„Co se stalo?“*). Na pozadí aplikace na `formResponse` endpoint Google Formuláře odešle text uživatele, strukturovaný JSON kontext a automaticky zachycený log nedávných chyb či pádu (`AppErrorLogger`), aniž by uživatel technická data vůbec viděl nebo potřeboval jakýkoliv účet.
+- **Automatický report při uznání odpovědi silou:** Pokud uživatel u otevřené psané úlohy zvolí *„Uznat odpověď silou (vrátí karabinku)“*, aplikace karabinku vrátí a automaticky na pozadí odešle report do Google Formuláře s kontextem úlohy i zadaným textem.
+- **Offline fronta a automatické doposlání:** Bez internetu se hlášení bezpečně uloží do Room (`pending_feedback`) a při příštím spuštění aplikace s připojením se na pozadí tiše odešlou.
+- **Přeposílání do GitHub Issues & tiché doplňování odpovědí:** Google Tabulka napojená na formulář může pomocí Google Apps Scriptu automaticky zakládat GitHub Issues (`answer-report` / `bug`), a aplikace si nově schválené varianty z `answer_overrides.json` stahuje automaticky při startu (případné HTTP 404 u ještě nepublikovaného souboru tiše ignoruje).
 
 ---
 
@@ -287,9 +287,9 @@ Aby měl streak vedle samotného čísla i motivující přínos a nezahltil roz
 3. **Stabilní ID obsahu:** ID lekcí, vlajek, stanů, úloh i záznamů v `lexicon.json` jsou po vydání neměnná.
 4. **Ruční Export / Import zálohy:** Přenos kompletního progresu do/z JSON souboru přes Android Storage Access Framework.
 
-### 9.3 Bezpečnost repozitáře, Cloudflare Worker a automatická distribuce (CI/CD)
+### 9.3 Bezpečnost repozitáře, volitelný AI rozhodčí a automatická distribuce (CI/CD)
 - **`.gitignore`:** Přísně ignoruje `.src-de/`, `*.pdf`, `local.properties`, `*.jks`, `*.keystore`, `keystore.properties`, `signing/`, `*.apk`, `*.aab`, `*.blend1`, `*.blend2`.
-- **Bez secrets v APK (Cloudflare Worker):** Veřejná aplikace nikdy neobsahuje Gemini API klíč ani GitHub token. Tenký bezplatný **Cloudflare Worker** (free tier, s rate-limitem a validací schématu požadavku) zprostředkovává dva koncové body: `/judge-answer` (volá Gemini API pro sporné odpovědi) a `/report-feedback` (zakládá GitHub Issues v repozitáři pomocí úzce omezeného tokenu s právem pouze `Issues: write`).
+- **Bez secrets v APK:** Veřejná aplikace nikdy neobsahuje Gemini API klíč ani GitHub token. Zpětná vazba se posílá na pozadí do veřejného `formResponse` endpointu Google Formuláře (s volitelným přeposíláním z Google Tabulky do GitHub Issues přes Google Apps Script — viz [`docs/GOOGLE_FORM_GITHUB_BRIDGE.md`](GOOGLE_FORM_GITHUB_BRIDGE.md)). Pouze volitelný real-time AI rozhodčí sporných odpovědí (`/judge-answer`) může využívat tenký bezplatný Cloudflare Worker držící Gemini API klíč mimo APK.
 - **Gradle `ignoreAssetsPattern`:** Zajišťuje, že `.blend` / `.blend1` / `.blend2` ze složky `assets/models/` se nikdy nepřibalí do APK (v APK zůstává pouze `ingelingo_mountain.glb`).
 - **GitHub Actions CI/CD:** Tag `v*` automaticky spustí unit testy, sestaví podepsané release APK a vydá GitHub Release.
 - **Auto-updater a tichá synchronizace odpovědí:** Při startu (a ručně v Nastavení) aplikace kontroluje `releases/latest` pro aktualizaci APK a volitelně tiše stahuje aktualizovaný `answer_overrides.json` z repozitáře.
@@ -304,7 +304,7 @@ Aby měl streak vedle samotného čísla i motivující přínos a nezahltil roz
 2. **Fáze 1 – Nový výukový engine, klikatelný lexikon, feedback/AI rozhodčí a přepracovaná Lekce 1 *(další krok)*:**
    - Rozšíření JSON schématu a modelů o všech 12 typů kroků, šablonový matcher `(a|b)` / `[volitelné]`, centrální `lexicon.json` s progresivní morfologickou tabulkou a `answer_overrides.json` s tichou synchronizací.
    - Room migrace pro stavy Bronz/Stříbro/Zlato u vlajek A–D i stanů E, 3 karabinky, přísné hodnocení přehlásek, měkký cooldown (s přeškrtnutým XP a popupem), dlouhé odrolení zlatých stanů (s vizuálním prosvítáním stříbrné na 3D hoře a bannerem), údržbový test, test-out, Bivak (zmrazení streaku), horolezecké hodnosti a vizuální táborák na 3D hoře.
-   - Nasazení tenkého **Cloudflare Workeru** pro real-time AI rozhodčího sporných odpovědí (s offline ručním vynucením jako zálohou) a zakládání strukturovaných GitHub Issues pro feedback (`answer-report` / `bug`) včetně offline fronty v Room.
+   - Přímé odesílání zpětné vazby a chyb na **GitHub Issues** bez Workeru (uživatelský popis + strojově čitelný JSON + automatický log chyb/pádu, s kopírováním i sdílením) a fronta offline ručních uznání v Room; volitelný **Cloudflare Worker** výhradně pro real-time AI rozhodčího (`/judge-answer`).
    - Kompletní přepracování a odladění **Lekce 1** podle [`docs/AI_LESSON_AUTHORING_GUIDE.md`](AI_LESSON_AUTHORING_GUIDE.md) jako vzorového etalonu kurzu.
 3. **Fáze 2 – Obsah A1 (L2–L10) a drilovací moduly:**
    - Postupná tvorba **Lekcí 2–10** (vždy podle autorizačního manuálu a s průběžným doplňováním `lexicon.json`).

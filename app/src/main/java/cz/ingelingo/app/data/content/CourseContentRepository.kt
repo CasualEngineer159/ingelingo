@@ -1,13 +1,18 @@
 package cz.ingelingo.app.data.content
 
 import android.content.Context
+import cz.ingelingo.app.data.model.AnswerOverridesFile
 import cz.ingelingo.app.data.model.CourseCatalog
 import cz.ingelingo.app.data.model.Exercise
 import cz.ingelingo.app.data.model.GrammarSection
 import cz.ingelingo.app.data.model.LessonContent
+import cz.ingelingo.app.data.model.LexiconEntry
+import cz.ingelingo.app.data.model.LexiconFile
 import cz.ingelingo.app.data.model.VocabItem
 import kotlinx.serialization.json.Json
+import java.io.File
 import java.io.InputStream
+import java.util.Locale
 
 data class ExerciseWithContext(
     val lessonId: String,
@@ -17,13 +22,15 @@ data class ExerciseWithContext(
     val exercise: Exercise
 )
 
-/** Loads and caches course catalog, lessons, vocabulary, and grammar from bundled JSON assets. */
+/** Loads and caches course catalog, lessons, vocabulary, grammar, lexicon, and answer overrides. */
 class CourseContentRepository(
-    private val openAsset: (String) -> InputStream
+    private val openAsset: (String) -> InputStream,
+    private val cacheDir: File? = null
 ) {
-    constructor(context: Context) : this({ fileName ->
-        context.assets.open("content/$fileName")
-    })
+    constructor(context: Context) : this(
+        openAsset = { fileName -> context.assets.open("content/$fileName") },
+        cacheDir = context.filesDir
+    )
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -32,6 +39,10 @@ class CourseContentRepository(
 
     private var cachedCatalog: CourseCatalog? = null
     private val cachedLessons = LinkedHashMap<String, LessonContent>()
+    private var cachedLexicon: LexiconFile? = null
+    private var lexiconById: Map<String, LexiconEntry>? = null
+    private var lexiconBySurface: Map<String, List<LexiconEntry>>? = null
+    private var cachedOverrides: Map<String, List<String>>? = null
 
     fun loadCatalog(): CourseCatalog {
         cachedCatalog?.let { return it }
@@ -56,7 +67,7 @@ class CourseContentRepository(
         for (lesson in getAvailableLessons()) {
             for (subchapter in lesson.subchapters) {
                 for (pass in subchapter.passes) {
-                    val match = pass.exercises.firstOrNull { it.id == exerciseId }
+                    val match = pass.resolvedSteps().firstOrNull { it.id == exerciseId }
                     if (match != null) {
                         return ExerciseWithContext(
                             lessonId = lesson.id,
@@ -67,6 +78,26 @@ class CourseContentRepository(
                         )
                     }
                 }
+            }
+            lesson.maintenancePool.firstOrNull { it.id == exerciseId }?.let { match ->
+                val tentId = lesson.subchapters.lastOrNull()?.id ?: "${lesson.id}_e"
+                return ExerciseWithContext(
+                    lessonId = lesson.id,
+                    lessonNumber = lesson.number,
+                    subchapterId = tentId,
+                    subchapterCode = "E",
+                    exercise = match
+                )
+            }
+            lesson.testOutExercises.firstOrNull { it.id == exerciseId }?.let { match ->
+                val tentId = lesson.subchapters.lastOrNull()?.id ?: "${lesson.id}_e"
+                return ExerciseWithContext(
+                    lessonId = lesson.id,
+                    lessonNumber = lesson.number,
+                    subchapterId = tentId,
+                    subchapterCode = "E",
+                    exercise = match
+                )
             }
         }
         return null
@@ -81,22 +112,112 @@ class CourseContentRepository(
     fun findGrammar(grammarId: String): GrammarSection? =
         getAllGrammar().firstOrNull { it.id == grammarId }
 
+    fun loadLexicon(): LexiconFile {
+        cachedLexicon?.let { return it }
+        val parsed = runCatching {
+            val raw = openAsset("lexicon.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
+            json.decodeFromString<LexiconFile>(raw)
+        }.getOrElse { LexiconFile(version = 1, entries = emptyList()) }
+        cachedLexicon = parsed
+        lexiconById = parsed.entries.associateBy { it.id }
+        val surfaceIndex = LinkedHashMap<String, MutableList<LexiconEntry>>()
+        for (entry in parsed.entries) {
+            surfaceIndex.getOrPut(entry.lemma.lowercase(Locale.GERMAN)) { ArrayList() }.add(entry)
+            for (form in entry.surfaceForms) {
+                surfaceIndex.getOrPut(form.lowercase(Locale.GERMAN)) { ArrayList() }.add(entry)
+            }
+        }
+        lexiconBySurface = surfaceIndex
+        return parsed
+    }
+
+    fun findLexiconEntry(id: String): LexiconEntry? {
+        loadLexicon()
+        return lexiconById?.get(id)
+    }
+
+    fun lookupLexiconWord(token: String): LexiconEntry? {
+        loadLexicon()
+        val normalized = token.trim().lowercase(Locale.GERMAN)
+        if (normalized.isEmpty()) return null
+        val matches = lexiconBySurface?.get(normalized) ?: return null
+        return matches.firstOrNull()
+    }
+
+    fun getAllOverrides(): Map<String, List<String>> {
+        cachedOverrides?.let { return it }
+        val bundled = runCatching {
+            val raw = openAsset("answer_overrides.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
+            json.decodeFromString<AnswerOverridesFile>(raw).overrides
+        }.getOrElse { emptyMap() }
+
+        val cachedRemote = runCatching {
+            val file = cachedOverridesFile() ?: return@runCatching emptyMap()
+            if (!file.isFile) return@runCatching emptyMap()
+            val raw = file.readText(Charsets.UTF_8)
+            json.decodeFromString<AnswerOverridesFile>(raw).overrides
+        }.getOrElse { emptyMap() }
+
+        val merged = LinkedHashMap<String, List<String>>()
+        for ((k, v) in bundled) {
+            merged[k] = v
+        }
+        for ((k, v) in cachedRemote) {
+            val existing = merged[k].orEmpty()
+            merged[k] = (existing + v).distinct()
+        }
+        cachedOverrides = merged
+        return merged
+    }
+
+    fun getExtraAnswers(exerciseId: String): List<String> =
+        getAllOverrides()[exerciseId].orEmpty()
+
+    fun updateCachedOverrides(rawJson: String): Boolean {
+        return runCatching {
+            json.decodeFromString<AnswerOverridesFile>(rawJson)
+            val file = cachedOverridesFile() ?: return@runCatching false
+            file.parentFile?.mkdirs()
+            file.writeText(rawJson, Charsets.UTF_8)
+            cachedOverrides = null
+            true
+        }.getOrDefault(false)
+    }
+
+    private fun cachedOverridesFile(): File? =
+        cacheDir?.let { File(it, "content_cache/answer_overrides.json") }
+
     /**
-     * Builds a balanced test-out exercise list across all subchapters of [lessonId],
-     * prioritizing higher-difficulty passes.
+     * Builds a test-out exercise list for [lessonId]. Uses curated `testOutExercises` when present,
+     * otherwise collects balanced non-intro steps across subchapters.
      */
-    fun buildTestOutExercises(lessonId: String, maxCount: Int = 10): List<ExerciseWithContext> {
+    fun buildTestOutExercises(lessonId: String, maxCount: Int = 18): List<ExerciseWithContext> {
         val lesson = loadLesson(lessonId) ?: return emptyList()
-        val buckets = lesson.subchapters.map { sub ->
-            sub.passes.asReversed().flatMap { it.exercises }.map { ex ->
+        if (lesson.testOutExercises.isNotEmpty()) {
+            val tentId = lesson.subchapters.lastOrNull()?.id ?: "${lesson.id}_e"
+            return lesson.testOutExercises.take(maxCount).map { ex ->
                 ExerciseWithContext(
                     lessonId = lesson.id,
                     lessonNumber = lesson.number,
-                    subchapterId = sub.id,
-                    subchapterCode = sub.code,
+                    subchapterId = tentId,
+                    subchapterCode = "E",
                     exercise = ex
                 )
-            }.iterator()
+            }
+        }
+        val buckets = lesson.subchapters.map { sub ->
+            sub.passes.asReversed()
+                .flatMap { it.resolvedSteps() }
+                .filter { !it.isIntroStep }
+                .map { ex ->
+                    ExerciseWithContext(
+                        lessonId = lesson.id,
+                        lessonNumber = lesson.number,
+                        subchapterId = sub.id,
+                        subchapterCode = sub.code,
+                        exercise = ex
+                    )
+                }.iterator()
         }
         val selected = ArrayList<ExerciseWithContext>(maxCount)
         var addedInRound = true
@@ -111,5 +232,25 @@ class CourseContentRepository(
             }
         }
         return selected
+    }
+
+    /**
+     * Builds the shorter maintenance test for a decayed gold tent.
+     */
+    fun buildMaintenanceExercises(lessonId: String, maxCount: Int = 12): List<ExerciseWithContext> {
+        val lesson = loadLesson(lessonId) ?: return emptyList()
+        if (lesson.maintenancePool.isNotEmpty()) {
+            val tentId = lesson.subchapters.lastOrNull()?.id ?: "${lesson.id}_e"
+            return lesson.maintenancePool.take(maxCount).map { ex ->
+                ExerciseWithContext(
+                    lessonId = lesson.id,
+                    lessonNumber = lesson.number,
+                    subchapterId = tentId,
+                    subchapterCode = "E",
+                    exercise = ex
+                )
+            }
+        }
+        return buildTestOutExercises(lessonId, maxCount = maxCount)
     }
 }

@@ -36,23 +36,55 @@ class AnswerEvaluatorTest {
     }
 
     @Test
-    fun flagsAsciiUmlautsAndEszettAsAlmostCorrect() {
+    fun flagsAsciiUmlautsAndEszettAsAlmostCorrectOrStrictIncorrect() {
         val eszettResult = AnswerEvaluator.evaluate(
             "heisse",
-            listOf("heiße")
+            listOf("heiße"),
+            strictUmlauts = false
         )
         assertTrue(eszettResult is EvaluationResult.AlmostCorrect)
 
+        val strictEszett = AnswerEvaluator.evaluate(
+            "heisse",
+            listOf("heiße"),
+            strictUmlauts = true
+        )
+        assertTrue(strictEszett is EvaluationResult.Incorrect)
+
         val umlautResult = AnswerEvaluator.evaluate(
             "Sie kommt aus Oesterreich",
-            listOf("Sie kommt aus Österreich")
+            listOf("Sie kommt aus Österreich"),
+            strictUmlauts = false
         )
         assertTrue(umlautResult is EvaluationResult.AlmostCorrect)
+
+        val strictUmlaut = AnswerEvaluator.evaluate(
+            "Sie kommt aus Oesterreich",
+            listOf("Sie kommt aus Österreich"),
+            strictUmlauts = true
+        )
+        assertTrue(strictUmlaut is EvaluationResult.Incorrect)
 
         val wrongCaseUmlaut = AnswerEvaluator.evaluate(
             "Sie kommt aus oesterreich",
             listOf("Sie kommt aus Österreich")
         )
         assertTrue(wrongCaseUmlaut is EvaluationResult.Incorrect)
+    }
+
+    @Test
+    fun supportsTemplatesAndExternalOverrides() {
+        val patterns = listOf("[(Dobrý den|Ahoj),] (jmenuji se|moje jméno je) Lukas")
+        assertTrue(AnswerEvaluator.evaluate("jmenuji se Lukas", patterns) is EvaluationResult.Correct)
+        assertTrue(AnswerEvaluator.evaluate("Dobrý den, moje jméno je Lukas!", patterns) is EvaluationResult.Correct)
+        assertTrue(AnswerEvaluator.evaluate("Ahoj, jmenuji se Lukas", patterns) is EvaluationResult.Correct)
+        assertTrue(AnswerEvaluator.evaluate("Jmenuji se Lukas", patterns) is EvaluationResult.Incorrect)
+
+        val withOverride = AnswerEvaluator.evaluate(
+            "Zdravím, jmenuji se Lukas",
+            patterns,
+            extraOverrides = listOf("Zdravím, jmenuji se Lukas")
+        )
+        assertTrue(withOverride is EvaluationResult.Correct)
     }
 }

@@ -1,7 +1,10 @@
 package cz.ingelingo.app.ui.settings
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,30 +19,55 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import cz.ingelingo.app.BuildConfig
 import cz.ingelingo.app.data.local.MountainNavigationMode
 import cz.ingelingo.app.data.local.UserSettings
+import cz.ingelingo.app.domain.AppErrorLogger
+import cz.ingelingo.app.domain.SkyTheme
 import cz.ingelingo.app.update.UpdateUiState
 
-/** Application settings screen: daily goal, mountain navigation, sound/haptics, and update check. */
+/** Application settings screen: daily goal, mountain view/sky, feedback, optional AI judge, and Debug Simulator. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     settings: UserSettings,
+    currentStreak: Int,
+    todayIso: String,
+    pendingFeedbackCount: Int,
     updateState: UpdateUiState,
     onDailyGoalChange: (Int) -> Unit,
     onMountainNavModeChange: (MountainNavigationMode) -> Unit,
+    onSkyThemeChange: (SkyTheme) -> Unit,
     onSoundChange: (Boolean) -> Unit,
     onHapticsChange: (Boolean) -> Unit,
+    onWorkerUrlSave: (String) -> Unit,
+    onFlushPendingFeedback: () -> Unit,
+    onSyncOverrides: () -> Unit,
+    onOpenFeedbackDialog: () -> Unit,
     onCheckUpdates: () -> Unit,
+    onDebugAddDays: (Int) -> Unit,
+    onDebugSeedStreak: (Int) -> Unit,
+    onDebugForceL1Decayed: () -> Unit,
+    onDebugResetAll: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    var workerDraft by remember(settings.workerBaseUrl) { mutableStateOf(settings.workerBaseUrl) }
+
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -54,14 +82,17 @@ fun SettingsScreen(
         }
 
         item {
-            SettingsCard(title = "Denní cíl XP") {
-                val goals = listOf(20, 50, 100)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    goals.forEach { goal ->
+            SettingsCard(title = "Denní cíl XP (podmínka série)") {
+                val goals = listOf(25 to "Pohodový 25 XP", 50 to "Standardní 50 XP", 100 to "Intenzivní 100 XP")
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    goals.forEach { (goal, label) ->
                         FilterChip(
                             selected = settings.dailyXpGoal == goal,
                             onClick = { onDailyGoalChange(goal) },
-                            label = { Text("$goal XP") }
+                            label = { Text(label) }
                         )
                     }
                 }
@@ -84,6 +115,30 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                }
+            }
+        }
+
+        item {
+            SettingsCard(title = "Motiv oblohy 3D hory") {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    SkyTheme.entries.forEach { sky ->
+                        val unlocked = BuildConfig.DEBUG || currentStreak >= sky.requiredStreak
+                        FilterChip(
+                            selected = settings.skyTheme == sky,
+                            onClick = { if (unlocked) onSkyThemeChange(sky) },
+                            enabled = unlocked,
+                            label = {
+                                Text(
+                                    if (unlocked || sky.requiredStreak == 0) sky.labelCs
+                                    else "${sky.labelCs} (${sky.requiredStreak}d)"
+                                )
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -112,6 +167,120 @@ fun SettingsScreen(
                         checked = settings.hapticsEnabled,
                         onCheckedChange = onHapticsChange
                     )
+                }
+            }
+        }
+
+        item {
+            SettingsCard(title = "Zpětná vazba & odpovědi") {
+                Text(
+                    text = "Pokud narazíš na chybu nebo neuznanou odpověď, stačí krátce napsat, co se stalo — odešle se to automaticky bez přihlašování.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Button(
+                    onClick = onOpenFeedbackDialog,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Nahlásit chybu")
+                }
+                if (pendingFeedbackCount > 0) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    OutlinedButton(
+                        onClick = onFlushPendingFeedback,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Odeslat čekající hlášení ($pendingFeedbackCount)")
+                    }
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                OutlinedButton(
+                    onClick = onSyncOverrides,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Obnovit uznávané odpovědi")
+                }
+            }
+        }
+
+        item {
+            SettingsCard(title = "AI rozhodčí sporných odpovědí (volitelné)") {
+                Text(
+                    text = "Slouží výhradně pro okamžité AI posouzení sporné odpovědi během cvičení. Hlášení chyb funguje nezávisle bez něj.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = workerDraft,
+                    onValueChange = { workerDraft = it },
+                    singleLine = true,
+                    label = { Text("Cloudflare Worker URL (nepovinné)") },
+                    placeholder = { Text("https://ingelingo-worker.workers.dev") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Button(
+                    onClick = {
+                        onWorkerUrlSave(workerDraft)
+                        Toast.makeText(context, "URL AI rozhodčího uložena", Toast.LENGTH_SHORT).show()
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Uložit URL")
+                }
+            }
+        }
+
+        if (BuildConfig.DEBUG) {
+            item {
+                SettingsCard(title = "Debug Simulátor mechanik") {
+                    Text(
+                        text = "Simulovaný posun času: +${settings.debugDayOffset} dní (dnes = $todayIso) · Série: ${currentStreak}d · Bivaky: ${settings.bivakTokens}/5",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        OutlinedButton(onClick = { onDebugAddDays(1) }) { Text("+1 den") }
+                        OutlinedButton(onClick = { onDebugAddDays(3) }) { Text("+3 dny") }
+                        OutlinedButton(onClick = { onDebugAddDays(15) }) { Text("+15 dní") }
+                        OutlinedButton(onClick = { onDebugAddDays(-settings.debugDayOffset) }) { Text("Reset času") }
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        OutlinedButton(onClick = { onDebugSeedStreak(7) }) { Text("Streak 7d") }
+                        OutlinedButton(onClick = { onDebugSeedStreak(14) }) { Text("Streak 14d") }
+                        OutlinedButton(onClick = { onDebugSeedStreak(21) }) { Text("Streak 21d") }
+                        OutlinedButton(
+                            onClick = {
+                                AppErrorLogger.record("DebugSim", "Testovací chyba pro ověření error logu v reportu")
+                                Toast.makeText(context, "Chyba zapsána do logu", Toast.LENGTH_SHORT).show()
+                            }
+                        ) { Text("Simulovat chybu v logu") }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Button(
+                        onClick = onDebugForceL1Decayed,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Nastavit L1 na odrolené Zlato (+ odemkne L2)")
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    OutlinedButton(
+                        onClick = onDebugResetAll,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Resetovat lokální progres")
+                    }
                 }
             }
         }

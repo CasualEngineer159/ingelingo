@@ -3,6 +3,7 @@ package cz.ingelingo.app.ui.learn.mountain3d
 import android.opengl.GLES30
 import android.opengl.GLSurfaceView
 import android.opengl.Matrix
+import cz.ingelingo.app.domain.SkyTheme
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
@@ -18,6 +19,9 @@ data class MountainRenderSnapshot(
     val isDark: Boolean,
     val unlockedSubchapterIds: Set<String>,
     val completedSubchapterIds: Set<String>,
+    val subchapterTiers: Map<String, Int> = emptyMap(),
+    val skyTheme: SkyTheme = SkyTheme.ALPINE_BLUE,
+    val campfirePosition: Vec3? = null,
     val activeSubchapterId: String?,
     val unlockedMaxProgress: Float
 )
@@ -74,6 +78,8 @@ class Mountain3DRenderer(
     private var flagSlices: Map<String, Pair<Int, Int>> = emptyMap()
     private var poleMesh: GpuMesh? = null
     private var flagMesh: GpuMesh? = null
+    private var campfireLogsMesh: GpuMesh? = null
+    private var campfireFlameMesh: GpuMesh? = null
 
     private val modelMatrix = FloatArray(16)
     private val mvpMatrix = FloatArray(16)
@@ -125,6 +131,8 @@ class Mountain3DRenderer(
         meadowMesh = buildEmbeddedDiscMesh(radius = scene.baseRadius * 4.5f, topHeight = 0.0f, skirtDepth = 0.25f, segments = 36)
         poleMesh = buildCylinderPrismMesh(radius = 0.035f, height = 1.15f, segments = 8)
         flagMesh = buildFlagPennantMesh()
+        campfireLogsMesh = buildCylinderPrismMesh(radius = 0.10f, height = 0.06f, segments = 6)
+        campfireFlameMesh = buildConeMesh(radius = 0.08f, height = 0.24f, segments = 6)
 
         trailDotsMesh = scene.trailDotsBatch?.let { batch ->
             dotProgresses = batch.dotProgresses
@@ -163,12 +171,23 @@ class Mountain3DRenderer(
         GLES30.glDisable(GLES30.GL_DEPTH_TEST)
         GLES30.glDepthMask(false)
         GLES30.glUseProgram(skyProgram)
-        if (isDark) {
-            GLES30.glUniform3f(skyTopLoc, 0.04f, 0.08f, 0.15f)
-            GLES30.glUniform3f(skyBottomLoc, 0.12f, 0.19f, 0.27f)
-        } else {
-            GLES30.glUniform3f(skyTopLoc, 0.42f, 0.69f, 0.96f)
-            GLES30.glUniform3f(skyBottomLoc, 0.85f, 0.93f, 0.99f)
+        when {
+            isDark -> {
+                GLES30.glUniform3f(skyTopLoc, 0.04f, 0.08f, 0.15f)
+                GLES30.glUniform3f(skyBottomLoc, 0.12f, 0.19f, 0.27f)
+            }
+            snap.skyTheme == SkyTheme.MORNING_DAWN -> {
+                GLES30.glUniform3f(skyTopLoc, 0.36f, 0.52f, 0.82f)
+                GLES30.glUniform3f(skyBottomLoc, 0.99f, 0.84f, 0.72f)
+            }
+            snap.skyTheme == SkyTheme.ALPINE_SUNSET -> {
+                GLES30.glUniform3f(skyTopLoc, 0.30f, 0.27f, 0.56f)
+                GLES30.glUniform3f(skyBottomLoc, 0.98f, 0.62f, 0.44f)
+            }
+            else -> {
+                GLES30.glUniform3f(skyTopLoc, 0.42f, 0.69f, 0.96f)
+                GLES30.glUniform3f(skyBottomLoc, 0.85f, 0.93f, 0.99f)
+            }
         }
         GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, skyVbo)
         GLES30.glEnableVertexAttribArray(0)
@@ -188,16 +207,29 @@ class Mountain3DRenderer(
         )
 
         GLES30.glUseProgram(litProgram)
-        // Warm afternoon sun coming from front-left-above
+        // Warm afternoon sun coming from front-left-above (tinted for Dawn / Sunset themes)
         GLES30.glUniform3f(litLightDirLoc, -0.52f, 0.74f, -0.42f)
-        if (isDark) {
-            GLES30.glUniform3f(litSkyAmbientLoc, 0.22f, 0.28f, 0.38f)
-            GLES30.glUniform3f(litGroundAmbientLoc, 0.08f, 0.11f, 0.10f)
-            GLES30.glUniform3f(litFogColorLoc, 0.11f, 0.17f, 0.24f)
-        } else {
-            GLES30.glUniform3f(litSkyAmbientLoc, 0.38f, 0.46f, 0.56f)
-            GLES30.glUniform3f(litGroundAmbientLoc, 0.20f, 0.24f, 0.18f)
-            GLES30.glUniform3f(litFogColorLoc, 0.82f, 0.91f, 0.98f)
+        when {
+            isDark -> {
+                GLES30.glUniform3f(litSkyAmbientLoc, 0.22f, 0.28f, 0.38f)
+                GLES30.glUniform3f(litGroundAmbientLoc, 0.08f, 0.11f, 0.10f)
+                GLES30.glUniform3f(litFogColorLoc, 0.11f, 0.17f, 0.24f)
+            }
+            snap.skyTheme == SkyTheme.MORNING_DAWN -> {
+                GLES30.glUniform3f(litSkyAmbientLoc, 0.46f, 0.44f, 0.52f)
+                GLES30.glUniform3f(litGroundAmbientLoc, 0.26f, 0.23f, 0.19f)
+                GLES30.glUniform3f(litFogColorLoc, 0.96f, 0.85f, 0.76f)
+            }
+            snap.skyTheme == SkyTheme.ALPINE_SUNSET -> {
+                GLES30.glUniform3f(litSkyAmbientLoc, 0.48f, 0.36f, 0.44f)
+                GLES30.glUniform3f(litGroundAmbientLoc, 0.26f, 0.18f, 0.16f)
+                GLES30.glUniform3f(litFogColorLoc, 0.95f, 0.66f, 0.50f)
+            }
+            else -> {
+                GLES30.glUniform3f(litSkyAmbientLoc, 0.38f, 0.46f, 0.56f)
+                GLES30.glUniform3f(litGroundAmbientLoc, 0.20f, 0.24f, 0.18f)
+                GLES30.glUniform3f(litFogColorLoc, 0.82f, 0.91f, 0.98f)
+            }
         }
         GLES30.glUniform3f(litEyePosLoc, cam.eye.x, cam.eye.y, cam.eye.z)
 
@@ -271,11 +303,13 @@ class Mountain3DRenderer(
             for (node in scene.nodes) {
                 if (node.isPlateau) continue
                 val slice = flagSlices[node.subchapterId] ?: continue
-                val isCompleted = snap.completedSubchapterIds.contains(node.subchapterId)
+                val tier = snap.subchapterTiers[node.subchapterId] ?: 0
                 val isUnlocked = snap.unlockedSubchapterIds.contains(node.subchapterId)
                 val isActive = snap.activeSubchapterId == node.subchapterId
                 val color = when {
-                    isCompleted -> floatArrayOf(0.12f, 0.76f, 0.35f, 1f)
+                    tier >= 3 -> floatArrayOf(0.95f, 0.76f, 0.16f, 1f)
+                    tier == 2 -> floatArrayOf(0.76f, 0.81f, 0.88f, 1f)
+                    tier == 1 -> floatArrayOf(0.80f, 0.50f, 0.22f, 1f)
                     isActive -> floatArrayOf(0.10f, 0.60f, 0.96f, 1f)
                     isUnlocked -> floatArrayOf(0.20f, 0.48f, 0.90f, 1f)
                     isDark -> floatArrayOf(0.46f, 0.51f, 0.58f, 1f)
@@ -306,6 +340,22 @@ class Mountain3DRenderer(
         Matrix.multiplyMM(mvpMatrix, 0, cam.viewProjMatrix, 0, modelMatrix, 0)
         poleMesh?.let { drawMesh(it, mvpMatrix, modelMatrix, floatArrayOf(0.84f, 0.87f, 0.91f, 1f), false, 0.15f) }
         flagMesh?.let { drawMesh(it, mvpMatrix, modelMatrix, floatArrayOf(0.88f, 0.15f, 0.15f, 1f), false, 0.25f) }
+
+        // Campfire glow next to active camp when streak >= 1
+        snap.campfirePosition?.let { camp ->
+            Matrix.setIdentityM(modelMatrix, 0)
+            Matrix.translateM(modelMatrix, 0, camp.x + 0.18f, camp.y + 0.02f, camp.z + 0.14f)
+            Matrix.multiplyMM(mvpMatrix, 0, cam.viewProjMatrix, 0, modelMatrix, 0)
+            campfireLogsMesh?.let {
+                drawMesh(it, mvpMatrix, modelMatrix, floatArrayOf(0.36f, 0.20f, 0.09f, 1f), false, 0.1f)
+            }
+            Matrix.setIdentityM(modelMatrix, 0)
+            Matrix.translateM(modelMatrix, 0, camp.x + 0.18f, camp.y + 0.07f, camp.z + 0.14f)
+            Matrix.multiplyMM(mvpMatrix, 0, cam.viewProjMatrix, 0, modelMatrix, 0)
+            campfireFlameMesh?.let {
+                drawMesh(it, mvpMatrix, modelMatrix, floatArrayOf(1.00f, 0.52f, 0.08f, 1f), false, 0.95f)
+            }
+        }
     }
 
     private fun drawMesh(
@@ -435,6 +485,24 @@ class Mountain3DRenderer(
         )
         val idx = intArrayOf(0, 1, 2, 3, 4, 5)
         return uploadInterleavedMesh(pos, norm, idx, floatArrayOf(1f, 1f, 1f, 1f))
+    }
+
+    private fun buildConeMesh(radius: Float, height: Float, segments: Int): GpuMesh {
+        val pos = ArrayList<Float>()
+        val norm = ArrayList<Float>()
+        val idx = ArrayList<Int>()
+        for (i in 0 until segments) {
+            val a0 = (2.0 * PI * i / segments).toFloat()
+            val a1 = (2.0 * PI * (i + 1) / segments).toFloat()
+            val x0 = cos(a0) * radius; val z0 = sin(a0) * radius
+            val x1 = cos(a1) * radius; val z1 = sin(a1) * radius
+            val nx = cos((a0 + a1) * 0.5f); val nz = sin((a0 + a1) * 0.5f)
+            val base = pos.size / 3
+            pos.addAll(listOf(x0, 0f, z0, 0f, height, 0f, x1, 0f, z1))
+            repeat(3) { norm.addAll(listOf(nx, 0.45f, nz)) }
+            idx.addAll(listOf(base, base + 1, base + 2))
+        }
+        return uploadInterleavedMesh(pos.toFloatArray(), norm.toFloatArray(), idx.toIntArray(), floatArrayOf(1f, 1f, 1f, 1f))
     }
 
     private fun uploadInterleavedMesh(

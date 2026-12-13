@@ -4,7 +4,7 @@ import android.content.Context
 import android.speech.tts.TextToSpeech
 import java.util.Locale
 
-/** Lightweight wrapper around Android TextToSpeech for German vocabulary pronunciation. */
+/** Lightweight wrapper around Android TextToSpeech for German pronunciation with optional slow mode. */
 class PronunciationSpeaker(context: Context) {
 
     private var tts: TextToSpeech? = null
@@ -20,9 +20,10 @@ class PronunciationSpeaker(context: Context) {
         }
     }
 
-    fun speak(text: String) {
+    fun speak(text: String, speechRate: Float = 1.0f) {
         if (!isReady) return
-        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, text.hashCode().toString())
+        tts?.setSpeechRate(speechRate.coerceIn(0.5f, 1.5f))
+        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "${text.hashCode()}_$speechRate")
     }
 
     fun shutdown() {

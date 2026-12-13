@@ -83,13 +83,23 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.text.style.TextDecoration
 import cz.ingelingo.app.data.local.MountainNavigationMode
 import cz.ingelingo.app.data.local.ThemeMode
 import cz.ingelingo.app.data.model.CourseCatalog
 import cz.ingelingo.app.data.model.LessonContent
+import cz.ingelingo.app.data.model.PassTier
 import cz.ingelingo.app.data.model.SubchapterContent
 import cz.ingelingo.app.data.model.SubchapterPass
 import cz.ingelingo.app.data.repository.DashboardProgress
+import cz.ingelingo.app.domain.CooldownInfo
+import cz.ingelingo.app.domain.ProgressionRules
+import cz.ingelingo.app.domain.SkyTheme
 import cz.ingelingo.app.ui.learn.mountain3d.Camera3DState
 import cz.ingelingo.app.ui.learn.mountain3d.GlbMountainLoader
 import cz.ingelingo.app.ui.learn.mountain3d.Mountain3DCamera
@@ -119,11 +129,15 @@ fun MountainMapScreen(
     loadedLessons: Map<String, LessonContent>,
     progress: DashboardProgress,
     dailyXpGoal: Int,
+    bivakTokens: Int,
+    skyTheme: SkyTheme,
     navigationMode: MountainNavigationMode,
     @Suppress("UNUSED_PARAMETER") themeMode: ThemeMode,
     onOpenDrawer: () -> Unit,
-    onStartPass: (LessonContent, SubchapterContent, SubchapterPass) -> Unit,
+    onStartPass: (LessonContent, SubchapterContent, SubchapterPass, Boolean, Int) -> Unit,
+    onStartMaintenance: (LessonContent) -> Unit,
     onStartTestOut: (LessonContent) -> Unit,
+    onTogglePlannedBivak: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -160,11 +174,15 @@ fun MountainMapScreen(
         loadedLessons = loadedLessons,
         progress = progress,
         dailyXpGoal = dailyXpGoal,
+        bivakTokens = bivakTokens,
+        skyTheme = skyTheme,
         navigationMode = navigationMode,
         themeMode = themeMode,
         onOpenDrawer = onOpenDrawer,
         onStartPass = onStartPass,
+        onStartMaintenance = onStartMaintenance,
         onStartTestOut = onStartTestOut,
+        onTogglePlannedBivak = onTogglePlannedBivak,
         modifier = modifier
     )
 }
@@ -177,11 +195,15 @@ private fun Mountain3DContent(
     loadedLessons: Map<String, LessonContent>,
     progress: DashboardProgress,
     dailyXpGoal: Int,
+    bivakTokens: Int,
+    skyTheme: SkyTheme,
     navigationMode: MountainNavigationMode,
     @Suppress("UNUSED_PARAMETER") themeMode: ThemeMode,
     onOpenDrawer: () -> Unit,
-    onStartPass: (LessonContent, SubchapterContent, SubchapterPass) -> Unit,
+    onStartPass: (LessonContent, SubchapterContent, SubchapterPass, Boolean, Int) -> Unit,
+    onStartMaintenance: (LessonContent) -> Unit,
     onStartTestOut: (LessonContent) -> Unit,
+    onTogglePlannedBivak: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -226,6 +248,7 @@ private fun Mountain3DContent(
     var lessonPoseInitialized by remember { mutableStateOf(false) }
 
     var selectedNode by remember { mutableStateOf<Mountain3DNode?>(null) }
+    var showStreakSheet by remember { mutableStateOf(false) }
 
     fun lessonMidProgress(lessonNum: Int): Float {
         val nodes = scene.nodes.filter { it.lessonNumber == lessonNum }
@@ -245,11 +268,22 @@ private fun Mountain3DContent(
         lessonDistance = lessonDistAnim.value
     )
 
+    val campfirePos = remember(scene.nodes, progress.currentStreak, progress.highestReachedLesson) {
+        if (progress.currentStreak >= 1) {
+            scene.nodes.firstOrNull {
+                it.isPlateau && it.lessonNumber == progress.highestReachedLesson
+            }?.position ?: activeNode?.position
+        } else null
+    }
+
     val renderSnapshot = MountainRenderSnapshot(
         cameraState = cameraState,
         isDark = isDark,
         unlockedSubchapterIds = progress.unlockedSubchapterIds,
         completedSubchapterIds = progress.completedSubchapterIds,
+        subchapterTiers = progress.subchapterTiers,
+        skyTheme = skyTheme,
+        campfirePosition = campfirePos,
         activeSubchapterId = activeNode?.subchapterId,
         unlockedMaxProgress = unlockedMaxProgress
     )
@@ -618,11 +652,23 @@ private fun Mountain3DContent(
                 ) {
                     continue
                 }
-                val labelText = "L${node.lessonNumber} - ${node.altitudeMeters} m"
+                val decayInfo = progress.decayedTents.firstOrNull { it.subchapterId == node.subchapterId }
+                val tentTier = progress.subchapterTiers[node.subchapterId] ?: 0
+                val labelText = buildString {
+                    append("L${node.lessonNumber} - ${node.altitudeMeters} m")
+                    if (decayInfo != null) append(" !")
+                }
+                val tentTextColor = when {
+                    decayInfo != null -> Color(0xFF78350F)
+                    tentTier >= 3 -> Color(0xFF78350F)
+                    tentTier == 2 -> Color(0xFF1E293B)
+                    tentTier == 1 -> Color(0xFF7C2D12)
+                    else -> Color(0xFF7C2D12)
+                }
                 val measured = textMeasurer.measure(
                     text = labelText,
                     style = TextStyle(
-                        color = Color(0xFF7C2D12),
+                        color = tentTextColor,
                         fontSize = if (isOverview) 9.5.sp else 11.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -657,12 +703,35 @@ private fun Mountain3DContent(
                 if (placedRect != null) {
                     placedBoxes.add(placedRect)
                     clickableLabels.add(placedRect to node)
-                    drawRoundRect(
-                        color = Color(0xFFFFF7ED).copy(alpha = 0.93f),
-                        topLeft = Offset(placedRect.left, placedRect.top),
-                        size = Size(placedRect.width, placedRect.height),
-                        cornerRadius = CornerRadius(7f, 7f)
-                    )
+                    if (decayInfo != null) {
+                        // Decayed gold tent: gold gradually peels away revealing silver underneath
+                        drawRoundRect(
+                            color = Color(0xFFE2E8F0).copy(alpha = 0.96f),
+                            topLeft = Offset(placedRect.left, placedRect.top),
+                            size = Size(placedRect.width, placedRect.height),
+                            cornerRadius = CornerRadius(7f, 7f)
+                        )
+                        val goldFraction = (1f - decayInfo.decayProgress).coerceIn(0.18f, 0.72f)
+                        drawRoundRect(
+                            color = Color(0xFFFACC15).copy(alpha = 0.92f),
+                            topLeft = Offset(placedRect.left, placedRect.top),
+                            size = Size(placedRect.width * goldFraction, placedRect.height),
+                            cornerRadius = CornerRadius(7f, 7f)
+                        )
+                    } else {
+                        val tentPillBg = when {
+                            tentTier >= 3 -> Color(0xFFFEF08A)
+                            tentTier == 2 -> Color(0xFFE2E8F0)
+                            tentTier == 1 -> Color(0xFFFED7AA)
+                            else -> Color(0xFFFFF7ED)
+                        }
+                        drawRoundRect(
+                            color = tentPillBg.copy(alpha = 0.94f),
+                            topLeft = Offset(placedRect.left, placedRect.top),
+                            size = Size(placedRect.width, placedRect.height),
+                            cornerRadius = CornerRadius(7f, 7f)
+                        )
+                    }
                     drawText(textLayoutResult = measured, topLeft = Offset(placedX, placedY))
                 }
             }
@@ -698,14 +767,18 @@ private fun Mountain3DContent(
 
                     val codeText = "${node.lessonNumber}${node.subchapterCode}"
                     val isUnlocked = progress.unlockedSubchapterIds.contains(node.subchapterId)
-                    val isCompleted = progress.completedSubchapterIds.contains(node.subchapterId)
+                    val flagTier = progress.subchapterTiers[node.subchapterId] ?: 0
                     val textColor = when {
-                        isCompleted -> Color(0xFF14532D)
+                        flagTier >= 3 -> Color(0xFF78350F)
+                        flagTier == 2 -> Color(0xFF1E293B)
+                        flagTier == 1 -> Color(0xFF7C2D12)
                         isUnlocked -> Color(0xFF1E3A8A)
                         else -> Color(0xFF334155)
                     }
                     val pillColor = when {
-                        isCompleted -> Color(0xFFDCFCE7)
+                        flagTier >= 3 -> Color(0xFFFEF08A)
+                        flagTier == 2 -> Color(0xFFE2E8F0)
+                        flagTier == 1 -> Color(0xFFFED7AA)
                         isUnlocked -> Color(0xFFE0F2FE)
                         else -> Color.White
                     }
@@ -805,7 +878,8 @@ private fun Mountain3DContent(
                 shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
                 tonalElevation = 4.dp,
-                shadowElevation = 4.dp
+                shadowElevation = 4.dp,
+                modifier = Modifier.clickable { showStreakSheet = true }
             ) {
                 Column(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -839,7 +913,7 @@ private fun Mountain3DContent(
                             )
                             Spacer(modifier = Modifier.width(2.dp))
                             Text(
-                                text = "${progress.currentStreak}d",
+                                text = "${progress.currentStreak}d · ${bivakTokens}B",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -859,6 +933,49 @@ private fun Mountain3DContent(
                             )
                         }
                     }
+                }
+            }
+        }
+
+        // Non-intrusive visible alert when one or more Gold tents have decayed
+        val firstDecayed = progress.decayedTents.firstOrNull()
+        if (firstDecayed != null) {
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = Color(0xFFFFFBEB).copy(alpha = 0.96f),
+                border = BorderStroke(1.dp, Color(0xFFD97706)),
+                shadowElevation = 3.dp,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(top = 68.dp)
+                    .clickable {
+                        focusLesson(firstDecayed.lessonNumber)
+                        selectedNode = scene.nodes.firstOrNull { it.subchapterId == firstDecayed.subchapterId }
+                    }
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Warning,
+                        contentDescription = null,
+                        tint = Color(0xFFD97706),
+                        modifier = Modifier.size(16.dp)
+                    )
+                    val count = progress.decayedTents.size
+                    Text(
+                        text = if (count == 1) {
+                            "Stan L${firstDecayed.lessonNumber} ztrácí zlato · Obnovit"
+                        } else {
+                            "$count zlaté stany k obnovení (L${firstDecayed.lessonNumber})"
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF92400E)
+                    )
                 }
             }
         }
@@ -951,9 +1068,13 @@ private fun Mountain3DContent(
                 catalog = catalog,
                 lessonContent = loadedLessons[nodeForSheet.lessonId],
                 progress = progress,
-                onStartPass = { lesson, sub, pass ->
+                onStartPass = { lesson, sub, pass, isCooldown, effectiveXp ->
                     selectedNode = null
-                    onStartPass(lesson, sub, pass)
+                    onStartPass(lesson, sub, pass, isCooldown, effectiveXp)
+                },
+                onStartMaintenance = { lesson ->
+                    selectedNode = null
+                    onStartMaintenance(lesson)
                 },
                 onStartTestOut = { lesson ->
                     selectedNode = null
@@ -961,6 +1082,16 @@ private fun Mountain3DContent(
                 }
             )
         }
+    }
+
+    if (showStreakSheet) {
+        StreakBivakSheet(
+            progress = progress,
+            bivakTokens = bivakTokens,
+            dailyXpGoal = dailyXpGoal,
+            onTogglePlannedBivak = onTogglePlannedBivak,
+            onDismiss = { showStreakSheet = false }
+        )
     }
 }
 
@@ -977,14 +1108,19 @@ private fun NodeDetailSheet(
     catalog: CourseCatalog,
     lessonContent: LessonContent?,
     progress: DashboardProgress,
-    onStartPass: (LessonContent, SubchapterContent, SubchapterPass) -> Unit,
+    onStartPass: (LessonContent, SubchapterContent, SubchapterPass, Boolean, Int) -> Unit,
+    onStartMaintenance: (LessonContent) -> Unit,
     onStartTestOut: (LessonContent) -> Unit
 ) {
     val meta = catalog.lessons.firstOrNull { it.number == node.lessonNumber }
     val subchapter = lessonContent?.subchapters?.firstOrNull { it.id == node.subchapterId }
     val isLessonUnlocked = progress.unlockedLessonIds.contains(node.lessonId)
     val isSubUnlocked = progress.unlockedSubchapterIds.contains(node.subchapterId)
-    val passesDone = progress.subchapterProgress[node.subchapterId]?.highestPassCompleted ?: 0
+    val subEntity = progress.subchapterProgress[node.subchapterId]
+    val passesDone = subEntity?.highestPassCompleted ?: 0
+    val decayInfo = progress.decayedTents.firstOrNull { it.subchapterId == node.subchapterId }
+
+    var pendingCooldownPrompt by remember { mutableStateOf<Pair<SubchapterPass, CooldownInfo>?>(null) }
 
     Column(
         modifier = Modifier
@@ -1003,9 +1139,13 @@ private fun NodeDetailSheet(
             ) {
                 Text(
                     text = if (node.isPlateau) {
-                        "Checkpoint · Lekce ${node.lessonNumber} · ${node.altitudeMeters} m"
+                        if (decayInfo != null) {
+                            "Odrolený stan · Lekce ${node.lessonNumber} · ${node.altitudeMeters} m"
+                        } else {
+                            "Stan (závěrečný test) · Lekce ${node.lessonNumber} · ${node.altitudeMeters} m"
+                        }
                     } else {
-                        "Lekce ${node.lessonNumber}${node.subchapterCode} · ${node.altitudeMeters} m"
+                        "Vlajka ${node.lessonNumber}${node.subchapterCode} · ${node.altitudeMeters} m"
                     },
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1042,7 +1182,7 @@ private fun NodeDetailSheet(
                 ) {
                     Icon(Icons.Filled.SkipNext, contentDescription = null)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Přeskočit Lekci ${lessonContent.number} rozřazovacím testem")
+                    Text("Přeskočit Lekci ${lessonContent.number} testem (odemkne Bronz)")
                 }
             } else if (!isSubUnlocked) {
                 Surface(
@@ -1057,23 +1197,69 @@ private fun NodeDetailSheet(
                         Icon(Icons.Filled.Lock, contentDescription = null)
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = "Dokonči všechny 3 průchody předchozí podkapitoly, aby ses dostal výš.",
+                            text = if (node.isPlateau) {
+                                "Pro vstup do stanu splň všechny 4 vlajky (A–D) alespoň na Bronz."
+                            } else {
+                                "Dokonči Bronz předchozí vlajky, aby ses dostal výš."
+                            },
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
                 }
             } else {
+                if (decayInfo != null) {
+                    Button(
+                        onClick = { onStartMaintenance(lessonContent) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Filled.Warning, contentDescription = null)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Obnovit zlato (údržbový test · +${ProgressionRules.MAINTENANCE_XP} XP)")
+                    }
+                }
+
                 Text(
-                    text = "Postup podkapitolou ($passesDone / ${subchapter.passes.size} průchody)",
+                    text = "Úrovně zvládnutí ($passesDone / ${subchapter.passes.size})",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold
                 )
                 subchapter.passes.forEach { pass ->
+                    val tier = pass.resolvedTier()
                     val passCompleted = passesDone >= pass.passNumber
-                    val passUnlocked = pass.passNumber == 1 || passesDone >= pass.passNumber - 1
+                    val allFlagsHaveTier = if (node.isPlateau) {
+                        lessonContent.subchapters.dropLast(1).all { flag ->
+                            (progress.subchapterTiers[flag.id] ?: 0) >= tier.passNumber
+                        }
+                    } else {
+                        true
+                    }
+                    val passUnlocked = (pass.passNumber == 1 || passesDone >= pass.passNumber - 1) && allFlagsHaveTier
+                    val cooldown = if (passUnlocked && !passCompleted) {
+                        ProgressionRules.computeCooldown(
+                            progress = subEntity,
+                            targetTier = tier,
+                            isTent = node.isPlateau,
+                            currentStreak = progress.currentStreak,
+                            nowMillis = progress.effectiveNowMillis
+                        )
+                    } else {
+                        CooldownInfo(
+                            isActive = false,
+                            fullXp = ProgressionRules.canonicalFullXp(tier, node.isPlateau),
+                            effectiveXp = ProgressionRules.canonicalFullXp(tier, node.isPlateau),
+                            remainingMillis = 0L
+                        )
+                    }
+
                     OutlinedCard(
                         onClick = {
-                            if (passUnlocked) onStartPass(lessonContent, subchapter, pass)
+                            if (passUnlocked) {
+                                if (cooldown.isActive) {
+                                    pendingCooldownPrompt = pass to cooldown
+                                } else {
+                                    onStartPass(lessonContent, subchapter, pass, false, cooldown.effectiveXp)
+                                }
+                            }
                         },
                         enabled = passUnlocked,
                         border = BorderStroke(
@@ -1098,7 +1284,11 @@ private fun NodeDetailSheet(
                                     .size(36.dp)
                                     .background(
                                         color = when {
-                                            passCompleted -> MaterialTheme.colorScheme.primary
+                                            passCompleted -> when (tier) {
+                                                PassTier.BRONZE -> Color(0xFFD97706)
+                                                PassTier.SILVER -> Color(0xFF64748B)
+                                                PassTier.GOLD -> Color(0xFFEAB308)
+                                            }
                                             passUnlocked -> MaterialTheme.colorScheme.secondaryContainer
                                             else -> MaterialTheme.colorScheme.surfaceVariant
                                         },
@@ -1113,7 +1303,7 @@ private fun NodeDetailSheet(
                                     },
                                     contentDescription = null,
                                     tint = if (passCompleted) {
-                                        MaterialTheme.colorScheme.onPrimary
+                                        Color.White
                                     } else {
                                         MaterialTheme.colorScheme.onSecondaryContainer
                                     },
@@ -1123,25 +1313,79 @@ private fun NodeDetailSheet(
                             Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Průchod ${pass.passNumber}: ${pass.titleCs}",
+                                    text = "${tier.labelCs}: ${pass.titleCs}",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "${pass.difficultyLabelCs} · ${pass.exercises.size} úloh",
+                                    text = buildString {
+                                        append("${pass.difficultyLabelCs} · ${pass.resolvedSteps().size} kroků")
+                                        if (node.isPlateau && !allFlagsHaveTier) {
+                                            append(" · vyžaduje všechny vlajky na ${tier.labelCs}")
+                                        } else if (cooldown.isActive) {
+                                            append(" · odstup ${ProgressionRules.formatDurationShort(cooldown.remainingMillis)}")
+                                        }
+                                    },
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = if (cooldown.isActive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            Text(
-                                text = "+${pass.xpReward} XP",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold
-                            )
+                            if (cooldown.isActive) {
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Text(
+                                        text = "+${cooldown.fullXp} XP",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            textDecoration = TextDecoration.LineThrough
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        text = "+${cooldown.effectiveXp} XP",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.error,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            } else {
+                                Text(
+                                    text = "+${cooldown.effectiveXp} XP",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
                     }
                 }
+            }
+
+            pendingCooldownPrompt?.let { (targetPass, cd) ->
+                AlertDialog(
+                    onDismissRequest = { pendingCooldownPrompt = null },
+                    title = { Text("Doporučený odstup pro paměť", fontWeight = FontWeight.Bold) },
+                    text = {
+                        Text(
+                            "Vyšší úroveň (${targetPass.resolvedTier().labelCs}) se nejlépe ukládá s časovým odstupem přes noc.\n\n" +
+                                "Zbývá: ${ProgressionRules.formatDurationShort(cd.remainingMillis)}\n" +
+                                "Odměna nyní: +${cd.effectiveXp} XP (místo plných +${cd.fullXp} XP)."
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                pendingCooldownPrompt = null
+                                onStartPass(lessonContent, subchapter, targetPass, true, cd.effectiveXp)
+                            }
+                        ) {
+                            Text("Spustit i tak")
+                        }
+                    },
+                    dismissButton = {
+                        Button(onClick = { pendingCooldownPrompt = null }) {
+                            Text("Počkám na bonus")
+                        }
+                    }
+                )
             }
         } else if (meta != null) {
             Text(
