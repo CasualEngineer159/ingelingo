@@ -1,16 +1,22 @@
 package cz.ingelingo.app.ui.learn.mountain3d
 
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.min
-import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tan
 
+enum class MountainViewMode {
+    TRAIL_CLOSEUP,
+    OVERVIEW
+}
+
 data class Camera3DState(
     val trailProgress: Float = 0.01f,
-    val zoomFactor: Float = 0.72f, // 0f = whole mountain, 1f = closest trail detail
-    val orbitOffsetRad: Float = 0f
+    val closeupBlend: Float = 1f, // 0f = OVERVIEW (whole mountain), 1f = TRAIL_CLOSEUP (fixed trail distance)
+    val overviewOrbitRad: Float = 0f,
+    val overviewPitchOffset: Float = 0f
 )
 
 data class ProjectedPoint(
@@ -21,15 +27,16 @@ data class ProjectedPoint(
 )
 
 /**
- * Pure-Kotlin 3D camera & projection math locked to the mountain ascent trail,
- * interpolating smoothly between whole-mountain overview and trail close-up.
+ * Pure-Kotlin 3D camera & projection math supporting two distinct views:
+ * - [MountainViewMode.TRAIL_CLOSEUP]: fixed-distance camera following the ascent trail.
+ * - [MountainViewMode.OVERVIEW]: full-mountain view with free 360° orbit and pitch tilt.
  */
 object Mountain3DCamera {
 
     private const val FOV_Y_DEG = 50f
     private const val NEAR_PLANE = 0.35f
     private const val FAR_PLANE = 240f
-    private val OVERVIEW_AZIMUTH_RAD = Math.toRadians(125.0).toFloat()
+    internal val OVERVIEW_AZIMUTH_RAD = Math.toRadians(125.0).toFloat()
 
     data class CameraMatrices(
         val eye: Vec3,
@@ -51,30 +58,36 @@ object Mountain3DCamera {
         val tanHalfFovY = tan(Math.toRadians(FOV_Y_DEG * 0.5)).toFloat()
 
         val trailSample = scene.sampleTrailAt(state.trailProgress)
-        val closeupAz = trailSample.outwardAzimuthRad + state.orbitOffsetRad
-        val closeupDist = (3.8f / min(aspect, 1f)).coerceIn(4.6f, 9.2f)
+        val closeupAz = trailSample.outwardAzimuthRad
+        val closeupDist = (4.7f / min(aspect, 1f)).coerceIn(5.6f, 10.2f)
         val closeupEye = Vec3(
             x = trailSample.position.x + cos(closeupAz) * closeupDist,
-            y = (trailSample.position.y + 2.5f).coerceAtLeast(1.5f),
+            y = (trailSample.position.y + 2.9f).coerceAtLeast(1.9f),
             z = trailSample.position.z + sin(closeupAz) * closeupDist
         )
         val closeupTarget = Vec3(
-            x = trailSample.position.x * 0.85f + scene.peakPosition.x * 0.15f,
-            y = trailSample.position.y + 0.25f,
-            z = trailSample.position.z * 0.85f + scene.peakPosition.z * 0.15f
+            x = trailSample.position.x * 0.88f + scene.peakPosition.x * 0.12f,
+            y = trailSample.position.y + 0.35f,
+            z = trailSample.position.z * 0.88f + scene.peakPosition.z * 0.12f
         )
 
-        val overviewAz = OVERVIEW_AZIMUTH_RAD + state.orbitOffsetRad
-        val overviewDist = (8.8f / (tanHalfFovY * min(aspect, 1f))).coerceIn(22.0f, 40.0f)
-        val overviewTarget = Vec3(0f, scene.peakPosition.y * 0.44f, 0f)
+        val overviewAz = OVERVIEW_AZIMUTH_RAD + state.overviewOrbitRad
+        val overviewDist = (8.8f / (tanHalfFovY * min(aspect, 1f))).coerceIn(22.0f, 38.0f)
+        val baseElevRad = Math.toRadians(26.0).toFloat()
+        val elevRad = (baseElevRad + state.overviewPitchOffset).coerceIn(
+            Math.toRadians(14.0).toFloat(),
+            Math.toRadians(62.0).toFloat()
+        )
+        val overviewTarget = Vec3(0f, scene.peakPosition.y * 0.42f, 0f)
+        val horizDist = overviewDist * cos(elevRad)
         val overviewEye = Vec3(
-            x = overviewTarget.x + cos(overviewAz) * overviewDist,
-            y = scene.peakPosition.y * 1.42f,
-            z = overviewTarget.z + sin(overviewAz) * overviewDist
+            x = overviewTarget.x + cos(overviewAz) * horizDist,
+            y = overviewTarget.y + overviewDist * sin(elevRad),
+            z = overviewTarget.z + sin(overviewAz) * horizDist
         )
 
-        val zf = state.zoomFactor.coerceIn(0f, 1f)
-        val blend = zf.pow(1.15f)
+        val b = state.closeupBlend.coerceIn(0f, 1f)
+        val blend = b * b * (3f - 2f * b)
 
         val eye = lerpVec3(overviewEye, closeupEye, blend)
         val target = lerpVec3(overviewTarget, closeupTarget, blend)
@@ -83,6 +96,28 @@ object Mountain3DCamera {
         val proj = perspective(FOV_Y_DEG, aspect, NEAR_PLANE, FAR_PLANE)
         val vp = multiplyMat4(proj, view)
         return CameraMatrices(eye, target, view, proj, vp)
+    }
+
+    /**
+     * Computes the unit-length 2D screen-space direction pointing forward (uphill) along the trail
+     * at [progress], so 1-finger panning in close-up mode intuitively follows the visible path.
+     */
+    fun computeScreenTrailTangent(
+        scene: Mountain3DSceneData,
+        progress: Float,
+        matrices: CameraMatrices,
+        viewWidthPx: Float,
+        viewHeightPx: Float
+    ): Pair<Float, Float> {
+        val p0 = scene.sampleTrailAt((progress - 0.008f).coerceAtLeast(0f)).position
+        val p1 = scene.sampleTrailAt((progress + 0.008f).coerceAtMost(1f)).position
+        val s0 = projectToScreen(p0, matrices, viewWidthPx, viewHeightPx)
+        val s1 = projectToScreen(p1, matrices, viewWidthPx, viewHeightPx)
+        val dx = s1.screenX - s0.screenX
+        val dy = s1.screenY - s0.screenY
+        val len = hypot(dx, dy)
+        if (len < 1e-3f) return 0f to -1f
+        return (dx / len) to (dy / len)
     }
 
     fun projectToScreen(

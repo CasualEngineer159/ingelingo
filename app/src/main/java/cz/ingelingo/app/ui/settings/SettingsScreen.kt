@@ -24,17 +24,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import cz.ingelingo.app.BuildConfig
-import cz.ingelingo.app.data.local.ThemeMode
 import cz.ingelingo.app.data.local.UserSettings
 import cz.ingelingo.app.update.UpdateUiState
 
-/** Application settings screen: daily goal, theme, sound/haptics, and update check. */
+/** Application settings screen: daily goal, sound/haptics, and update check. */
 @Composable
 fun SettingsScreen(
     settings: UserSettings,
     updateState: UpdateUiState,
     onDailyGoalChange: (Int) -> Unit,
-    onThemeModeChange: (ThemeMode) -> Unit,
     onSoundChange: (Boolean) -> Unit,
     onHapticsChange: (Boolean) -> Unit,
     onCheckUpdates: () -> Unit,
@@ -62,20 +60,6 @@ fun SettingsScreen(
                             selected = settings.dailyXpGoal == goal,
                             onClick = { onDailyGoalChange(goal) },
                             label = { Text("$goal XP") }
-                        )
-                    }
-                }
-            }
-        }
-
-        item {
-            SettingsCard(title = "Barevný motiv") {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ThemeMode.entries.forEach { mode ->
-                        FilterChip(
-                            selected = settings.themeMode == mode,
-                            onClick = { onThemeModeChange(mode) },
-                            label = { Text(mode.labelCs) }
                         )
                     }
                 }

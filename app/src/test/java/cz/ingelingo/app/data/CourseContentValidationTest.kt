@@ -80,7 +80,7 @@ class CourseContentValidationTest {
         // Verify 3D projection puts both overview peak and Lesson 1A inside portrait viewport
         val overviewMat = Mountain3DCamera.compute(
             scene = scene3d,
-            state = Camera3DState(trailProgress = 0.01f, zoomFactor = 0f),
+            state = Camera3DState(trailProgress = 0.01f, closeupBlend = 0f),
             viewWidthPx = 1080f,
             viewHeightPx = 2424f
         )
@@ -88,6 +88,25 @@ class CourseContentValidationTest {
         assertTrue("Peak should be visible in whole-mountain overview", peakProj.visible)
         val firstNodeProj = Mountain3DCamera.projectToScreen(scene3d.nodes.first().position, overviewMat, 1080f, 2424f)
         assertTrue("Lesson 1A should be visible in whole-mountain overview", firstNodeProj.visible)
+
+        // Verify close-up mode frames Lesson 1A inside viewport and produces a unit tangent vector
+        val closeupMat = Mountain3DCamera.compute(
+            scene = scene3d,
+            state = Camera3DState(trailProgress = 0.01f, closeupBlend = 1f),
+            viewWidthPx = 1080f,
+            viewHeightPx = 2424f
+        )
+        val closeupFirstProj = Mountain3DCamera.projectToScreen(scene3d.nodes.first().position, closeupMat, 1080f, 2424f)
+        assertTrue("Lesson 1A should be visible in trail close-up", closeupFirstProj.visible)
+        val (tx, ty) = Mountain3DCamera.computeScreenTrailTangent(
+            scene = scene3d,
+            progress = 0.01f,
+            matrices = closeupMat,
+            viewWidthPx = 1080f,
+            viewHeightPx = 2424f
+        )
+        val tLen = kotlin.math.hypot(tx, ty)
+        assertTrue("Screen trail tangent should be unit length ($tLen)", tLen in 0.99f..1.01f)
 
         val available = repo.getAvailableLessons()
         assertEquals(1, available.size)

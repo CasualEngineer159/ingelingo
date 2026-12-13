@@ -6,9 +6,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -26,7 +28,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Landscape
@@ -35,10 +36,10 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Terrain
+import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
@@ -93,6 +94,7 @@ import cz.ingelingo.app.ui.learn.mountain3d.Mountain3DNode
 import cz.ingelingo.app.ui.learn.mountain3d.Mountain3DRenderer
 import cz.ingelingo.app.ui.learn.mountain3d.Mountain3DSceneData
 import cz.ingelingo.app.ui.learn.mountain3d.MountainRenderSnapshot
+import cz.ingelingo.app.ui.learn.mountain3d.MountainViewMode
 import cz.ingelingo.app.ui.learn.mountain3d.Vec3
 import cz.ingelingo.app.ui.theme.StreakColor
 import cz.ingelingo.app.ui.theme.XpColor
@@ -101,10 +103,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.hypot
+import kotlin.math.max
 
 /**
  * Interactive 3D Low-Poly Mountain Ascent screen rendered via OpenGL ES 3.0.
- * Camera follows the 3D winding ascent trail, zooming smoothly from trail detail to full 3D overview.
+ * Features two dedicated camera modes: fixed-distance trail close-up and free-orbit overview.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -113,7 +116,7 @@ fun MountainMapScreen(
     loadedLessons: Map<String, LessonContent>,
     progress: DashboardProgress,
     dailyXpGoal: Int,
-    themeMode: ThemeMode,
+    @Suppress("UNUSED_PARAMETER") themeMode: ThemeMode,
     onOpenDrawer: () -> Unit,
     onStartPass: (LessonContent, SubchapterContent, SubchapterPass) -> Unit,
     onStartTestOut: (LessonContent) -> Unit,
@@ -169,7 +172,7 @@ private fun Mountain3DContent(
     loadedLessons: Map<String, LessonContent>,
     progress: DashboardProgress,
     dailyXpGoal: Int,
-    themeMode: ThemeMode,
+    @Suppress("UNUSED_PARAMETER") themeMode: ThemeMode,
     onOpenDrawer: () -> Unit,
     onStartPass: (LessonContent, SubchapterContent, SubchapterPass) -> Unit,
     onStartTestOut: (LessonContent) -> Unit,
@@ -179,11 +182,7 @@ private fun Mountain3DContent(
     val scope = rememberCoroutineScope()
     val textMeasurer = rememberTextMeasurer()
 
-    val isDark = when (themeMode) {
-        ThemeMode.DARK -> true
-        ThemeMode.LIGHT -> false
-        ThemeMode.SYSTEM -> isSystemInDarkTheme()
-    }
+    val isDark = false
 
     val activeNode = remember(scene.nodes, progress) {
         scene.nodes.firstOrNull { node ->
@@ -198,16 +197,44 @@ private fun Mountain3DContent(
         }?.trailProgress ?: 0.01f
     }
 
+    var viewMode by remember { mutableStateOf(MountainViewMode.TRAIL_CLOSEUP) }
     val trailAnim = remember { Animatable(activeNode?.trailProgress ?: 0.01f) }
-    val zoomAnim = remember { Animatable(0.78f) }
-    val orbitAnim = remember { Animatable(0f) }
+    val closeupBlendAnim = remember { Animatable(1f) }
+    val overviewOrbitAnim = remember { Animatable(0f) }
+    val overviewPitchAnim = remember { Animatable(0f) }
 
     var selectedNode by remember { mutableStateOf<Mountain3DNode?>(null) }
 
+    fun enterOverview() {
+        viewMode = MountainViewMode.OVERVIEW
+        scope.launch {
+            if (closeupBlendAnim.value > 0.5f) {
+                val sample = scene.sampleTrailAt(trailAnim.value)
+                val startOrbit = wrapAngle(
+                    sample.outwardAzimuthRad - Mountain3DCamera.OVERVIEW_AZIMUTH_RAD
+                )
+                overviewOrbitAnim.snapTo(startOrbit)
+            }
+            launch { overviewPitchAnim.animateTo(0f, tween(440)) }
+            launch { closeupBlendAnim.animateTo(0f, tween(440)) }
+        }
+    }
+
+    fun enterTrailCloseup(targetProgress: Float? = null) {
+        viewMode = MountainViewMode.TRAIL_CLOSEUP
+        scope.launch {
+            launch { closeupBlendAnim.animateTo(1f, tween(440)) }
+            if (targetProgress != null) {
+                launch { trailAnim.animateTo(targetProgress.coerceIn(0f, 1f), tween(440)) }
+            }
+        }
+    }
+
     val cameraState = Camera3DState(
         trailProgress = trailAnim.value,
-        zoomFactor = zoomAnim.value,
-        orbitOffsetRad = orbitAnim.value
+        closeupBlend = closeupBlendAnim.value,
+        overviewOrbitRad = overviewOrbitAnim.value,
+        overviewPitchOffset = overviewPitchAnim.value
     )
 
     val renderSnapshot = MountainRenderSnapshot(
@@ -247,7 +274,8 @@ private fun Mountain3DContent(
             Mountain3DCamera.compute(scene, cameraState, viewWidthPx, viewHeightPx)
         }
         val latestMatrices by rememberUpdatedState(cameraMatrices)
-        val latestZoom by rememberUpdatedState(zoomAnim.value)
+        val latestCloseupBlend by rememberUpdatedState(closeupBlendAnim.value)
+        val latestViewMode by rememberUpdatedState(viewMode)
 
         AndroidView(
             factory = { ctx ->
@@ -271,24 +299,74 @@ private fun Mountain3DContent(
             modifier = Modifier
                 .fillMaxSize()
                 .pointerInput(viewWidthPx, viewHeightPx) {
-                    detectTransformGestures { _, pan, zoomChange, _ ->
-                        scope.launch {
-                            val nextZoom = (zoomAnim.value + (zoomChange - 1f) * 0.75f).coerceIn(0f, 1f)
-                            zoomAnim.snapTo(nextZoom)
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false)
+                        var pinchAccum = 1f
+                        var modeSwitchedThisGesture = false
+                        var touchSlopPassed = false
+                        var accumPanX = 0f
+                        var accumPanY = 0f
+                        var hadMultiTouch = false
+                        val touchSlop = viewConfiguration.touchSlop
 
-                            val scrollSens = viewHeightPx * (0.9f + nextZoom * 2.1f)
-                            val nextProgress = (trailAnim.value + pan.y / scrollSens).coerceIn(0f, 1f)
-                            trailAnim.snapTo(nextProgress)
-
-                            val orbitSens = viewWidthPx * 0.52f
-                            val rawOrbit = orbitAnim.value - pan.x / orbitSens
-                            val nextOrbit = if (nextZoom > 0.35f) {
-                                rawOrbit.coerceIn(-0.95f, 0.95f)
-                            } else {
-                                wrapAngle(rawOrbit)
+                        do {
+                            val event = awaitPointerEvent()
+                            val pressedCount = event.changes.count { it.pressed }
+                            if (pressedCount >= 2) {
+                                hadMultiTouch = true
+                                pinchAccum *= event.calculateZoom()
+                                if (!modeSwitchedThisGesture) {
+                                    when {
+                                        latestViewMode == MountainViewMode.TRAIL_CLOSEUP && pinchAccum <= 0.84f -> {
+                                            modeSwitchedThisGesture = true
+                                            enterOverview()
+                                        }
+                                        latestViewMode == MountainViewMode.OVERVIEW && pinchAccum >= 1.18f -> {
+                                            modeSwitchedThisGesture = true
+                                            enterTrailCloseup()
+                                        }
+                                    }
+                                }
+                                event.changes.forEach { it.consume() }
+                            } else if (pressedCount == 1 && !hadMultiTouch && !modeSwitchedThisGesture) {
+                                val pan = event.calculatePan()
+                                accumPanX += pan.x
+                                accumPanY += pan.y
+                                if (!touchSlopPassed && hypot(accumPanX, accumPanY) > touchSlop) {
+                                    touchSlopPassed = true
+                                }
+                                if (touchSlopPassed) {
+                                    event.changes.forEach { it.consume() }
+                                    if (latestViewMode == MountainViewMode.TRAIL_CLOSEUP) {
+                                        val (tx, ty) = Mountain3DCamera.computeScreenTrailTangent(
+                                            scene = scene,
+                                            progress = trailAnim.value,
+                                            matrices = latestMatrices,
+                                            viewWidthPx = viewWidthPx,
+                                            viewHeightPx = viewHeightPx
+                                        )
+                                        val alongTrailPx = -(pan.x * tx + pan.y * ty)
+                                        val scrollSpanPx = max(viewWidthPx, viewHeightPx) * 2.8f
+                                        val nextProgress = (trailAnim.value + alongTrailPx / scrollSpanPx)
+                                            .coerceIn(0f, 1f)
+                                        scope.launch {
+                                            trailAnim.snapTo(nextProgress)
+                                        }
+                                    } else {
+                                        val nextOrbit = wrapAngle(
+                                            overviewOrbitAnim.value - pan.x / (viewWidthPx * 0.55f)
+                                        )
+                                        val nextPitch = (
+                                            overviewPitchAnim.value + pan.y / (viewHeightPx * 0.85f)
+                                            ).coerceIn(-0.20f, 0.58f)
+                                        scope.launch {
+                                            overviewOrbitAnim.snapTo(nextOrbit)
+                                            overviewPitchAnim.snapTo(nextPitch)
+                                        }
+                                    }
+                                }
                             }
-                            orbitAnim.snapTo(nextOrbit)
-                        }
+                        } while (event.changes.any { it.pressed })
                     }
                 }
                 .pointerInput(scene.nodes) {
@@ -314,7 +392,11 @@ private fun Mountain3DContent(
                             }
                         }
                         if (bestNode != null) {
-                            selectedNode = bestNode
+                            if (latestViewMode == MountainViewMode.TRAIL_CLOSEUP) {
+                                selectedNode = bestNode
+                            } else {
+                                enterTrailCloseup(bestNode.trailProgress)
+                            }
                         }
                     }
                 }
@@ -360,8 +442,8 @@ private fun Mountain3DContent(
                 }
             }
 
-            // Centered short glyph inside nearby front-facing Duolingo circles when zoomed in
-            if (latestZoom >= 0.50f) {
+            // Centered short glyph inside nearby front-facing Duolingo circles in trail close-up
+            if (latestCloseupBlend >= 0.55f) {
                 for (node in scene.nodes) {
                     val distAlongTrail = kotlin.math.abs(node.trailProgress - trailAnim.value)
                     if (distAlongTrail > 0.22f) continue
@@ -418,11 +500,11 @@ private fun Mountain3DContent(
                 val isAvailable = meta?.available == true
                 val distAlongTrail = kotlin.math.abs(node.trailProgress - trailAnim.value)
                 val showThisLabel = when {
-                    isAvailable && latestZoom >= 0.35f -> true
-                    node.isPlateau && latestZoom < 0.35f ->
+                    isAvailable && latestCloseupBlend >= 0.55f -> distAlongTrail <= 0.25f || node.lessonNumber == 1
+                    node.isPlateau && latestCloseupBlend < 0.55f ->
                         node.lessonNumber == 1 || node.lessonNumber % 4 == 0
-                    node.isPlateau -> distAlongTrail <= 0.32f
-                    else -> latestZoom >= 0.82f && distAlongTrail <= 0.18f
+                    node.isPlateau -> distAlongTrail <= 0.28f
+                    else -> latestCloseupBlend >= 0.55f && distAlongTrail <= 0.14f
                 }
                 if (!showThisLabel) continue
                 if (!Mountain3DCamera.isFacingCamera(node, matrices.eye)) continue
@@ -455,7 +537,7 @@ private fun Mountain3DContent(
                         fontWeight = if (isAvailable || node.isPlateau) FontWeight.Bold else FontWeight.Medium
                     )
                 )
-                val circleOffsetPx = if (latestZoom >= 0.45f) 56f else 26f
+                val circleOffsetPx = if (latestCloseupBlend >= 0.55f) 52f else 26f
                 val tx = (proj.screenX - measured.size.width / 2f)
                     .coerceIn(12f, (size.width - measured.size.width - 12f).coerceAtLeast(12f))
                 val ty = (proj.screenY + circleOffsetPx)
@@ -561,31 +643,33 @@ private fun Mountain3DContent(
             }
         }
 
-        // Bottom-left camera altitude pill (when zoomed in)
+        // Bottom-left camera status pill
         val cameraAltMeters = ((trailAnim.value * progress.summitAltitudeMeters).toInt())
             .coerceIn(0, progress.summitAltitudeMeters)
 
-        if (zoomAnim.value > 0.12f) {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.90f),
-                tonalElevation = 2.dp,
-                shadowElevation = 2.dp,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .navigationBarsPadding()
-                    .padding(16.dp)
-            ) {
-                Text(
-                    text = "Pohled: $cameraAltMeters m",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                )
-            }
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.90f),
+            tonalElevation = 2.dp,
+            shadowElevation = 2.dp,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .navigationBarsPadding()
+                .padding(16.dp)
+        ) {
+            Text(
+                text = if (viewMode == MountainViewMode.TRAIL_CLOSEUP) {
+                    "Pohled: $cameraAltMeters m"
+                } else {
+                    "Celá hora · otáčej prstem"
+                },
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+            )
         }
 
-        // Bottom-right camera quick controls
+        // Bottom-right camera quick controls (2 dedicated view controls)
         Column(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
@@ -596,43 +680,30 @@ private fun Mountain3DContent(
         ) {
             SmallFloatingActionButton(
                 onClick = {
-                    scope.launch {
-                        zoomAnim.animateTo((zoomAnim.value + 0.25f).coerceIn(0f, 1f), tween(220))
+                    if (viewMode == MountainViewMode.TRAIL_CLOSEUP) {
+                        enterOverview()
+                    } else {
+                        enterTrailCloseup()
                     }
                 }
             ) {
-                Icon(Icons.Filled.Add, contentDescription = "Přiblížit")
+                Icon(
+                    imageVector = if (viewMode == MountainViewMode.TRAIL_CLOSEUP) {
+                        Icons.Filled.Landscape
+                    } else {
+                        Icons.Filled.ZoomIn
+                    },
+                    contentDescription = if (viewMode == MountainViewMode.TRAIL_CLOSEUP) {
+                        "Celá hora"
+                    } else {
+                        "Zpět na cestu"
+                    }
+                )
             }
 
             SmallFloatingActionButton(
                 onClick = {
-                    scope.launch {
-                        zoomAnim.animateTo((zoomAnim.value - 0.25f).coerceIn(0f, 1f), tween(220))
-                    }
-                }
-            ) {
-                Icon(Icons.Filled.Remove, contentDescription = "Oddálit")
-            }
-
-            SmallFloatingActionButton(
-                onClick = {
-                    scope.launch {
-                        launch { zoomAnim.animateTo(0f, tween(380)) }
-                        launch { orbitAnim.animateTo(0f, tween(380)) }
-                    }
-                }
-            ) {
-                Icon(Icons.Filled.Landscape, contentDescription = "Celá hora")
-            }
-
-            SmallFloatingActionButton(
-                onClick = {
-                    val targetP = activeNode?.trailProgress ?: 0.01f
-                    scope.launch {
-                        launch { zoomAnim.animateTo(0.78f, tween(380)) }
-                        launch { trailAnim.animateTo(targetP, tween(380)) }
-                        launch { orbitAnim.animateTo(0f, tween(380)) }
-                    }
+                    enterTrailCloseup(activeNode?.trailProgress ?: 0.01f)
                 },
                 containerColor = MaterialTheme.colorScheme.primaryContainer
             ) {

@@ -45,6 +45,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import cz.ingelingo.app.AppContainer
 import cz.ingelingo.app.BuildConfig
+import cz.ingelingo.app.data.local.ThemeMode
 import cz.ingelingo.app.data.local.UserSettings
 import cz.ingelingo.app.data.model.GrammarSection
 import cz.ingelingo.app.data.repository.DashboardProgress
@@ -211,12 +212,12 @@ fun IngeLingoApp(container: AppContainer) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    IngeLingoTheme(themeMode = settings.themeMode) {
+    IngeLingoTheme(themeMode = ThemeMode.LIGHT) {
         val session = activeSession
         if (session != null) {
             SessionScreen(
                 mode = session,
-                themeMode = settings.themeMode,
+                themeMode = ThemeMode.LIGHT,
                 soundEnabled = settings.soundEnabled,
                 hapticsEnabled = settings.hapticsEnabled,
                 onExerciseMistake = { item ->
@@ -313,7 +314,7 @@ fun IngeLingoApp(container: AppContainer) {
                         loadedLessons = loadedLessonsMap,
                         progress = progress,
                         dailyXpGoal = settings.dailyXpGoal,
-                        themeMode = settings.themeMode,
+                        themeMode = ThemeMode.LIGHT,
                         onOpenDrawer = { scope.launch { drawerState.open() } },
                         onStartPass = { lesson, sub, pass ->
                             activeSession = SessionMode.Subchapter(lesson, sub, pass)
@@ -374,9 +375,6 @@ fun IngeLingoApp(container: AppContainer) {
                                     updateState = updateState,
                                     onDailyGoalChange = { goal ->
                                         scope.launch { container.settingsRepository.setDailyXpGoal(goal) }
-                                    },
-                                    onThemeModeChange = { mode ->
-                                        scope.launch { container.settingsRepository.setThemeMode(mode) }
                                     },
                                     onSoundChange = { enabled ->
                                         scope.launch { container.settingsRepository.setSoundEnabled(enabled) }
