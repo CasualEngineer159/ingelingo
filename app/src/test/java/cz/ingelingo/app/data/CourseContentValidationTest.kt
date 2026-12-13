@@ -40,18 +40,38 @@ class CourseContentValidationTest {
             GlbMountainLoader.load(stream, catalog)
         }
         assertTrue("Expected >= 10 primitives across terrain/bridge/decor", scene3d.meshes.size >= 10)
+        assertTrue(
+            "Expected Checkpoint_Tents_Decor meshes in GLB",
+            scene3d.meshes.any { it.name.contains("Checkpoint_Tents_Decor") }
+        )
         assertEquals(80, scene3d.nodes.size)
         assertEquals(16, scene3d.nodes.count { it.isPlateau })
         assertEquals(360, scene3d.trailSamples.size)
         assertTrue("Custom mountain peak should exceed 15.5 units", scene3d.peakPosition.y > 15.5f)
         assertTrue(scene3d.nodes.last().position.y > scene3d.nodes.first().position.y)
 
-        // Verify all 80 nodes sit outside the dark rock tunnel interior
+        // Verify all 80 nodes sit outside tunnel & are grounded on terrain (including L7-L9 north shelf!)
         scene3d.nodes.forEach { node ->
+            val trailSample = scene3d.sampleTrailAt(node.trailProgress)
             assertFalse(
                 "Node ${node.subchapterId} should not be inside the rock tunnel",
-                scene3d.sampleTrailAt(node.trailProgress).inTunnel
+                trailSample.inTunnel
             )
+            if (!trailSample.onBridge) {
+                val sampleOffsets = if (node.lessonNumber == 16) listOf(0f, 0.15f, 0.25f) else listOf(0f)
+                val minGap = sampleOffsets.mapNotNull { d ->
+                    val sx = node.position.x - node.normal.x * d
+                    val sz = node.position.z - node.normal.z * d
+                    scene3d.heightfield.sampleHeight(sx, sz)?.let { ty ->
+                        kotlin.math.abs(node.position.y - ty)
+                    }
+                }.minOrNull()
+                assertNotNull("Terrain height missing under ${node.subchapterId}", minGap)
+                assertTrue(
+                    "Node ${node.subchapterId} floats/clips (gap=$minGap) at (${node.position.x},${node.position.z})",
+                    minGap!! < 0.45f
+                )
+            }
             val nLen = kotlin.math.sqrt(
                 node.normal.x * node.normal.x +
                     node.normal.y * node.normal.y +

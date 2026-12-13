@@ -484,14 +484,13 @@ private fun Mountain3DContent(
                 }
             }
 
-            // Order nodes: active + available first, then plateaus, then remaining
+            // Order nodes: active + available first, then remaining (checkpoint tents mark milestones visually)
             val prioritized = scene.nodes.sortedBy { node ->
                 val meta = catalog.lessons.getOrNull(node.lessonNumber - 1)
                 when {
                     node.subchapterId == activeNode?.subchapterId -> 0
                     meta?.available == true -> 1
-                    node.isPlateau -> 2
-                    else -> 3
+                    else -> 2
                 }
             }
 
@@ -499,13 +498,9 @@ private fun Mountain3DContent(
                 val meta = catalog.lessons.getOrNull(node.lessonNumber - 1)
                 val isAvailable = meta?.available == true
                 val distAlongTrail = kotlin.math.abs(node.trailProgress - trailAnim.value)
-                val showThisLabel = when {
-                    isAvailable && latestCloseupBlend >= 0.55f -> distAlongTrail <= 0.25f || node.lessonNumber == 1
-                    node.isPlateau && latestCloseupBlend < 0.55f ->
-                        node.lessonNumber == 1 || node.lessonNumber % 4 == 0
-                    node.isPlateau && latestCloseupBlend >= 0.55f -> distAlongTrail <= 0.28f
-                    else -> false
-                }
+                val showThisLabel = isAvailable &&
+                    latestCloseupBlend >= 0.55f &&
+                    (distAlongTrail <= 0.25f || node.lessonNumber == 1)
                 if (!showThisLabel) continue
                 if (!Mountain3DCamera.isFacingCamera(node, matrices.eye, scene.heightfield)) continue
 
@@ -522,12 +517,7 @@ private fun Mountain3DContent(
                 if (!proj.visible) continue
 
                 val passesDone = progress.subchapterProgress[node.subchapterId]?.highestPassCompleted ?: 0
-                val labelText = when {
-                    isAvailable && !node.isPlateau -> "${node.lessonNumber}${node.subchapterCode}: ${node.titleDe} ($passesDone/3)"
-                    isAvailable && node.isPlateau -> "Plato L${node.lessonNumber} (${passesDone}/3) · ${node.altitudeMeters} m"
-                    node.isPlateau -> "Plato L${node.lessonNumber} · ${node.altitudeMeters} m"
-                    else -> "${node.lessonNumber}${node.subchapterCode}"
-                }
+                val labelText = "${node.lessonNumber}${node.subchapterCode}: ${node.titleDe} ($passesDone/3)"
 
                 val measured = textMeasurer.measure(
                     text = labelText,
@@ -776,7 +766,7 @@ private fun NodeDetailSheet(
             ) {
                 Text(
                     text = if (node.isPlateau) {
-                        "Plato Lekce ${node.lessonNumber} · ${node.altitudeMeters} m"
+                        "Checkpoint · Lekce ${node.lessonNumber} · ${node.altitudeMeters} m"
                     } else {
                         "Lekce ${node.lessonNumber}${node.subchapterCode} · ${node.altitudeMeters} m"
                     },
