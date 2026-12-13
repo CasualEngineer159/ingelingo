@@ -24,15 +24,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import cz.ingelingo.app.BuildConfig
+import cz.ingelingo.app.data.local.MountainNavigationMode
 import cz.ingelingo.app.data.local.UserSettings
 import cz.ingelingo.app.update.UpdateUiState
 
-/** Application settings screen: daily goal, sound/haptics, and update check. */
+/** Application settings screen: daily goal, mountain navigation, sound/haptics, and update check. */
 @Composable
 fun SettingsScreen(
     settings: UserSettings,
     updateState: UpdateUiState,
     onDailyGoalChange: (Int) -> Unit,
+    onMountainNavModeChange: (MountainNavigationMode) -> Unit,
     onSoundChange: (Boolean) -> Unit,
     onHapticsChange: (Boolean) -> Unit,
     onCheckUpdates: () -> Unit,
@@ -62,6 +64,26 @@ fun SettingsScreen(
                             label = { Text("$goal XP") }
                         )
                     }
+                }
+            }
+        }
+
+        item {
+            SettingsCard(title = "Orientace na hoře") {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    MountainNavigationMode.entries.forEach { mode ->
+                        FilterChip(
+                            selected = settings.mountainNavigationMode == mode,
+                            onClick = { onMountainNavModeChange(mode) },
+                            label = { Text(mode.labelCs) }
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = settings.mountainNavigationMode.descriptionCs,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }

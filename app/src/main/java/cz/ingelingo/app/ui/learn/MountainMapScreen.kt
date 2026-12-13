@@ -28,6 +28,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Landscape
@@ -81,6 +83,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import cz.ingelingo.app.data.local.MountainNavigationMode
 import cz.ingelingo.app.data.local.ThemeMode
 import cz.ingelingo.app.data.model.CourseCatalog
 import cz.ingelingo.app.data.model.LessonContent
@@ -107,7 +110,7 @@ import kotlin.math.max
 
 /**
  * Interactive 3D Low-Poly Mountain Ascent screen rendered via OpenGL ES 3.0.
- * Features two dedicated camera modes: fixed-distance trail close-up and free-orbit overview.
+ * Supports lesson-by-lesson camera framing (default), free trail scrolling, and full-mountain overview.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -116,6 +119,7 @@ fun MountainMapScreen(
     loadedLessons: Map<String, LessonContent>,
     progress: DashboardProgress,
     dailyXpGoal: Int,
+    navigationMode: MountainNavigationMode,
     @Suppress("UNUSED_PARAMETER") themeMode: ThemeMode,
     onOpenDrawer: () -> Unit,
     onStartPass: (LessonContent, SubchapterContent, SubchapterPass) -> Unit,
@@ -156,6 +160,7 @@ fun MountainMapScreen(
         loadedLessons = loadedLessons,
         progress = progress,
         dailyXpGoal = dailyXpGoal,
+        navigationMode = navigationMode,
         themeMode = themeMode,
         onOpenDrawer = onOpenDrawer,
         onStartPass = onStartPass,
@@ -172,6 +177,7 @@ private fun Mountain3DContent(
     loadedLessons: Map<String, LessonContent>,
     progress: DashboardProgress,
     dailyXpGoal: Int,
+    navigationMode: MountainNavigationMode,
     @Suppress("UNUSED_PARAMETER") themeMode: ThemeMode,
     onOpenDrawer: () -> Unit,
     onStartPass: (LessonContent, SubchapterContent, SubchapterPass) -> Unit,
@@ -183,6 +189,7 @@ private fun Mountain3DContent(
     val textMeasurer = rememberTextMeasurer()
 
     val isDark = false
+    val maxLessonNumber = catalog.lessons.size.coerceAtLeast(1)
 
     val activeNode = remember(scene.nodes, progress) {
         scene.nodes.firstOrNull { node ->
@@ -198,43 +205,44 @@ private fun Mountain3DContent(
     }
 
     var viewMode by remember { mutableStateOf(MountainViewMode.TRAIL_CLOSEUP) }
+    var focusedLessonNumber by remember {
+        mutableStateOf((activeNode?.lessonNumber ?: 1).coerceIn(1, maxLessonNumber))
+    }
+
     val trailAnim = remember { Animatable(activeNode?.trailProgress ?: 0.01f) }
     val closeupBlendAnim = remember { Animatable(1f) }
     val overviewOrbitAnim = remember { Animatable(0f) }
     val overviewPitchAnim = remember { Animatable(0f) }
 
+    val initialLessonPose = remember(scene) {
+        Mountain3DCamera.computeLessonPose(scene, activeNode?.lessonNumber ?: 1, 1080f, 2424f)
+    }
+    val lessonTargetXAnim = remember { Animatable(initialLessonPose.target.x) }
+    val lessonTargetYAnim = remember { Animatable(initialLessonPose.target.y) }
+    val lessonTargetZAnim = remember { Animatable(initialLessonPose.target.z) }
+    val lessonAzAnim = remember { Animatable(initialLessonPose.azimuthRad) }
+    val lessonElAnim = remember { Animatable(initialLessonPose.elevationRad) }
+    val lessonDistAnim = remember { Animatable(initialLessonPose.distance) }
+    var lessonPoseInitialized by remember { mutableStateOf(false) }
+
     var selectedNode by remember { mutableStateOf<Mountain3DNode?>(null) }
 
-    fun enterOverview() {
-        viewMode = MountainViewMode.OVERVIEW
-        scope.launch {
-            if (closeupBlendAnim.value > 0.5f) {
-                val sample = scene.sampleTrailAt(trailAnim.value)
-                val startOrbit = wrapAngle(
-                    sample.outwardAzimuthRad - Mountain3DCamera.OVERVIEW_AZIMUTH_RAD
-                )
-                overviewOrbitAnim.snapTo(startOrbit)
-            }
-            launch { overviewPitchAnim.animateTo(0f, tween(440)) }
-            launch { closeupBlendAnim.animateTo(0f, tween(440)) }
-        }
-    }
-
-    fun enterTrailCloseup(targetProgress: Float? = null) {
-        viewMode = MountainViewMode.TRAIL_CLOSEUP
-        scope.launch {
-            launch { closeupBlendAnim.animateTo(1f, tween(440)) }
-            if (targetProgress != null) {
-                launch { trailAnim.animateTo(targetProgress.coerceIn(0f, 1f), tween(440)) }
-            }
-        }
+    fun lessonMidProgress(lessonNum: Int): Float {
+        val nodes = scene.nodes.filter { it.lessonNumber == lessonNum }
+        if (nodes.isEmpty()) return 0.01f
+        return (nodes.first().trailProgress + nodes.last().trailProgress) * 0.5f
     }
 
     val cameraState = Camera3DState(
         trailProgress = trailAnim.value,
         closeupBlend = closeupBlendAnim.value,
         overviewOrbitRad = overviewOrbitAnim.value,
-        overviewPitchOffset = overviewPitchAnim.value
+        overviewPitchOffset = overviewPitchAnim.value,
+        useLessonPose = navigationMode == MountainNavigationMode.LESSON_BY_LESSON,
+        lessonTarget = Vec3(lessonTargetXAnim.value, lessonTargetYAnim.value, lessonTargetZAnim.value),
+        lessonAzimuthRad = lessonAzAnim.value,
+        lessonElevationRad = lessonElAnim.value,
+        lessonDistance = lessonDistAnim.value
     )
 
     val renderSnapshot = MountainRenderSnapshot(
@@ -270,12 +278,113 @@ private fun Mountain3DContent(
         val viewHeightPx = with(density) { maxHeight.toPx() }
         val tapRadiusPx = with(density) { 42.dp.toPx() }
 
+        fun enterOverview() {
+            viewMode = MountainViewMode.OVERVIEW
+            scope.launch {
+                if (closeupBlendAnim.value > 0.5f) {
+                    val currentAz = if (navigationMode == MountainNavigationMode.LESSON_BY_LESSON) {
+                        lessonAzAnim.value
+                    } else {
+                        scene.sampleTrailAt(trailAnim.value).outwardAzimuthRad
+                    }
+                    val startOrbit = wrapAngle(currentAz - Mountain3DCamera.OVERVIEW_AZIMUTH_RAD)
+                    overviewOrbitAnim.snapTo(startOrbit)
+                }
+                launch { overviewPitchAnim.animateTo(0f, tween(440)) }
+                launch { closeupBlendAnim.animateTo(0f, tween(440)) }
+            }
+        }
+
+        fun focusLesson(lessonNum: Int, animatePose: Boolean = true) {
+            val clamped = lessonNum.coerceIn(1, maxLessonNumber)
+            focusedLessonNumber = clamped
+            viewMode = MountainViewMode.TRAIL_CLOSEUP
+            val pose = Mountain3DCamera.computeLessonPose(scene, clamped, viewWidthPx, viewHeightPx)
+            val shortestDelta = wrapAngle(pose.azimuthRad - lessonAzAnim.value)
+            val nextAz = lessonAzAnim.value + shortestDelta
+            val midP = lessonMidProgress(clamped)
+            scope.launch {
+                launch { closeupBlendAnim.animateTo(1f, tween(460)) }
+                if (animatePose) {
+                    launch { lessonTargetXAnim.animateTo(pose.target.x, tween(480)) }
+                    launch { lessonTargetYAnim.animateTo(pose.target.y, tween(480)) }
+                    launch { lessonTargetZAnim.animateTo(pose.target.z, tween(480)) }
+                    launch { lessonAzAnim.animateTo(nextAz, tween(480)) }
+                    launch { lessonElAnim.animateTo(pose.elevationRad, tween(480)) }
+                    launch { lessonDistAnim.animateTo(pose.distance, tween(480)) }
+                    launch { trailAnim.animateTo(midP, tween(480)) }
+                } else {
+                    lessonTargetXAnim.snapTo(pose.target.x)
+                    lessonTargetYAnim.snapTo(pose.target.y)
+                    lessonTargetZAnim.snapTo(pose.target.z)
+                    lessonAzAnim.snapTo(pose.azimuthRad)
+                    lessonElAnim.snapTo(pose.elevationRad)
+                    lessonDistAnim.snapTo(pose.distance)
+                    trailAnim.snapTo(midP)
+                }
+            }
+        }
+
+        fun enterTrailCloseup(targetProgress: Float? = null, lessonNum: Int? = null) {
+            if (navigationMode == MountainNavigationMode.LESSON_BY_LESSON) {
+                val targetLesson = lessonNum ?: focusedLessonNumber
+                focusLesson(targetLesson, animatePose = true)
+            } else {
+                viewMode = MountainViewMode.TRAIL_CLOSEUP
+                if (lessonNum != null) focusedLessonNumber = lessonNum.coerceIn(1, maxLessonNumber)
+                scope.launch {
+                    launch { closeupBlendAnim.animateTo(1f, tween(440)) }
+                    if (targetProgress != null) {
+                        launch { trailAnim.animateTo(targetProgress.coerceIn(0f, 1f), tween(440)) }
+                    }
+                }
+            }
+        }
+
+        LaunchedEffect(viewWidthPx, viewHeightPx, navigationMode) {
+            if (viewWidthPx > 1f && viewHeightPx > 1f) {
+                if (!lessonPoseInitialized) {
+                    lessonPoseInitialized = true
+                    val pose = Mountain3DCamera.computeLessonPose(
+                        scene,
+                        focusedLessonNumber,
+                        viewWidthPx,
+                        viewHeightPx
+                    )
+                    lessonTargetXAnim.snapTo(pose.target.x)
+                    lessonTargetYAnim.snapTo(pose.target.y)
+                    lessonTargetZAnim.snapTo(pose.target.z)
+                    lessonAzAnim.snapTo(pose.azimuthRad)
+                    lessonElAnim.snapTo(pose.elevationRad)
+                    lessonDistAnim.snapTo(pose.distance)
+                } else if (navigationMode == MountainNavigationMode.LESSON_BY_LESSON &&
+                    viewMode == MountainViewMode.TRAIL_CLOSEUP
+                ) {
+                    val pose = Mountain3DCamera.computeLessonPose(
+                        scene,
+                        focusedLessonNumber,
+                        viewWidthPx,
+                        viewHeightPx
+                    )
+                    lessonTargetXAnim.snapTo(pose.target.x)
+                    lessonTargetYAnim.snapTo(pose.target.y)
+                    lessonTargetZAnim.snapTo(pose.target.z)
+                    lessonAzAnim.snapTo(pose.azimuthRad)
+                    lessonElAnim.snapTo(pose.elevationRad)
+                    lessonDistAnim.snapTo(pose.distance)
+                }
+            }
+        }
+
         val cameraMatrices = remember(cameraState, viewWidthPx, viewHeightPx) {
             Mountain3DCamera.compute(scene, cameraState, viewWidthPx, viewHeightPx)
         }
         val latestMatrices by rememberUpdatedState(cameraMatrices)
         val latestCloseupBlend by rememberUpdatedState(closeupBlendAnim.value)
         val latestViewMode by rememberUpdatedState(viewMode)
+        val latestNavMode by rememberUpdatedState(navigationMode)
+        val latestFocusedLesson by rememberUpdatedState(focusedLessonNumber)
+        val clickableLabels = remember { ArrayList<Pair<Rect, Mountain3DNode>>() }
 
         AndroidView(
             factory = { ctx ->
@@ -338,19 +447,21 @@ private fun Mountain3DContent(
                                 if (touchSlopPassed) {
                                     event.changes.forEach { it.consume() }
                                     if (latestViewMode == MountainViewMode.TRAIL_CLOSEUP) {
-                                        val (tx, ty) = Mountain3DCamera.computeScreenTrailTangent(
-                                            scene = scene,
-                                            progress = trailAnim.value,
-                                            matrices = latestMatrices,
-                                            viewWidthPx = viewWidthPx,
-                                            viewHeightPx = viewHeightPx
-                                        )
-                                        val alongTrailPx = -(pan.x * tx + pan.y * ty)
-                                        val scrollSpanPx = max(viewWidthPx, viewHeightPx) * 2.8f
-                                        val nextProgress = (trailAnim.value + alongTrailPx / scrollSpanPx)
-                                            .coerceIn(0f, 1f)
-                                        scope.launch {
-                                            trailAnim.snapTo(nextProgress)
+                                        if (latestNavMode == MountainNavigationMode.FREE_TRAIL) {
+                                            val (tx, ty) = Mountain3DCamera.computeScreenTrailTangent(
+                                                scene = scene,
+                                                progress = trailAnim.value,
+                                                matrices = latestMatrices,
+                                                viewWidthPx = viewWidthPx,
+                                                viewHeightPx = viewHeightPx
+                                            )
+                                            val alongTrailPx = -(pan.x * tx + pan.y * ty)
+                                            val scrollSpanPx = max(viewWidthPx, viewHeightPx) * 2.8f
+                                            val nextProgress = (trailAnim.value + alongTrailPx / scrollSpanPx)
+                                                .coerceIn(0f, 1f)
+                                            scope.launch {
+                                                trailAnim.snapTo(nextProgress)
+                                            }
                                         }
                                     } else {
                                         val nextOrbit = wrapAngle(
@@ -371,31 +482,40 @@ private fun Mountain3DContent(
                 }
                 .pointerInput(scene.nodes) {
                     detectTapGestures { tapOffset ->
+                        val labelHit = clickableLabels.firstOrNull { (rect, _) ->
+                            Rect(rect.left - 8f, rect.top - 8f, rect.right + 8f, rect.bottom + 8f).contains(tapOffset)
+                        }?.second
+
                         val matrices = latestMatrices
-                        var bestNode: Mountain3DNode? = null
-                        var bestDist = tapRadiusPx
-                        for (node in scene.nodes) {
-                            if (!Mountain3DCamera.isFacingCamera(node, matrices.eye, scene.heightfield)) {
-                                continue
-                            }
-                            val proj = Mountain3DCamera.projectToScreen(
-                                world = node.position,
-                                matrices = matrices,
-                                viewWidthPx = viewWidthPx,
-                                viewHeightPx = viewHeightPx
-                            )
-                            if (!proj.visible) continue
-                            val d = hypot(proj.screenX - tapOffset.x, proj.screenY - tapOffset.y)
-                            if (d <= bestDist) {
-                                bestDist = d
-                                bestNode = node
+                        var bestNode: Mountain3DNode? = labelHit
+                        if (bestNode == null) {
+                            var bestDist = tapRadiusPx
+                            for (node in scene.nodes) {
+                                if (!Mountain3DCamera.isFacingCamera(node, matrices.eye, scene.heightfield)) {
+                                    continue
+                                }
+                                val proj = Mountain3DCamera.projectToScreen(
+                                    world = node.position,
+                                    matrices = matrices,
+                                    viewWidthPx = viewWidthPx,
+                                    viewHeightPx = viewHeightPx
+                                )
+                                if (!proj.visible) continue
+                                val d = hypot(proj.screenX - tapOffset.x, proj.screenY - tapOffset.y)
+                                if (d <= bestDist) {
+                                    bestDist = d
+                                    bestNode = node
+                                }
                             }
                         }
                         if (bestNode != null) {
                             if (latestViewMode == MountainViewMode.TRAIL_CLOSEUP) {
                                 selectedNode = bestNode
                             } else {
-                                enterTrailCloseup(bestNode.trailProgress)
+                                enterTrailCloseup(
+                                    targetProgress = bestNode.trailProgress,
+                                    lessonNum = bestNode.lessonNumber
+                                )
                             }
                         }
                     }
@@ -403,11 +523,16 @@ private fun Mountain3DContent(
         ) {
             val matrices = cameraMatrices
             val placedBoxes = ArrayList<Rect>()
+            clickableLabels.clear()
 
             // Reserve HUD areas so floating labels never overlap buttons or cards
             placedBoxes.add(Rect(0f, 0f, size.width * 0.25f, size.height * 0.14f))
             placedBoxes.add(Rect(size.width * 0.62f, 0f, size.width, size.height * 0.16f))
             placedBoxes.add(Rect(size.width * 0.78f, size.height * 0.68f, size.width, size.height))
+            if (latestNavMode == MountainNavigationMode.LESSON_BY_LESSON && latestCloseupBlend >= 0.45f) {
+                placedBoxes.add(Rect(0f, size.height * 0.42f, 128f, size.height * 0.58f))
+                placedBoxes.add(Rect(size.width - 128f, size.height * 0.42f, size.width, size.height * 0.58f))
+            }
 
             // Summit flag label
             val summitProj = Mountain3DCamera.projectToScreen(
@@ -442,113 +567,218 @@ private fun Mountain3DContent(
                 }
             }
 
-            // Centered short glyph inside nearby front-facing Duolingo circles in trail close-up
-            if (latestCloseupBlend >= 0.55f) {
-                for (node in scene.nodes) {
-                    val distAlongTrail = kotlin.math.abs(node.trailProgress - trailAnim.value)
-                    if (distAlongTrail > 0.22f) continue
-                    if (!Mountain3DCamera.isFacingCamera(node, matrices.eye, scene.heightfield)) continue
-
-                    val centerProj = Mountain3DCamera.projectToScreen(
-                        world = Vec3(
-                            x = node.position.x + node.normal.x * 0.06f,
-                            y = node.position.y + node.normal.y * 0.06f,
-                            z = node.position.z + node.normal.z * 0.06f
-                        ),
-                        matrices = matrices,
-                        viewWidthPx = size.width,
-                        viewHeightPx = size.height
-                    )
-                    if (!centerProj.visible) continue
-
-                    val glyph = if (node.isPlateau) {
-                        "★"
-                    } else {
-                        "${node.lessonNumber}${node.subchapterCode}"
-                    }
-                    val glyphLayout = textMeasurer.measure(
-                        text = glyph,
-                        style = TextStyle(
-                            color = Color.White,
-                            fontSize = if (node.isPlateau) 12.sp else 10.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                    )
-                    val gx = centerProj.screenX - glyphLayout.size.width / 2f
-                    val gy = centerProj.screenY - glyphLayout.size.height / 2f
-                    if (gx in 8f..(size.width - glyphLayout.size.width - 8f) &&
-                        gy in 8f..(size.height - glyphLayout.size.height - 8f)
-                    ) {
-                        drawText(textLayoutResult = glyphLayout, topLeft = Offset(gx, gy))
-                    }
-                }
-            }
-
-            // Order nodes: active + available first, then remaining (checkpoint tents mark milestones visually)
-            val prioritized = scene.nodes.sortedBy { node ->
-                val meta = catalog.lessons.getOrNull(node.lessonNumber - 1)
-                when {
-                    node.subchapterId == activeNode?.subchapterId -> 0
-                    meta?.available == true -> 1
-                    else -> 2
-                }
-            }
-
-            for (node in prioritized) {
-                val meta = catalog.lessons.getOrNull(node.lessonNumber - 1)
-                val isAvailable = meta?.available == true
-                val distAlongTrail = kotlin.math.abs(node.trailProgress - trailAnim.value)
-                val showThisLabel = isAvailable &&
-                    latestCloseupBlend >= 0.55f &&
-                    (distAlongTrail <= 0.25f || node.lessonNumber == 1)
-                if (!showThisLabel) continue
-                if (!Mountain3DCamera.isFacingCamera(node, matrices.eye, scene.heightfield)) continue
-
+            // 1. Checkpoint Tent Labels ("L4 - 740 m") — visible in BOTH Overview and Close-up views
+            val tentNodes = scene.nodes.filter { it.isPlateau }
+            data class ProjectedTent(val node: Mountain3DNode, val sx: Float, val sy: Float, val depth: Float)
+            val projectedTents = ArrayList<ProjectedTent>(tentNodes.size)
+            for (node in tentNodes) {
+                val visPoint = Vec3(node.labelAnchor.x, node.labelAnchor.y + 0.08f, node.labelAnchor.z)
+                if (!Mountain3DCamera.isPointVisibleFromEye(visPoint, matrices.eye, scene.heightfield)) continue
                 val proj = Mountain3DCamera.projectToScreen(
-                    world = Vec3(
-                        x = node.position.x + node.normal.x * 0.14f,
-                        y = node.position.y + node.normal.y * 0.14f,
-                        z = node.position.z + node.normal.z * 0.14f
-                    ),
+                    world = node.labelAnchor,
                     matrices = matrices,
                     viewWidthPx = size.width,
                     viewHeightPx = size.height
                 )
                 if (!proj.visible) continue
+                projectedTents.add(ProjectedTent(node, proj.screenX, proj.screenY, proj.depthNdc))
+            }
 
-                val passesDone = progress.subchapterProgress[node.subchapterId]?.highestPassCompleted ?: 0
-                val labelText = "${node.lessonNumber}${node.subchapterCode}: ${node.titleDe} ($passesDone/3)"
+            val orderedTents = if (latestCloseupBlend >= 0.55f &&
+                latestNavMode == MountainNavigationMode.LESSON_BY_LESSON
+            ) {
+                val curL = latestFocusedLesson
+                projectedTents.sortedWith(
+                    compareBy<ProjectedTent>(
+                        {
+                            when (it.node.lessonNumber) {
+                                curL -> 0
+                                curL - 1 -> 1
+                                else -> 2
+                            }
+                        },
+                        { it.depth }
+                    )
+                )
+            } else {
+                projectedTents.sortedBy { it.depth }
+            }
 
+            val isOverview = latestCloseupBlend < 0.55f
+            val yNudgeCandidates = if (isOverview) {
+                floatArrayOf(0f, -18f, 18f, -34f)
+            } else {
+                floatArrayOf(0f, -26f, -58f, -96f, 38f, 78f)
+            }
+            for (pt in orderedTents) {
+                val node = pt.node
+                if (!isOverview &&
+                    latestNavMode == MountainNavigationMode.LESSON_BY_LESSON &&
+                    node.lessonNumber !in (latestFocusedLesson - 1)..(latestFocusedLesson + 1)
+                ) {
+                    continue
+                }
+                val labelText = "L${node.lessonNumber} - ${node.altitudeMeters} m"
                 val measured = textMeasurer.measure(
                     text = labelText,
                     style = TextStyle(
-                        color = if (isDark) Color.White else Color(0xFF111827),
-                        fontSize = if (isAvailable || node.isPlateau) 11.sp else 10.sp,
-                        fontWeight = if (isAvailable || node.isPlateau) FontWeight.Bold else FontWeight.Medium
+                        color = Color(0xFF7C2D12),
+                        fontSize = if (isOverview) 9.5.sp else 11.sp,
+                        fontWeight = FontWeight.Bold
                     )
                 )
-                val circleOffsetPx = if (latestCloseupBlend >= 0.55f) 46f else 22f
-                val tx = (proj.screenX - measured.size.width / 2f)
-                    .coerceIn(12f, (size.width - measured.size.width - 12f).coerceAtLeast(12f))
-                val ty = (proj.screenY + circleOffsetPx)
-                    .coerceIn(12f, (size.height - measured.size.height - 12f).coerceAtLeast(12f))
+                val padX = if (isOverview) 5f else 6f
+                val padY = if (isOverview) 2f else 3f
+                val arrowBandClamp = !isOverview && latestNavMode == MountainNavigationMode.LESSON_BY_LESSON
+                var placedRect: Rect? = null
+                var placedX = 0f
+                var placedY = 0f
+                for (dy in yNudgeCandidates) {
+                    val ty = (pt.sy - measured.size.height - 6f + dy)
+                        .coerceIn(10f, (size.height - measured.size.height - 10f).coerceAtLeast(10f))
+                    val rawTx = (pt.sx - measured.size.width / 2f)
+                        .coerceIn(10f, (size.width - measured.size.width - 10f).coerceAtLeast(10f))
+                    val inArrowBand = arrowBandClamp &&
+                        ty < size.height * 0.60f &&
+                        (ty + measured.size.height) > size.height * 0.40f
+                    val tx = if (inArrowBand) {
+                        rawTx.coerceIn(148f, (size.width - measured.size.width - 148f).coerceAtLeast(148f))
+                    } else {
+                        rawTx
+                    }
+                    val cand = Rect(tx - padX, ty - padY, tx + measured.size.width + padX, ty + measured.size.height + padY)
+                    if (placedBoxes.none { it.overlaps(cand) }) {
+                        placedRect = cand
+                        placedX = tx
+                        placedY = ty
+                        break
+                    }
+                }
+                if (placedRect != null) {
+                    placedBoxes.add(placedRect)
+                    clickableLabels.add(placedRect to node)
+                    drawRoundRect(
+                        color = Color(0xFFFFF7ED).copy(alpha = 0.93f),
+                        topLeft = Offset(placedRect.left, placedRect.top),
+                        size = Size(placedRect.width, placedRect.height),
+                        cornerRadius = CornerRadius(7f, 7f)
+                    )
+                    drawText(textLayoutResult = measured, topLeft = Offset(placedX, placedY))
+                }
+            }
 
-                val box = Rect(
-                    left = tx - 6f,
-                    top = ty - 3f,
-                    right = tx + measured.size.width + 6f,
-                    bottom = ty + measured.size.height + 3f
-                )
-                if (placedBoxes.any { it.overlaps(box) }) continue
-                placedBoxes.add(box)
+            // 2. Subchapter Flag Labels ("4A") — visible ONLY in Close-up view
+            if (latestCloseupBlend >= 0.55f) {
+                val flagNodes = scene.nodes.filter { !it.isPlateau }
+                val orderedFlags = flagNodes.sortedBy { node ->
+                    when {
+                        latestNavMode == MountainNavigationMode.LESSON_BY_LESSON &&
+                            node.lessonNumber == latestFocusedLesson -> 0
+                        node.subchapterId == activeNode?.subchapterId -> 1
+                        else -> 2
+                    }
+                }
+                val flagNudges = floatArrayOf(0f, -24f, 26f, -46f)
+                for (node in orderedFlags) {
+                    if (latestNavMode == MountainNavigationMode.LESSON_BY_LESSON) {
+                        if (node.lessonNumber != latestFocusedLesson) continue
+                    } else {
+                        if (kotlin.math.abs(node.trailProgress - trailAnim.value) > 0.24f) continue
+                    }
+                    if (!Mountain3DCamera.isPointVisibleFromEye(node.labelAnchor, matrices.eye, scene.heightfield)) {
+                        continue
+                    }
+                    val proj = Mountain3DCamera.projectToScreen(
+                        world = node.labelAnchor,
+                        matrices = matrices,
+                        viewWidthPx = size.width,
+                        viewHeightPx = size.height
+                    )
+                    if (!proj.visible) continue
 
-                drawRoundRect(
-                    color = (if (isDark) Color(0xFF1F2937) else Color.White).copy(alpha = 0.88f),
-                    topLeft = Offset(box.left, box.top),
-                    size = Size(box.width, box.height),
-                    cornerRadius = CornerRadius(7f, 7f)
-                )
-                drawText(textLayoutResult = measured, topLeft = Offset(tx, ty))
+                    val codeText = "${node.lessonNumber}${node.subchapterCode}"
+                    val isUnlocked = progress.unlockedSubchapterIds.contains(node.subchapterId)
+                    val isCompleted = progress.completedSubchapterIds.contains(node.subchapterId)
+                    val textColor = when {
+                        isCompleted -> Color(0xFF14532D)
+                        isUnlocked -> Color(0xFF1E3A8A)
+                        else -> Color(0xFF334155)
+                    }
+                    val pillColor = when {
+                        isCompleted -> Color(0xFFDCFCE7)
+                        isUnlocked -> Color(0xFFE0F2FE)
+                        else -> Color.White
+                    }
+                    val measured = textMeasurer.measure(
+                        text = codeText,
+                        style = TextStyle(
+                            color = textColor,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    )
+                    var box: Rect? = null
+                    var placedTx = 0f
+                    var placedTy = 0f
+                    for (dy in flagNudges) {
+                        val tx = (proj.screenX - measured.size.width / 2f)
+                            .coerceIn(10f, (size.width - measured.size.width - 10f).coerceAtLeast(10f))
+                        val ty = (proj.screenY - measured.size.height - 4f + dy)
+                            .coerceIn(10f, (size.height - measured.size.height - 10f).coerceAtLeast(10f))
+                        val cand = Rect(tx - 6f, ty - 2f, tx + measured.size.width + 6f, ty + measured.size.height + 2f)
+                        if (placedBoxes.none { it.overlaps(cand) }) {
+                            box = cand
+                            placedTx = tx
+                            placedTy = ty
+                            break
+                        }
+                    }
+                    val finalBox = box ?: continue
+                    placedBoxes.add(finalBox)
+                    clickableLabels.add(finalBox to node)
+
+                    drawRoundRect(
+                        color = pillColor.copy(alpha = 0.92f),
+                        topLeft = Offset(finalBox.left, finalBox.top),
+                        size = Size(finalBox.width, finalBox.height),
+                        cornerRadius = CornerRadius(7f, 7f)
+                    )
+                    drawText(textLayoutResult = measured, topLeft = Offset(placedTx, placedTy))
+                }
+            }
+        }
+
+        // Left & right edge arrows for stepping between lessons (in Lesson-by-Lesson close-up mode)
+        if (navigationMode == MountainNavigationMode.LESSON_BY_LESSON &&
+            viewMode == MountainViewMode.TRAIL_CLOSEUP
+        ) {
+            if (focusedLessonNumber > 1) {
+                FilledTonalIconButton(
+                    onClick = { focusLesson(focusedLessonNumber - 1) },
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .padding(start = 10.dp)
+                        .size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                        contentDescription = "Předchozí lekce"
+                    )
+                }
+            }
+            if (focusedLessonNumber < maxLessonNumber) {
+                FilledTonalIconButton(
+                    onClick = { focusLesson(focusedLessonNumber + 1) },
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .padding(end = 10.dp)
+                        .size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = "Další lekce"
+                    )
+                }
             }
         }
 
@@ -647,11 +877,15 @@ private fun Mountain3DContent(
                 .navigationBarsPadding()
                 .padding(16.dp)
         ) {
+            val lessonMeta = catalog.lessons.getOrNull(focusedLessonNumber - 1)
             Text(
-                text = if (viewMode == MountainViewMode.TRAIL_CLOSEUP) {
-                    "Pohled: $cameraAltMeters m"
-                } else {
-                    "Celá hora · otáčej prstem"
+                text = when {
+                    viewMode == MountainViewMode.OVERVIEW -> "Celá hora · klepni na lekci"
+                    navigationMode == MountainNavigationMode.LESSON_BY_LESSON -> {
+                        val title = lessonMeta?.titleDe ?: "Lekce $focusedLessonNumber"
+                        "Lekce $focusedLessonNumber/$maxLessonNumber · $title"
+                    }
+                    else -> "Pohled: $cameraAltMeters m"
                 },
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
@@ -693,7 +927,10 @@ private fun Mountain3DContent(
 
             SmallFloatingActionButton(
                 onClick = {
-                    enterTrailCloseup(activeNode?.trailProgress ?: 0.01f)
+                    enterTrailCloseup(
+                        targetProgress = activeNode?.trailProgress ?: 0.01f,
+                        lessonNum = activeNode?.lessonNumber ?: 1
+                    )
                 },
                 containerColor = MaterialTheme.colorScheme.primaryContainer
             ) {

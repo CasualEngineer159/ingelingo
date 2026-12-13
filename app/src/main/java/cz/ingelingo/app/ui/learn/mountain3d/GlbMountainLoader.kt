@@ -22,10 +22,26 @@ data class Vec3(val x: Float, val y: Float, val z: Float)
 
 data class MountainMeshData(
     val name: String,
+    val materialName: String = "",
     val positions: FloatArray,
     val normals: FloatArray,
     val indices: IntArray,
     val baseColorRgba: FloatArray
+)
+
+data class FlagClothBatch(
+    val positions: FloatArray,
+    val normals: FloatArray,
+    val indices: IntArray,
+    val slicesBySubchapterId: Map<String, Pair<Int, Int>>
+)
+
+data class TrailDotsBatch(
+    val positions: FloatArray,
+    val normals: FloatArray,
+    val indices: IntArray,
+    val dotProgresses: FloatArray,
+    val dotEndIndices: IntArray
 )
 
 data class TrailSample3D(
@@ -48,6 +64,7 @@ data class Mountain3DNode(
     val altitudeMeters: Int,
     val trailProgress: Float,
     val position: Vec3,
+    val labelAnchor: Vec3 = position,
     val normal: Vec3,
     val outwardAzimuthRad: Float
 )
@@ -167,7 +184,9 @@ data class Mountain3DSceneData(
     val meadowBaseColorRgba: FloatArray,
     val heightfield: MountainHeightfield,
     val trailSamples: List<TrailSample3D>,
-    val nodes: List<Mountain3DNode>
+    val nodes: List<Mountain3DNode>,
+    val flagClothBatch: FlagClothBatch? = null,
+    val trailDotsBatch: TrailDotsBatch? = null
 ) {
     fun sampleTrailAt(progress: Float): TrailSample3D {
         if (trailSamples.isEmpty()) {
@@ -341,9 +360,10 @@ object GlbMountainLoader {
                     ?: FloatArray(pos.size)
                 val idx = prim.indices?.let { readIndices(root, bin, it) }
                     ?: IntArray(pos.size / 3) { it }
-                val color = prim.material?.let { matIdx ->
-                    root.materials.getOrNull(matIdx)?.pbrMetallicRoughness?.baseColorFactor?.toFloatArray()
-                } ?: floatArrayOf(0.5f, 0.5f, 0.5f, 1f)
+                val mat = prim.material?.let { root.materials.getOrNull(it) }
+                val matName = mat?.name ?: ""
+                val color = mat?.pbrMetallicRoughness?.baseColorFactor?.toFloatArray()
+                    ?: floatArrayOf(0.5f, 0.5f, 0.5f, 1f)
 
                 var i = 0
                 while (i < pos.size) {
@@ -354,7 +374,7 @@ object GlbMountainLoader {
                     if (x > maxX) maxX = x
                     if (z < minZ) minZ = z
                     if (z > maxZ) maxZ = z
-                    if (!mesh.name.contains("Decor") && !mesh.name.contains("Bridge") && y > peakY) {
+                    if (isTerrainMeshName(mesh.name) && y > peakY) {
                         peakY = y
                         peakX = x
                         peakZ = z
@@ -364,6 +384,7 @@ object GlbMountainLoader {
                 meshes.add(
                     MountainMeshData(
                         name = mesh.name,
+                        materialName = matName,
                         positions = pos,
                         normals = norm,
                         indices = idx,
@@ -373,9 +394,7 @@ object GlbMountainLoader {
             }
         }
 
-        val terrainMeshes = meshes.filter { mesh ->
-            !mesh.name.contains("Decor") && !mesh.name.contains("Bridge")
-        }.ifEmpty { meshes }
+        val terrainMeshes = meshes.filter { isTerrainMeshName(it.name) }.ifEmpty { meshes }
 
         val heightfield = buildHeightfield(
             meshes = terrainMeshes,
@@ -388,17 +407,26 @@ object GlbMountainLoader {
 
         val peak = Vec3(peakX, peakY, peakZ)
         val trailSamples = buildTrailSamples(peak, heightfield)
-        val nodes = buildNodes(catalog, trailSamples, heightfield)
+        val baseNodes = buildNodes(catalog, trailSamples, heightfield)
+        val (nodes, flagClothBatch) = alignNodesWithBlenderMarkers(baseNodes, meshes)
+        val trailDotsBatch = buildTrailDotsBatch(meshes, trailSamples)
         val baseRadius = max(maxX - minX, maxZ - minZ) * 0.55f
 
+        val staticMeshes = meshes.filterNot { mesh ->
+            (mesh.name.contains("Subchapter_Flags_Decor") && mesh.materialName == "Mat_Flag_Cloth") ||
+                mesh.name.contains("Trail_Dots_Decor")
+        }
+
         return Mountain3DSceneData(
-            meshes = meshes,
+            meshes = staticMeshes,
             peakPosition = peak,
             baseRadius = baseRadius,
             meadowBaseColorRgba = meadowBaseColorRgba,
             heightfield = heightfield,
             trailSamples = trailSamples,
-            nodes = nodes
+            nodes = nodes,
+            flagClothBatch = flagClothBatch,
+            trailDotsBatch = trailDotsBatch
         )
     }
 
@@ -486,8 +514,8 @@ object GlbMountainLoader {
         Waypoint3D(-3.283f,  4.25f, +5.763f, WaypointKind.CLIMB),  // 05 lower switchback
         Waypoint3D(-0.253f,  4.31f, +5.637f, WaypointKind.CLIMB),  // 06 traverse to tunnel
         Waypoint3D(+2.292f,  4.43f, +4.367f, WaypointKind.CLIMB),  // 07 just outside tunnel entry
-        Waypoint3D(+4.516f,  4.89f, +2.600f, WaypointKind.TUNNEL), // 08 inside rock tunnel
-        Waypoint3D(+6.085f,  6.07f, +1.180f, WaypointKind.CLIMB),  // 09 outside tunnel exit
+        Waypoint3D(+4.516f,  5.02f, +2.600f, WaypointKind.TUNNEL), // 08 inside rock tunnel
+        Waypoint3D(+6.085f,  5.88f, +1.180f, WaypointKind.CLIMB),  // 09 outside tunnel exit
         Waypoint3D(+6.972f,  6.15f, -1.576f, WaypointKind.CLIMB),  // 10
         Waypoint3D(+6.016f,  6.21f, -4.277f, WaypointKind.CLIMB),  // 11
         Waypoint3D(+3.694f,  6.27f, -6.191f, WaypointKind.CLIMB),  // 12
@@ -501,7 +529,7 @@ object GlbMountainLoader {
         Waypoint3D(-4.012f,  9.85f, +2.503f, WaypointKind.CLIMB),  // 20 flat lower peak
         Waypoint3D(-2.850f, 10.04f, +1.150f, WaypointKind.BRIDGE), // 21 bridge entry
         Waypoint3D(-1.800f, 10.10f, +0.640f, WaypointKind.BRIDGE), // 22 bridge deck 1/3
-        Waypoint3D(+0.730f, 10.58f, -0.550f, WaypointKind.BRIDGE), // 23 bridge exit
+        Waypoint3D(+0.730f, 10.52f, -0.550f, WaypointKind.BRIDGE), // 23 bridge exit
         Waypoint3D(-0.298f, 11.25f, -2.805f, WaypointKind.CLIMB),  // 24 main tower past bridge
         Waypoint3D(+2.289f, 11.34f, -4.209f, WaypointKind.CLIMB),  // 25
         Waypoint3D(+4.215f, 11.89f, -2.348f, WaypointKind.CLIMB),  // 26
@@ -813,5 +841,312 @@ object GlbMountainLoader {
             else -> error("Unsupported index componentType: ${acc.componentType}")
         }
         return result
+    }
+
+    private fun isTerrainMeshName(name: String): Boolean =
+        !name.contains("Decor") &&
+            !name.contains("Bridge") &&
+            !name.contains("Flags") &&
+            !name.contains("Dots") &&
+            !name.contains("Pitons")
+
+    private class SpatialIsland(
+        val cx: Float,
+        val cy: Float,
+        val cz: Float,
+        val minY: Float,
+        val maxY: Float,
+        val positions: FloatArray,
+        val normals: FloatArray,
+        val indices: IntArray
+    )
+
+    private fun extractSpatialIslands(mesh: MountainMeshData): List<SpatialIsland> {
+        val pos = mesh.positions
+        val norm = mesh.normals
+        val idx = mesh.indices
+        val vertCount = pos.size / 3
+        if (vertCount == 0 || idx.size < 3) return emptyList()
+
+        // Map 1mm-quantized position keys to canonical vertex id so split normals don't split islands
+        val keyToRep = HashMap<Long, Int>(vertCount)
+        val vertRep = IntArray(vertCount)
+        for (v in 0 until vertCount) {
+            val qx = kotlin.math.round(pos[v * 3] * 1000f).toLong() + 500_000L
+            val qy = kotlin.math.round(pos[v * 3 + 1] * 1000f).toLong() + 500_000L
+            val qz = kotlin.math.round(pos[v * 3 + 2] * 1000f).toLong() + 500_000L
+            val key = (qx shl 40) or (qy shl 20) or qz
+            val rep = keyToRep.getOrPut(key) { v }
+            vertRep[v] = rep
+        }
+
+        val parent = IntArray(vertCount) { vertRep[it] }
+        fun find(x: Int): Int {
+            var cur = x
+            while (parent[cur] != cur) {
+                parent[cur] = parent[parent[cur]]
+                cur = parent[cur]
+            }
+            return cur
+        }
+        fun union(a: Int, b: Int) {
+            val ra = find(a)
+            val rb = find(b)
+            if (ra != rb) parent[rb] = ra
+        }
+
+        var t = 0
+        while (t + 2 < idx.size) {
+            val a = idx[t]
+            val b = idx[t + 1]
+            val c = idx[t + 2]
+            union(a, b)
+            union(b, c)
+            t += 3
+        }
+
+        val triGroups = LinkedHashMap<Int, ArrayList<Int>>()
+        t = 0
+        while (t + 2 < idx.size) {
+            val root = find(idx[t])
+            triGroups.getOrPut(root) { ArrayList() }.add(t)
+            t += 3
+        }
+
+        return triGroups.values.map { triStarts ->
+            val vMap = LinkedHashMap<Int, Int>()
+            val outPos = ArrayList<Float>()
+            val outNorm = ArrayList<Float>()
+            val outIdx = ArrayList<Int>(triStarts.size * 3)
+            var sumX = 0f
+            var sumY = 0f
+            var sumZ = 0f
+            var minY = Float.POSITIVE_INFINITY
+            var maxY = Float.NEGATIVE_INFINITY
+
+            for (start in triStarts) {
+                for (k in 0 until 3) {
+                    val origV = idx[start + k]
+                    val localV = vMap.getOrPut(origV) {
+                        val nv = outPos.size / 3
+                        val px = pos[origV * 3]
+                        val py = pos[origV * 3 + 1]
+                        val pz = pos[origV * 3 + 2]
+                        outPos.add(px); outPos.add(py); outPos.add(pz)
+                        outNorm.add(norm[origV * 3]); outNorm.add(norm[origV * 3 + 1]); outNorm.add(norm[origV * 3 + 2])
+                        sumX += px; sumY += py; sumZ += pz
+                        if (py < minY) minY = py
+                        if (py > maxY) maxY = py
+                        nv
+                    }
+                    outIdx.add(localV)
+                }
+            }
+            val nVerts = (outPos.size / 3).coerceAtLeast(1)
+            SpatialIsland(
+                cx = sumX / nVerts,
+                cy = sumY / nVerts,
+                cz = sumZ / nVerts,
+                minY = minY,
+                maxY = maxY,
+                positions = outPos.toFloatArray(),
+                normals = outNorm.toFloatArray(),
+                indices = outIdx.toIntArray()
+            )
+        }
+    }
+
+    private fun extractTentClusters(meshes: List<MountainMeshData>): List<Triple<Vec3, Float, Float>> {
+        val pts = ArrayList<Vec3>()
+        for (m in meshes) {
+            if (!m.name.contains("Checkpoint_Tents_Decor")) continue
+            var i = 0
+            while (i + 2 < m.positions.size) {
+                pts.add(Vec3(m.positions[i], m.positions[i + 1], m.positions[i + 2]))
+                i += 3
+            }
+        }
+        val clusters = ArrayList<MutableList<Vec3>>()
+        for (p in pts) {
+            val target = clusters.firstOrNull { cl ->
+                val ref = cl[0]
+                val dx = p.x - ref.x
+                val dy = p.y - ref.y
+                val dz = p.z - ref.z
+                (dx * dx + dy * dy + dz * dz) < (0.65f * 0.65f)
+            }
+            if (target != null) {
+                target.add(p)
+            } else {
+                clusters.add(arrayListOf(p))
+            }
+        }
+        return clusters.map { cl ->
+            var sx = 0f; var sy = 0f; var sz = 0f
+            var minY = Float.POSITIVE_INFINITY
+            var maxY = Float.NEGATIVE_INFINITY
+            for (p in cl) {
+                sx += p.x; sy += p.y; sz += p.z
+                if (p.y < minY) minY = p.y
+                if (p.y > maxY) maxY = p.y
+            }
+            val n = cl.size.toFloat()
+            Triple(Vec3(sx / n, sy / n, sz / n), minY, maxY)
+        }
+    }
+
+    private fun greedyNearestMatch(
+        nodePositions: List<Vec3>,
+        targetCenters: List<Vec3>
+    ): IntArray {
+        val pairs = ArrayList<Triple<Float, Int, Int>>(nodePositions.size * targetCenters.size)
+        for (ni in nodePositions.indices) {
+            val np = nodePositions[ni]
+            for (ti in targetCenters.indices) {
+                val tp = targetCenters[ti]
+                val dx = np.x - tp.x
+                val dy = np.y - tp.y
+                val dz = np.z - tp.z
+                pairs.add(Triple(dx * dx + dy * dy + dz * dz, ni, ti))
+            }
+        }
+        pairs.sortBy { it.first }
+        val result = IntArray(nodePositions.size) { -1 }
+        val usedTargets = BooleanArray(targetCenters.size)
+        for ((_, ni, ti) in pairs) {
+            if (result[ni] == -1 && !usedTargets[ti]) {
+                result[ni] = ti
+                usedTargets[ti] = true
+            }
+        }
+        return result
+    }
+
+    private fun alignNodesWithBlenderMarkers(
+        baseNodes: List<Mountain3DNode>,
+        meshes: List<MountainMeshData>
+    ): Pair<List<Mountain3DNode>, FlagClothBatch?> {
+        val updated = baseNodes.toMutableList()
+
+        // 1. Align 16 checkpoint nodes (E) to Checkpoint_Tents_Decor clusters
+        val tentClusters = extractTentClusters(meshes)
+        val tentNodeIndices = updated.indices.filter { updated[it].isPlateau }
+        if (tentClusters.isNotEmpty() && tentNodeIndices.isNotEmpty()) {
+            val match = greedyNearestMatch(
+                tentNodeIndices.map { updated[it].position },
+                tentClusters.map { it.first }
+            )
+            tentNodeIndices.forEachIndexed { localIdx, nodeIdx ->
+                val ci = match[localIdx]
+                if (ci >= 0) {
+                    val (center, minY, maxY) = tentClusters[ci]
+                    val prev = updated[nodeIdx]
+                    updated[nodeIdx] = prev.copy(
+                        position = Vec3(center.x, (minY + maxY) * 0.5f, center.z),
+                        labelAnchor = Vec3(center.x, maxY + 0.14f, center.z),
+                        normal = Vec3(0f, 1f, 0f)
+                    )
+                }
+            }
+        }
+
+        // 2. Align 64 subchapter nodes (A..D) to Subchapter_Flags_Decor Mat_Flag_Cloth islands
+        val clothMesh = meshes.firstOrNull {
+            it.name.contains("Subchapter_Flags_Decor") && it.materialName == "Mat_Flag_Cloth"
+        }
+        var batch: FlagClothBatch? = null
+        if (clothMesh != null) {
+            val islands = extractSpatialIslands(clothMesh)
+            val flagNodeIndices = updated.indices.filter { !updated[it].isPlateau }
+            if (islands.isNotEmpty() && flagNodeIndices.isNotEmpty()) {
+                val match = greedyNearestMatch(
+                    flagNodeIndices.map { updated[it].position },
+                    islands.map { Vec3(it.cx, it.cy, it.cz) }
+                )
+                val outPos = ArrayList<Float>()
+                val outNorm = ArrayList<Float>()
+                val outIdx = ArrayList<Int>()
+                val slices = HashMap<String, Pair<Int, Int>>()
+
+                flagNodeIndices.forEachIndexed { localIdx, nodeIdx ->
+                    val ii = match[localIdx]
+                    if (ii >= 0) {
+                        val isl = islands[ii]
+                        val prev = updated[nodeIdx]
+                        updated[nodeIdx] = prev.copy(
+                            position = Vec3(isl.cx, isl.cy, isl.cz),
+                            labelAnchor = Vec3(isl.cx, isl.maxY + 0.08f, isl.cz)
+                        )
+                        val vBase = outPos.size / 3
+                        val idxOffset = outIdx.size
+                        for (v in isl.positions) outPos.add(v)
+                        for (n in isl.normals) outNorm.add(n)
+                        for (id in isl.indices) outIdx.add(vBase + id)
+                        slices[prev.subchapterId] = idxOffset to isl.indices.size
+                    }
+                }
+                if (outIdx.isNotEmpty()) {
+                    batch = FlagClothBatch(
+                        positions = outPos.toFloatArray(),
+                        normals = outNorm.toFloatArray(),
+                        indices = outIdx.toIntArray(),
+                        slicesBySubchapterId = slices
+                    )
+                }
+            }
+        }
+        return updated to batch
+    }
+
+    private fun buildTrailDotsBatch(
+        meshes: List<MountainMeshData>,
+        trailSamples: List<TrailSample3D>
+    ): TrailDotsBatch? {
+        val dotsMesh = meshes.firstOrNull { it.name.contains("Trail_Dots_Decor") } ?: return null
+        val islands = extractSpatialIslands(dotsMesh)
+        if (islands.isEmpty() || trailSamples.isEmpty()) return null
+
+        val openSamples = trailSamples.filter { !it.inTunnel }
+        val pool = openSamples.ifEmpty { trailSamples }
+
+        data class RankedDot(val progress: Float, val island: SpatialIsland)
+        val ranked = islands.map { isl ->
+            var bestP = 0f
+            var bestD2 = Float.POSITIVE_INFINITY
+            for (s in pool) {
+                val dx = isl.cx - s.position.x
+                val dy = isl.cy - s.position.y
+                val dz = isl.cz - s.position.z
+                val d2 = dx * dx + dy * dy + dz * dz
+                if (d2 < bestD2) {
+                    bestD2 = d2
+                    bestP = s.progress
+                }
+            }
+            RankedDot(bestP, isl)
+        }.sortedBy { it.progress }
+
+        val outPos = ArrayList<Float>()
+        val outNorm = ArrayList<Float>()
+        val outIdx = ArrayList<Int>()
+        val progresses = FloatArray(ranked.size)
+        val endIndices = IntArray(ranked.size)
+
+        ranked.forEachIndexed { i, item ->
+            progresses[i] = item.progress
+            val vBase = outPos.size / 3
+            for (v in item.island.positions) outPos.add(v)
+            for (n in item.island.normals) outNorm.add(n)
+            for (id in item.island.indices) outIdx.add(vBase + id)
+            endIndices[i] = outIdx.size
+        }
+
+        return TrailDotsBatch(
+            positions = outPos.toFloatArray(),
+            normals = outNorm.toFloatArray(),
+            indices = outIdx.toIntArray(),
+            dotProgresses = progresses,
+            dotEndIndices = endIndices
+        )
     }
 }

@@ -314,6 +314,7 @@ fun IngeLingoApp(container: AppContainer) {
                         loadedLessons = loadedLessonsMap,
                         progress = progress,
                         dailyXpGoal = settings.dailyXpGoal,
+                        navigationMode = settings.mountainNavigationMode,
                         themeMode = ThemeMode.LIGHT,
                         onOpenDrawer = { scope.launch { drawerState.open() } },
                         onStartPass = { lesson, sub, pass ->
@@ -375,6 +376,9 @@ fun IngeLingoApp(container: AppContainer) {
                                     updateState = updateState,
                                     onDailyGoalChange = { goal ->
                                         scope.launch { container.settingsRepository.setDailyXpGoal(goal) }
+                                    },
+                                    onMountainNavModeChange = { mode ->
+                                        scope.launch { container.settingsRepository.setMountainNavigationMode(mode) }
                                     },
                                     onSoundChange = { enabled ->
                                         scope.launch { container.settingsRepository.setSoundEnabled(enabled) }
