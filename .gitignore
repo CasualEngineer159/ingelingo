@@ -32,3 +32,7 @@ secrets.properties
 # Build artifacts
 *.apk
 *.aab
+
+# Blender backups
+*.blend1
+*.blend2
