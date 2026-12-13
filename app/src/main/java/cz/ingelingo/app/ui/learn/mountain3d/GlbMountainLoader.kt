@@ -9,6 +9,7 @@ import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -31,7 +32,9 @@ data class TrailSample3D(
     val progress: Float,
     val position: Vec3,
     val normal: Vec3,
-    val outwardAzimuthRad: Float
+    val outwardAzimuthRad: Float,
+    val inTunnel: Boolean = false,
+    val onBridge: Boolean = false
 )
 
 data class Mountain3DNode(
@@ -77,7 +80,7 @@ class MountainHeightfield(
         return a * (1f - tz) + b * tz
     }
 
-    fun sampleNormal(x: Float, z: Float, eps: Float = 0.58f): Vec3 {
+    fun sampleNormal(x: Float, z: Float, eps: Float = 0.52f): Vec3 {
         val offsets = arrayOf(
             0f to 0f,
             eps to 0f,
@@ -111,18 +114,22 @@ class MountainHeightfield(
 
     /**
      * Computes a world-space center point and unit surface normal for a flat disc (circle/dot)
-     * of given [radius] so it sits flush against the mountain wall without z-fighting or clipping
-     * into adjacent low-poly facets.
+     * of given [radius] so it sits flush against the mountain wall without z-fighting, clipping,
+     * or accidentally snapping across an overhang / canyon gap.
      */
     fun computeSurfaceEmbeddedPosition(
         x: Float,
         z: Float,
         radius: Float,
         minLift: Float,
-        fallbackY: Float
+        fallbackY: Float,
+        maxSnapDelta: Float = 0.95f
     ): Pair<Vec3, Vec3> {
-        val hC = sampleHeight(x, z) ?: fallbackY
-        val normal = sampleNormal(x, z)
+        val rawH = sampleHeight(x, z)
+        if (rawH == null || abs(rawH - fallbackY) > maxSnapDelta) {
+            return Vec3(x, fallbackY + minLift, z) to Vec3(0f, 1f, 0f)
+        }
+        val normal = sampleNormal(x, z, eps = 0.52f)
         val (right, forward) = buildTangentBasis(normal)
         var maxProtrusion = 0f
         for (i in 0 until 8) {
@@ -130,12 +137,12 @@ class MountainHeightfield(
             val c = cos(angle) * radius
             val s = sin(angle) * radius
             val px = x + right.x * c + forward.x * s
-            val py = hC + right.y * c + forward.y * s
+            val py = rawH + right.y * c + forward.y * s
             val pz = z + right.z * c + forward.z * s
             val hp = sampleHeight(px, pz)
-            if (hp != null) {
+            if (hp != null && abs(hp - rawH) <= maxSnapDelta) {
                 val dx = px - x
-                val dy = hp - hC
+                val dy = hp - rawH
                 val dz = pz - z
                 val protrusion = dx * normal.x + dy * normal.y + dz * normal.z
                 if (protrusion > maxProtrusion) {
@@ -143,10 +150,10 @@ class MountainHeightfield(
                 }
             }
         }
-        val lift = max(minLift, min(maxProtrusion + 0.028f, 0.24f))
+        val lift = max(minLift, min(maxProtrusion + 0.032f, 0.32f))
         val pos = Vec3(
             x = x + normal.x * lift,
-            y = hC + normal.y * lift,
+            y = rawH + normal.y * lift,
             z = z + normal.z * lift
         )
         return pos to normal
@@ -157,6 +164,8 @@ data class Mountain3DSceneData(
     val meshes: List<MountainMeshData>,
     val peakPosition: Vec3,
     val baseRadius: Float,
+    val meadowBaseColorRgba: FloatArray,
+    val heightfield: MountainHeightfield,
     val trailSamples: List<TrailSample3D>,
     val nodes: List<Mountain3DNode>
 ) {
@@ -175,7 +184,9 @@ data class Mountain3DSceneData(
             progress = p,
             position = lerpVec3(s0.position, s1.position, frac),
             normal = normalizeVec3(lerpVec3(s0.normal, s1.normal, frac)),
-            outwardAzimuthRad = lerpAngle(s0.outwardAzimuthRad, s1.outwardAzimuthRad, frac)
+            outwardAzimuthRad = lerpAngle(s0.outwardAzimuthRad, s1.outwardAzimuthRad, frac),
+            inTunnel = s0.inTunnel && s1.inTunnel,
+            onBridge = s0.onBridge && s1.onBridge
         )
     }
 }
@@ -254,6 +265,7 @@ object GlbMountainLoader {
 
     @Serializable
     private data class GltfMaterial(
+        val name: String = "",
         val pbrMetallicRoughness: GltfPbr? = null
     )
 
@@ -308,21 +320,19 @@ object GlbMountainLoader {
         val bin = ByteBuffer.wrap(requireNotNull(binBytes) { "Missing BIN chunk" })
             .order(ByteOrder.LITTLE_ENDIAN)
 
-        data class RawMesh(
-            val name: String,
-            val positions: FloatArray,
-            val normals: FloatArray,
-            val indices: IntArray,
-            val color: FloatArray
-        )
-
-        val rawMeshes = ArrayList<RawMesh>()
+        val meshes = ArrayList<MountainMeshData>()
         var minX = Float.POSITIVE_INFINITY
         var maxX = Float.NEGATIVE_INFINITY
-        var minY = Float.POSITIVE_INFINITY
-        var maxY = Float.NEGATIVE_INFINITY
         var minZ = Float.POSITIVE_INFINITY
         var maxZ = Float.NEGATIVE_INFINITY
+        var peakX = 2.0f
+        var peakY = Float.NEGATIVE_INFINITY
+        var peakZ = -1.5f
+
+        val meadowBaseColorRgba = root.materials
+            .firstOrNull { it.name == "Mat_Meadow_Base" }
+            ?.pbrMetallicRoughness?.baseColorFactor?.toFloatArray()
+            ?: floatArrayOf(0.0723f, 0.2623f, 0.0685f, 1f)
 
         for (mesh in root.meshes) {
             for (prim in mesh.primitives) {
@@ -342,79 +352,51 @@ object GlbMountainLoader {
                     val z = pos[i + 2]
                     if (x < minX) minX = x
                     if (x > maxX) maxX = x
-                    if (y < minY) minY = y
-                    if (y > maxY) maxY = y
                     if (z < minZ) minZ = z
                     if (z > maxZ) maxZ = z
+                    if (!mesh.name.contains("Decor") && !mesh.name.contains("Bridge") && y > peakY) {
+                        peakY = y
+                        peakX = x
+                        peakZ = z
+                    }
                     i += 3
                 }
-                rawMeshes.add(RawMesh(mesh.name, pos, norm, idx, color))
-            }
-        }
-
-        val cx = (minX + maxX) * 0.5f
-        val cz = (minZ + maxZ) * 0.5f
-        val spanXZ = max(maxX - minX, maxZ - minZ).coerceAtLeast(1e-4f)
-        val scale = 20.0f / spanXZ
-
-        val normalizedMeshes = ArrayList<MountainMeshData>(rawMeshes.size)
-        var peakX = 0f
-        var peakY = Float.NEGATIVE_INFINITY
-        var peakZ = 0f
-        var normMinX = Float.POSITIVE_INFINITY
-        var normMaxX = Float.NEGATIVE_INFINITY
-        var normMinZ = Float.POSITIVE_INFINITY
-        var normMaxZ = Float.NEGATIVE_INFINITY
-
-        for (rm in rawMeshes) {
-            val scaledPos = FloatArray(rm.positions.size)
-            var i = 0
-            while (i < rm.positions.size) {
-                val nx = (rm.positions[i] - cx) * scale
-                val ny = (rm.positions[i + 1] - minY) * scale
-                val nz = (rm.positions[i + 2] - cz) * scale
-                scaledPos[i] = nx
-                scaledPos[i + 1] = ny
-                scaledPos[i + 2] = nz
-                if (ny > peakY) {
-                    peakY = ny
-                    peakX = nx
-                    peakZ = nz
-                }
-                if (nx < normMinX) normMinX = nx
-                if (nx > normMaxX) normMaxX = nx
-                if (nz < normMinZ) normMinZ = nz
-                if (nz > normMaxZ) normMaxZ = nz
-                i += 3
-            }
-            normalizedMeshes.add(
-                MountainMeshData(
-                    name = rm.name,
-                    positions = scaledPos,
-                    normals = rm.normals,
-                    indices = rm.indices,
-                    baseColorRgba = rm.color
+                meshes.add(
+                    MountainMeshData(
+                        name = mesh.name,
+                        positions = pos,
+                        normals = norm,
+                        indices = idx,
+                        baseColorRgba = color
+                    )
                 )
-            )
+            }
         }
+
+        val terrainMeshes = meshes.filter { mesh ->
+            !mesh.name.contains("Decor") && !mesh.name.contains("Bridge")
+        }.ifEmpty { meshes }
 
         val heightfield = buildHeightfield(
-            meshes = normalizedMeshes,
-            minX = normMinX - 0.1f,
-            maxX = normMaxX + 0.1f,
-            minZ = normMinZ - 0.1f,
-            maxZ = normMaxZ + 0.1f
+            meshes = terrainMeshes,
+            minX = minX - 0.1f,
+            maxX = maxX + 0.1f,
+            minZ = minZ - 0.1f,
+            maxZ = maxZ + 0.1f,
+            gridSize = 160
         )
 
         val peak = Vec3(peakX, peakY, peakZ)
         val trailSamples = buildTrailSamples(peak, heightfield)
         val nodes = buildNodes(catalog, trailSamples, heightfield)
-        val baseRadius = max(normMaxX - normMinX, normMaxZ - normMinZ) * 0.55f
+        val baseRadius = max(maxX - minX, maxZ - minZ) * 0.55f
 
         return Mountain3DSceneData(
-            meshes = normalizedMeshes,
+            meshes = meshes,
             peakPosition = peak,
             baseRadius = baseRadius,
+            meadowBaseColorRgba = meadowBaseColorRgba,
+            heightfield = heightfield,
             trailSamples = trailSamples,
             nodes = nodes
         )
@@ -426,7 +408,7 @@ object GlbMountainLoader {
         maxX: Float,
         minZ: Float,
         maxZ: Float,
-        gridSize: Int = 128
+        gridSize: Int = 160
     ): MountainHeightfield {
         val heights = FloatArray(gridSize * gridSize) { Float.NaN }
         val spanX = maxX - minX
@@ -486,60 +468,58 @@ object GlbMountainLoader {
         return MountainHeightfield(minX, maxX, minZ, maxZ, gridSize, heights)
     }
 
-    private val ORGANIC_WAYPOINTS_XZ: List<Pair<Float, Float>> = listOf(
-        -5.92f to  4.32f,
-        -3.60f to  7.40f,
-         0.40f to  8.00f,
-         3.80f to  5.76f,
-         6.48f to  3.20f,
-         6.72f to -0.04f,
-         4.92f to -3.48f,
-         2.72f to -6.70f,
-        -0.58f to -6.52f,
-        -1.64f to -4.42f,
-        -4.52f to -2.84f,
-        -6.58f to -1.48f,
-        -5.42f to  1.56f,
-        -2.16f to  3.20f,
-         1.44f to  4.88f,
-         3.52f to  3.66f,
-         4.66f to  1.28f,
-         3.64f to -1.32f,
-         2.40f to -4.08f,
-         0.56f to -4.64f,
-        -0.64f to -2.72f,
-         0.14f to -1.06f,
-         1.60f to -0.30f,
-         2.44f to -1.70f,
-         1.84f to -3.26f,
-         0.56f to -3.50f,
-         0.16f to -2.18f,
-         0.98f to -1.86f,
-         1.20f to -2.46f
+    private enum class WaypointKind { CLIMB, TUNNEL, BRIDGE }
+
+    private data class Waypoint3D(
+        val x: Float,
+        val y: Float,
+        val z: Float,
+        val kind: WaypointKind
     )
 
-    private fun catmullRomXZ(
-        p0: Pair<Float, Float>,
-        p1: Pair<Float, Float>,
-        p2: Pair<Float, Float>,
-        p3: Pair<Float, Float>,
-        t: Float
-    ): Pair<Float, Float> {
+    private val ORGANIC_WAYPOINTS: List<Waypoint3D> = listOf(
+        Waypoint3D(-9.200f,  0.39f, +6.500f, WaypointKind.CLIMB),  // 00 start meadow
+        Waypoint3D(-6.558f,  0.90f, +7.889f, WaypointKind.CLIMB),  // 01
+        Waypoint3D(-3.758f,  1.26f, +8.368f, WaypointKind.CLIMB),  // 02
+        Waypoint3D(-0.747f,  1.33f, +8.044f, WaypointKind.CLIMB),  // 03
+        Waypoint3D(-1.891f,  2.67f, +6.837f, WaypointKind.CLIMB),  // 04 lower switchback
+        Waypoint3D(-3.283f,  4.25f, +5.763f, WaypointKind.CLIMB),  // 05 lower switchback
+        Waypoint3D(-0.253f,  4.31f, +5.637f, WaypointKind.CLIMB),  // 06 traverse to tunnel
+        Waypoint3D(+2.292f,  4.43f, +4.367f, WaypointKind.CLIMB),  // 07 just outside tunnel entry
+        Waypoint3D(+4.516f,  4.89f, +2.600f, WaypointKind.TUNNEL), // 08 inside rock tunnel
+        Waypoint3D(+6.085f,  6.07f, +1.180f, WaypointKind.CLIMB),  // 09 outside tunnel exit
+        Waypoint3D(+6.972f,  6.15f, -1.576f, WaypointKind.CLIMB),  // 10
+        Waypoint3D(+6.016f,  6.21f, -4.277f, WaypointKind.CLIMB),  // 11
+        Waypoint3D(+3.694f,  6.27f, -6.191f, WaypointKind.CLIMB),  // 12
+        Waypoint3D(+0.782f,  6.34f, -6.854f, WaypointKind.CLIMB),  // 13
+        Waypoint3D(-2.027f,  6.41f, -6.219f, WaypointKind.CLIMB),  // 14
+        Waypoint3D(-2.687f,  6.52f, -4.661f, WaypointKind.CLIMB),  // 15 north switchback
+        Waypoint3D(-1.873f,  6.74f, -3.657f, WaypointKind.CLIMB),  // 16 north switchback
+        Waypoint3D(-4.716f,  6.80f, -2.695f, WaypointKind.CLIMB),  // 17
+        Waypoint3D(-5.770f,  7.61f, -0.182f, WaypointKind.CLIMB),  // 18 lower peak climb
+        Waypoint3D(-5.643f,  8.64f, +2.454f, WaypointKind.CLIMB),  // 19
+        Waypoint3D(-4.012f,  9.85f, +2.503f, WaypointKind.CLIMB),  // 20 flat lower peak
+        Waypoint3D(-2.850f, 10.04f, +1.150f, WaypointKind.BRIDGE), // 21 bridge entry
+        Waypoint3D(-1.800f, 10.10f, +0.640f, WaypointKind.BRIDGE), // 22 bridge deck 1/3
+        Waypoint3D(+0.730f, 10.58f, -0.550f, WaypointKind.BRIDGE), // 23 bridge exit
+        Waypoint3D(-0.298f, 11.25f, -2.805f, WaypointKind.CLIMB),  // 24 main tower past bridge
+        Waypoint3D(+2.289f, 11.34f, -4.209f, WaypointKind.CLIMB),  // 25
+        Waypoint3D(+4.215f, 11.89f, -2.348f, WaypointKind.CLIMB),  // 26
+        Waypoint3D(+3.776f, 12.07f, +0.527f, WaypointKind.CLIMB),  // 27
+        Waypoint3D(+1.024f, 12.55f, +0.646f, WaypointKind.CLIMB),  // 28 upper switchback
+        Waypoint3D(+3.119f, 14.10f, -0.404f, WaypointKind.CLIMB),  // 29 final ridge
+        Waypoint3D(+2.000f, 16.50f, -1.500f, WaypointKind.CLIMB)   // 30 main summit (flag)
+    )
+
+    private fun catmullRomValue(a: Float, b: Float, c: Float, d: Float, t: Float): Float {
         val t2 = t * t
         val t3 = t2 * t
-        val x = 0.5f * (
-            2f * p1.first +
-                (-p0.first + p2.first) * t +
-                (2f * p0.first - 5f * p1.first + 4f * p2.first - p3.first) * t2 +
-                (-p0.first + 3f * p1.first - 3f * p2.first + p3.first) * t3
+        return 0.5f * (
+            2f * b +
+                (-a + c) * t +
+                (2f * a - 5f * b + 4f * c - d) * t2 +
+                (-a + 3f * b - 3f * c + d) * t3
             )
-        val z = 0.5f * (
-            2f * p1.second +
-                (-p0.second + p2.second) * t +
-                (2f * p0.second - 5f * p1.second + 4f * p2.second - p3.second) * t2 +
-                (-p0.second + 3f * p1.second - 3f * p2.second + p3.second) * t3
-            )
-        return x to z
     }
 
     private fun buildTrailSamples(
@@ -547,22 +527,45 @@ object GlbMountainLoader {
         heightfield: MountainHeightfield,
         count: Int = 360
     ): List<TrailSample3D> {
-        val dense = ArrayList<Vec3>(ORGANIC_WAYPOINTS_XZ.size * 20)
-        val wpCount = ORGANIC_WAYPOINTS_XZ.size
+        data class DensePt(
+            val x: Float,
+            val y: Float,
+            val z: Float,
+            val isTunnel: Boolean,
+            val isBridge: Boolean
+        )
+
+        val dense = ArrayList<DensePt>(ORGANIC_WAYPOINTS.size * 20)
+        val wpCount = ORGANIC_WAYPOINTS.size
         for (i in 0 until wpCount - 1) {
-            val p0 = ORGANIC_WAYPOINTS_XZ[(i - 1).coerceAtLeast(0)]
-            val p1 = ORGANIC_WAYPOINTS_XZ[i]
-            val p2 = ORGANIC_WAYPOINTS_XZ[i + 1]
-            val p3 = ORGANIC_WAYPOINTS_XZ[(i + 2).coerceAtMost(wpCount - 1)]
+            val p0 = ORGANIC_WAYPOINTS[(i - 1).coerceAtLeast(0)]
+            val p1 = ORGANIC_WAYPOINTS[i]
+            val p2 = ORGANIC_WAYPOINTS[i + 1]
+            val p3 = ORGANIC_WAYPOINTS[(i + 2).coerceAtMost(wpCount - 1)]
+            val linearBridge = p1.kind == WaypointKind.BRIDGE && p2.kind == WaypointKind.BRIDGE
             val substeps = 20
             for (s in 0 until substeps) {
-                val (x, z) = catmullRomXZ(p0, p1, p2, p3, s.toFloat() / substeps.toFloat())
-                val y = heightfield.sampleHeight(x, z) ?: 0f
-                dense.add(Vec3(x, y, z))
+                val f = s.toFloat() / substeps.toFloat()
+                val wpFloat = i + f
+                val x: Float
+                val y: Float
+                val z: Float
+                if (linearBridge) {
+                    x = p1.x + (p2.x - p1.x) * f
+                    y = p1.y + (p2.y - p1.y) * f
+                    z = p1.z + (p2.z - p1.z) * f
+                } else {
+                    x = catmullRomValue(p0.x, p1.x, p2.x, p3.x, f)
+                    y = catmullRomValue(p0.y, p1.y, p2.y, p3.y, f)
+                    z = catmullRomValue(p0.z, p1.z, p2.z, p3.z, f)
+                }
+                val isTunnel = (p1.kind == WaypointKind.TUNNEL || p2.kind == WaypointKind.TUNNEL) &&
+                    wpFloat in 7.12f..8.58f
+                dense.add(DensePt(x, y, z, isTunnel = isTunnel, isBridge = linearBridge))
             }
         }
-        val lastWp = ORGANIC_WAYPOINTS_XZ.last()
-        dense.add(Vec3(lastWp.first, heightfield.sampleHeight(lastWp.first, lastWp.second) ?: peak.y, lastWp.second))
+        val lastWp = ORGANIC_WAYPOINTS.last()
+        dense.add(DensePt(lastWp.x, lastWp.y.coerceAtLeast(peak.y), lastWp.z, isTunnel = false, isBridge = false))
 
         val cumDist = FloatArray(dense.size)
         for (i in 1 until dense.size) {
@@ -577,10 +580,11 @@ object GlbMountainLoader {
         }
         val totalLength = cumDist.last().coerceAtLeast(1e-4f)
 
-        val resampledXZ = ArrayList<Vec3>(count)
         val rawAzimuths = FloatArray(count)
         val rawNormals = ArrayList<Vec3>(count)
         val rawPositions = ArrayList<Vec3>(count)
+        val rawTunnel = BooleanArray(count)
+        val rawBridge = BooleanArray(count)
 
         var segIdx = 0
         for (i in 0 until count) {
@@ -594,42 +598,54 @@ object GlbMountainLoader {
             val p0 = dense[segIdx]
             val p1 = dense[segIdx + 1]
             val x = p0.x + (p1.x - p0.x) * f
-            val z = p0.z + (p1.z - p0.z) * f
             val interpY = p0.y + (p1.y - p0.y) * f
-            resampledXZ.add(Vec3(x, interpY, z))
+            val z = p0.z + (p1.z - p0.z) * f
+            val inBridge = if (f < 0.5f) p0.isBridge else p1.isBridge
+            val inTunnel = if (f < 0.5f) p0.isTunnel else p1.isTunnel
+            rawBridge[i] = inBridge
+            rawTunnel[i] = inTunnel
 
-            val (pos, norm) = heightfield.computeSurfaceEmbeddedPosition(
-                x = x,
-                z = z,
-                radius = 0.065f,
-                minLift = 0.032f,
-                fallbackY = interpY
-            )
+            val snapLimit = if (t in 0.22f..0.33f) 0.34f else 0.95f
+            val (pos, norm) = when {
+                inBridge -> Vec3(x, interpY + 0.032f, z) to Vec3(0f, 1f, 0f)
+                inTunnel -> Vec3(x, interpY + 0.035f, z) to Vec3(0f, 1f, 0f)
+                else -> heightfield.computeSurfaceEmbeddedPosition(
+                    x = x,
+                    z = z,
+                    radius = 0.045f,
+                    minLift = 0.022f,
+                    fallbackY = interpY,
+                    maxSnapDelta = snapLimit
+                )
+            }
             rawPositions.add(pos)
             rawNormals.add(norm)
 
-            val normHorizLen = hypot(norm.x, norm.z)
-            val slopeAz = if (normHorizLen > 0.04f) {
-                atan2(norm.z / normHorizLen, norm.x / normHorizLen)
-            } else {
-                atan2(z - (-0.5f), x - 0.5f)
-            }
             val radialAz = atan2(z - (-0.5f), x - 0.5f)
-            // Weight radial outward slightly more near the steep upper summit cone
-            val radialWeight = (0.28f + t * 0.45f).coerceIn(0.25f, 0.75f)
-            rawAzimuths[i] = lerpAngle(slopeAz, radialAz, radialWeight)
+            val normHorizLen = hypot(norm.x, norm.z)
+            rawAzimuths[i] = if (inBridge || inTunnel) {
+                radialAz
+            } else {
+                val slopeAz = if (normHorizLen > 0.04f) {
+                    atan2(norm.z / normHorizLen, norm.x / normHorizLen)
+                } else {
+                    radialAz
+                }
+                val radialWeight = (0.30f + t * 0.45f).coerceIn(0.28f, 0.75f)
+                lerpAngle(slopeAz, radialAz, radialWeight)
+            }
         }
 
-        // 7-tap angular smoothing so camera orbiting stays silky smooth across ridge corners
+        // 9-tap angular smoothing so camera panning & zoom transitions stay silky smooth
         val samples = ArrayList<TrailSample3D>(count)
         for (i in 0 until count) {
             val t = i.toFloat() / (count - 1).toFloat()
             val baseAz = rawAzimuths[i]
             var sumSin = 0f
             var sumCos = 0f
-            for (d in -3..3) {
+            for (d in -4..4) {
                 val j = (i + d).coerceIn(0, count - 1)
-                val w = (4 - kotlin.math.abs(d)).toFloat()
+                val w = (5 - kotlin.math.abs(d)).toFloat()
                 val ang = rawAzimuths[j]
                 sumSin += sin(ang) * w
                 sumCos += cos(ang) * w
@@ -644,7 +660,9 @@ object GlbMountainLoader {
                     progress = t,
                     position = rawPositions[i],
                     normal = rawNormals[i],
-                    outwardAzimuthRad = smoothAz
+                    outwardAzimuthRad = smoothAz,
+                    inTunnel = rawTunnel[i],
+                    onBridge = rawBridge[i]
                 )
             )
         }
@@ -661,31 +679,76 @@ object GlbMountainLoader {
         val totalNodes = (totalLessons * 5).coerceAtLeast(2)
         val nodes = ArrayList<Mountain3DNode>(totalNodes)
 
+        // Filter out tunnel interior (+/- 2 sample portal buffer) so no circle is placed inside rock
+        val openIndices = trailSamples.indices.filter { idx ->
+            ((idx - 2).coerceAtLeast(0)..(idx + 2).coerceAtMost(trailSamples.lastIndex))
+                .none { k -> trailSamples[k].inTunnel }
+        }.ifEmpty { trailSamples.indices.toList() }
+
+        val cumOpenDist = FloatArray(openIndices.size)
+        for (k in 1 until openIndices.size) {
+            val prevIdx = openIndices[k - 1]
+            val curIdx = openIndices[k]
+            cumOpenDist[k] = if (curIdx == prevIdx + 1) {
+                val a = trailSamples[prevIdx].position
+                val b = trailSamples[curIdx].position
+                val d = sqrt(
+                    (b.x - a.x) * (b.x - a.x) +
+                        (b.y - a.y) * (b.y - a.y) +
+                        (b.z - a.z) * (b.z - a.z)
+                )
+                cumOpenDist[k - 1] + d
+            } else {
+                // Zero distance across the tunnel skip so interpolation never crosses inside the mountain
+                cumOpenDist[k - 1]
+            }
+        }
+        val totalOpenDist = cumOpenDist.last().coerceAtLeast(1e-4f)
+
         catalog.lessons.forEachIndexed { lessonIdx, meta ->
             for (subIdx in 0 until 5) {
                 val code = codes[subIdx]
                 val globalIndex = lessonIdx * 5 + subIdx
-                val p = (0.008f + (globalIndex.toFloat() / (totalNodes - 1).toFloat()) * 0.974f)
-                    .coerceIn(0f, 0.99f)
-                val scaled = p * (trailSamples.size - 1)
-                val i0 = scaled.toInt().coerceIn(0, trailSamples.size - 1)
-                val i1 = (i0 + 1).coerceIn(0, trailSamples.size - 1)
-                val frac = scaled - i0
-                val s0 = trailSamples[i0]
-                val s1 = trailSamples[i1]
+                val openFraction = (0.006f + (globalIndex.toFloat() / (totalNodes - 1).toFloat()) * 0.980f)
+                    .coerceIn(0f, 0.992f)
+                val targetDist = openFraction * totalOpenDist
+
+                var k = 0
+                while (k < cumOpenDist.size - 2 && cumOpenDist[k + 1] <= targetDist) {
+                    k++
+                }
+                val idx0 = openIndices[k]
+                val idx1 = openIndices[(k + 1).coerceAtMost(openIndices.lastIndex)]
+                val segSpan = cumOpenDist[(k + 1).coerceAtMost(cumOpenDist.lastIndex)] - cumOpenDist[k]
+                val frac = if (idx1 == idx0 + 1 && segSpan > 1e-5f) {
+                    ((targetDist - cumOpenDist[k]) / segSpan).coerceIn(0f, 1f)
+                } else {
+                    0f
+                }
+
+                val s0 = trailSamples[idx0]
+                val s1 = trailSamples[idx1]
                 val wx = s0.position.x + (s1.position.x - s0.position.x) * frac
                 val wz = s0.position.z + (s1.position.z - s0.position.z) * frac
                 val interpY = s0.position.y + (s1.position.y - s0.position.y) * frac
                 val az = lerpAngle(s0.outwardAzimuthRad, s1.outwardAzimuthRad, frac)
+                val trueProgress = (s0.progress + (s1.progress - s0.progress) * frac).coerceIn(0f, 0.995f)
                 val isPlateau = (subIdx == 4)
+                val onBridge = s0.onBridge && s1.onBridge
 
-                val (embeddedPos, surfaceNormal) = heightfield.computeSurfaceEmbeddedPosition(
-                    x = wx,
-                    z = wz,
-                    radius = if (isPlateau) 0.32f else 0.26f,
-                    minLift = 0.036f,
-                    fallbackY = interpY
-                )
+                val nodeSnapLimit = if (trueProgress in 0.22f..0.33f) 0.34f else 0.95f
+                val (embeddedPos, surfaceNormal) = if (onBridge) {
+                    Vec3(wx, interpY + 0.004f, wz) to Vec3(0f, 1f, 0f)
+                } else {
+                    heightfield.computeSurfaceEmbeddedPosition(
+                        x = wx,
+                        z = wz,
+                        radius = if (isPlateau) 0.25f else 0.20f,
+                        minLift = 0.028f,
+                        fallbackY = interpY,
+                        maxSnapDelta = nodeSnapLimit
+                    )
+                }
 
                 val altitude = (((globalIndex + 1).toFloat() / totalNodes.toFloat()) * SUMMIT_ALTITUDE_METERS)
                     .toInt()
@@ -703,7 +766,7 @@ object GlbMountainLoader {
                         titleDe = titleDe,
                         isPlateau = isPlateau,
                         altitudeMeters = altitude,
-                        trailProgress = p,
+                        trailProgress = trueProgress,
                         position = embeddedPos,
                         normal = surfaceNormal,
                         outwardAzimuthRad = az

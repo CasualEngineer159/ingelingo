@@ -31,7 +31,7 @@ Pro fungování release workflow je nutné mít v repozitáři nastavené GitHub
 - `KEY_ALIAS`
 - `KEY_PASSWORD`
 
-## Licence 3D modelu hory
+## 3D model hory
 
-- *Low Poly Mountain Free* — autor **Poly Craftsman** ([Sketchfab](https://sketchfab.com/3d-models/low-poly-mountain-free-dabda46f9be2416c93a4b584be17786b)), licence **CC-BY-4.0**.
+- Vlastní low-poly 3D model alpské hory vytvořený v Blenderu (`app/src/main/assets/models/ingelingo_mountain.blend` → `ingelingo_mountain.glb`), včetně tunelu, dřevěného mostu a okolních smrčků.
 

@@ -35,8 +35,8 @@ object Mountain3DCamera {
 
     private const val FOV_Y_DEG = 50f
     private const val NEAR_PLANE = 0.35f
-    private const val FAR_PLANE = 240f
-    internal val OVERVIEW_AZIMUTH_RAD = Math.toRadians(125.0).toFloat()
+    private const val FAR_PLANE = 320f
+    internal val OVERVIEW_AZIMUTH_RAD = Math.toRadians(115.0).toFloat()
 
     data class CameraMatrices(
         val eye: Vec3,
@@ -59,26 +59,26 @@ object Mountain3DCamera {
 
         val trailSample = scene.sampleTrailAt(state.trailProgress)
         val closeupAz = trailSample.outwardAzimuthRad
-        val closeupDist = (4.7f / min(aspect, 1f)).coerceIn(5.6f, 10.2f)
+        val closeupDist = (3.9f / min(aspect, 1f)).coerceIn(4.8f, 8.6f)
         val closeupEye = Vec3(
             x = trailSample.position.x + cos(closeupAz) * closeupDist,
-            y = (trailSample.position.y + 2.9f).coerceAtLeast(1.9f),
+            y = (trailSample.position.y + 2.35f).coerceAtLeast(1.4f),
             z = trailSample.position.z + sin(closeupAz) * closeupDist
         )
         val closeupTarget = Vec3(
-            x = trailSample.position.x * 0.88f + scene.peakPosition.x * 0.12f,
-            y = trailSample.position.y + 0.35f,
-            z = trailSample.position.z * 0.88f + scene.peakPosition.z * 0.12f
+            x = trailSample.position.x * 0.90f + scene.peakPosition.x * 0.10f,
+            y = trailSample.position.y + 0.25f,
+            z = trailSample.position.z * 0.90f + scene.peakPosition.z * 0.10f
         )
 
         val overviewAz = OVERVIEW_AZIMUTH_RAD + state.overviewOrbitRad
-        val overviewDist = (8.8f / (tanHalfFovY * min(aspect, 1f))).coerceIn(22.0f, 38.0f)
-        val baseElevRad = Math.toRadians(26.0).toFloat()
+        val overviewDist = (11.2f / (tanHalfFovY * min(aspect, 1f))).coerceIn(30.0f, 54.0f)
+        val baseElevRad = Math.toRadians(24.0).toFloat()
         val elevRad = (baseElevRad + state.overviewPitchOffset).coerceIn(
             Math.toRadians(14.0).toFloat(),
             Math.toRadians(62.0).toFloat()
         )
-        val overviewTarget = Vec3(0f, scene.peakPosition.y * 0.42f, 0f)
+        val overviewTarget = Vec3(0.4f, scene.peakPosition.y * 0.41f, 0f)
         val horizDist = overviewDist * cos(elevRad)
         val overviewEye = Vec3(
             x = overviewTarget.x + cos(overviewAz) * horizDist,
@@ -152,18 +152,41 @@ object Mountain3DCamera {
     }
 
     /**
-     * Checks whether a node on the mountain wall faces toward the camera using its 3D surface normal
-     * (so labels & hit targets on the hidden back side of the mountain stay cleanly hidden).
+     * Checks whether a node on the mountain wall faces toward the camera and is not occluded
+     * by an intervening rock ridge or spire in the terrain heightfield.
      */
-    fun isFacingCamera(node: Mountain3DNode, eye: Vec3): Boolean {
+    fun isFacingCamera(
+        node: Mountain3DNode,
+        eye: Vec3,
+        heightfield: MountainHeightfield? = null
+    ): Boolean {
         val vx = eye.x - node.position.x
         val vy = eye.y - node.position.y
         val vz = eye.z - node.position.z
-        val vLen = sqrt(vx * vx + vy * vy + vz * vz).coerceAtLeast(1e-4f)
-        val dot = node.normal.x * (vx / vLen) +
-            node.normal.y * (vy / vLen) +
-            node.normal.z * (vz / vLen)
-        return dot > -0.10f
+        val dist = sqrt(vx * vx + vy * vy + vz * vz).coerceAtLeast(1e-4f)
+        val dot = node.normal.x * (vx / dist) +
+            node.normal.y * (vy / dist) +
+            node.normal.z * (vz / dist)
+        if (dot <= -0.10f) return false
+
+        if (heightfield != null) {
+            val steps = 10
+            val maxCheckDist = min(dist - 0.5f, 12f)
+            if (maxCheckDist > 0.8f) {
+                for (step in 2..steps) {
+                    val d = 0.45f + (maxCheckDist - 0.45f) * (step.toFloat() / steps.toFloat())
+                    val f = d / dist
+                    val rx = node.position.x + vx * f
+                    val ry = node.position.y + vy * f
+                    val rz = node.position.z + vz * f
+                    val h = heightfield.sampleHeight(rx, rz)
+                    if (h != null && h > ry + 0.36f) {
+                        return false
+                    }
+                }
+            }
+        }
+        return true
     }
 
     private fun lerpVec3(a: Vec3, b: Vec3, t: Float): Vec3 = Vec3(

@@ -124,11 +124,11 @@ class Mountain3DRenderer(
             )
         }
 
-        meadowMesh = buildEmbeddedDiscMesh(radius = scene.baseRadius * 2.5f, topHeight = 0.04f, skirtDepth = 0.20f, segments = 32)
-        nodeRimMesh = buildEmbeddedDiscMesh(radius = 0.27f, topHeight = 0.028f, skirtDepth = 0.08f, segments = 24)
-        nodeInnerMesh = buildEmbeddedDiscMesh(radius = 0.21f, topHeight = 0.044f, skirtDepth = 0.02f, segments = 24)
-        plateauHaloMesh = buildEmbeddedDiscMesh(radius = 0.33f, topHeight = 0.016f, skirtDepth = 0.08f, segments = 24)
-        poleMesh = buildCylinderPrismMesh(radius = 0.048f, height = 1.45f, segments = 8)
+        meadowMesh = buildEmbeddedDiscMesh(radius = scene.baseRadius * 4.5f, topHeight = 0.0f, skirtDepth = 0.25f, segments = 36)
+        nodeRimMesh = buildEmbeddedDiscMesh(radius = 0.20f, topHeight = 0.022f, skirtDepth = 0.14f, segments = 24)
+        nodeInnerMesh = buildEmbeddedDiscMesh(radius = 0.155f, topHeight = 0.036f, skirtDepth = 0.03f, segments = 24)
+        plateauHaloMesh = buildEmbeddedDiscMesh(radius = 0.25f, topHeight = 0.014f, skirtDepth = 0.14f, segments = 24)
+        poleMesh = buildCylinderPrismMesh(radius = 0.035f, height = 1.15f, segments = 8)
         flagMesh = buildFlagPennantMesh()
         buildTrailDotsMesh()
     }
@@ -187,21 +187,24 @@ class Mountain3DRenderer(
         }
         GLES30.glUniform3f(litEyePosLoc, cam.eye.x, cam.eye.y, cam.eye.z)
 
-        // Identity transform for world-space mountain, meadow, and trail
+        // Ground meadow base (shifted down 0.02 so it never z-fights with terrain base at y=0)
+        meadowMesh?.let { mesh ->
+            Matrix.setIdentityM(modelMatrix, 0)
+            Matrix.translateM(modelMatrix, 0, 0f, -0.02f, 0f)
+            Matrix.multiplyMM(mvpMatrix, 0, cam.viewProjMatrix, 0, modelMatrix, 0)
+            val meadowColor = if (isDark) {
+                floatArrayOf(0.05f, 0.16f, 0.05f, 1f)
+            } else {
+                scene.meadowBaseColorRgba
+            }
+            drawMesh(mesh, mvpMatrix, modelMatrix, meadowColor, useLinearSrgb = !isDark, unlitBoost = 0f)
+        }
+
+        // Identity transform for world-space mountain, decor, bridge, and trail dots
         Matrix.setIdentityM(modelMatrix, 0)
         Matrix.multiplyMM(mvpMatrix, 0, cam.viewProjMatrix, 0, modelMatrix, 0)
 
-        // Ground meadow base
-        meadowMesh?.let { mesh ->
-            val meadowColor = if (isDark) {
-                floatArrayOf(0.14f, 0.28f, 0.16f, 1f)
-            } else {
-                floatArrayOf(0.32f, 0.56f, 0.31f, 1f)
-            }
-            drawMesh(mesh, mvpMatrix, modelMatrix, meadowColor, useLinearSrgb = false, unlitBoost = 0f)
-        }
-
-        // GLB mountain rock + snow meshes
+        // GLB mountain terrain, wooden bridge, and outer pine/rock decor meshes
         for (mesh in mountainGpuMeshes) {
             drawMesh(mesh, mvpMatrix, modelMatrix, mesh.colorRgba, useLinearSrgb = true, unlitBoost = 0f)
         }
@@ -406,7 +409,7 @@ class Mountain3DRenderer(
         // Filter out trail dots that fall inside any lesson circle so dots stop cleanly at circle rims
         val filtered = subdivided.filter { sample ->
             scene.nodes.none { node ->
-                val clearance = if (node.isPlateau) 0.37f else 0.31f
+                val clearance = if (node.isPlateau) 0.29f else 0.24f
                 val dx = sample.position.x - node.position.x
                 val dy = sample.position.y - node.position.y
                 val dz = sample.position.z - node.position.z
@@ -416,9 +419,9 @@ class Mountain3DRenderer(
         if (filtered.isEmpty()) return
 
         val segments = 12
-        val radius = 0.058f
-        val yTop = 0.022f
-        val yBot = -0.055f
+        val radius = 0.042f
+        val yTop = 0.018f
+        val yBot = -0.045f
         indicesPerDot = segments * 9
 
         val pos = ArrayList<Float>(filtered.size * segments * 9 * 3)
@@ -550,12 +553,12 @@ class Mountain3DRenderer(
 
     private fun buildFlagPennantMesh(): GpuMesh {
         val pos = floatArrayOf(
-            0f, 1.45f, 0f,
-            0.68f, 1.22f, -0.46f,
-            0f, 0.88f, 0f,
-            0f, 1.45f, 0f,
-            0f, 0.88f, 0f,
-            0.68f, 1.22f, -0.46f
+            0f, 1.15f, 0f,
+            0.55f, 0.96f, -0.34f,
+            0f, 0.72f, 0f,
+            0f, 1.15f, 0f,
+            0f, 0.72f, 0f,
+            0.55f, 0.96f, -0.34f
         )
         val norm = floatArrayOf(
             0.5f, 0f, 0.86f, 0.5f, 0f, 0.86f, 0.5f, 0f, 0.86f,
@@ -713,7 +716,7 @@ void main() {
     vec3 lit = baseLin * boosted;
     vec3 srgb = pow(clamp(lit, 0.0, 1.0), vec3(1.0 / 2.2));
     float dist = length(uEyePos - vWorldPos);
-    float fog = clamp((dist - 24.0) / 56.0, 0.0, 0.42);
+    float fog = clamp((dist - 50.0) / 100.0, 0.0, 0.28);
     vec3 finalCol = mix(srgb, uFogColor, fog);
     fragColor = vec4(finalCol, uBaseColor.a);
 }

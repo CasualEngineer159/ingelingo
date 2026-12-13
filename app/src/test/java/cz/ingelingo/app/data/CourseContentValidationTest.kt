@@ -36,18 +36,22 @@ class CourseContentValidationTest {
             assertEquals("Lesson ${meta.number} missing 5 subchapter titles", 5, meta.subchapterTitlesDe.size)
         }
 
-        val scene3d = openModelAsset("low_poly_mountain_free.glb").use { stream ->
+        val scene3d = openModelAsset("ingelingo_mountain.glb").use { stream ->
             GlbMountainLoader.load(stream, catalog)
         }
-        assertEquals(2, scene3d.meshes.size)
+        assertTrue("Expected >= 10 primitives across terrain/bridge/decor", scene3d.meshes.size >= 10)
         assertEquals(80, scene3d.nodes.size)
         assertEquals(16, scene3d.nodes.count { it.isPlateau })
         assertEquals(360, scene3d.trailSamples.size)
-        assertTrue("2x peak should exceed 7.0 units", scene3d.peakPosition.y > 7.0f)
+        assertTrue("Custom mountain peak should exceed 15.5 units", scene3d.peakPosition.y > 15.5f)
         assertTrue(scene3d.nodes.last().position.y > scene3d.nodes.first().position.y)
 
-        // Verify surface normals on all 80 wall-glued circular badges
+        // Verify all 80 nodes sit outside the dark rock tunnel interior
         scene3d.nodes.forEach { node ->
+            assertFalse(
+                "Node ${node.subchapterId} should not be inside the rock tunnel",
+                scene3d.sampleTrailAt(node.trailProgress).inTunnel
+            )
             val nLen = kotlin.math.sqrt(
                 node.normal.x * node.normal.x +
                     node.normal.y * node.normal.y +
@@ -57,10 +61,10 @@ class CourseContentValidationTest {
             assertTrue("Normal y should face upward/outward at ${node.subchapterId}", node.normal.y > 0.1f)
         }
 
-        // Verify organic terrain continuity (no vertical jumps across ridges/cliffs)
+        // Verify smooth terrain continuity along custom waypoints, tunnel & bridge
         for (i in 1 until scene3d.trailSamples.size) {
             val dy = kotlin.math.abs(scene3d.trailSamples[i].position.y - scene3d.trailSamples[i - 1].position.y)
-            assertTrue("Trail jump |dy|=$dy at step $i", dy < 0.45f)
+            assertTrue("Trail jump |dy|=$dy at step $i", dy < 0.60f)
         }
 
         // Verify generous 3D spacing between non-adjacent Duolingo circles
@@ -73,7 +77,7 @@ class CourseContentValidationTest {
                         (a.y - b.y) * (a.y - b.y) +
                         (a.z - b.z) * (a.z - b.z)
                 )
-                assertTrue("Nodes $i & $j too close ($dist)", dist > 1.0f)
+                assertTrue("Nodes $i & $j too close ($dist)", dist > 0.85f)
             }
         }
 

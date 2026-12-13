@@ -128,7 +128,7 @@ fun MountainMapScreen(
     LaunchedEffect(catalog) {
         if (sceneData == null) {
             sceneData = withContext(Dispatchers.Default) {
-                context.assets.open("models/low_poly_mountain_free.glb").use { stream ->
+                context.assets.open("models/ingelingo_mountain.glb").use { stream ->
                     GlbMountainLoader.load(stream, catalog)
                 }
             }
@@ -375,7 +375,7 @@ private fun Mountain3DContent(
                         var bestNode: Mountain3DNode? = null
                         var bestDist = tapRadiusPx
                         for (node in scene.nodes) {
-                            if (!Mountain3DCamera.isFacingCamera(node, matrices.eye)) {
+                            if (!Mountain3DCamera.isFacingCamera(node, matrices.eye, scene.heightfield)) {
                                 continue
                             }
                             val proj = Mountain3DCamera.projectToScreen(
@@ -411,7 +411,7 @@ private fun Mountain3DContent(
 
             // Summit flag label
             val summitProj = Mountain3DCamera.projectToScreen(
-                world = scene.peakPosition.copy(y = scene.peakPosition.y + 1.65f),
+                world = scene.peakPosition.copy(y = scene.peakPosition.y + 1.32f),
                 matrices = matrices,
                 viewWidthPx = size.width,
                 viewHeightPx = size.height
@@ -447,7 +447,7 @@ private fun Mountain3DContent(
                 for (node in scene.nodes) {
                     val distAlongTrail = kotlin.math.abs(node.trailProgress - trailAnim.value)
                     if (distAlongTrail > 0.22f) continue
-                    if (!Mountain3DCamera.isFacingCamera(node, matrices.eye)) continue
+                    if (!Mountain3DCamera.isFacingCamera(node, matrices.eye, scene.heightfield)) continue
 
                     val centerProj = Mountain3DCamera.projectToScreen(
                         world = Vec3(
@@ -503,11 +503,11 @@ private fun Mountain3DContent(
                     isAvailable && latestCloseupBlend >= 0.55f -> distAlongTrail <= 0.25f || node.lessonNumber == 1
                     node.isPlateau && latestCloseupBlend < 0.55f ->
                         node.lessonNumber == 1 || node.lessonNumber % 4 == 0
-                    node.isPlateau -> distAlongTrail <= 0.28f
-                    else -> latestCloseupBlend >= 0.55f && distAlongTrail <= 0.14f
+                    node.isPlateau && latestCloseupBlend >= 0.55f -> distAlongTrail <= 0.28f
+                    else -> false
                 }
                 if (!showThisLabel) continue
-                if (!Mountain3DCamera.isFacingCamera(node, matrices.eye)) continue
+                if (!Mountain3DCamera.isFacingCamera(node, matrices.eye, scene.heightfield)) continue
 
                 val proj = Mountain3DCamera.projectToScreen(
                     world = Vec3(
@@ -537,7 +537,7 @@ private fun Mountain3DContent(
                         fontWeight = if (isAvailable || node.isPlateau) FontWeight.Bold else FontWeight.Medium
                     )
                 )
-                val circleOffsetPx = if (latestCloseupBlend >= 0.55f) 52f else 26f
+                val circleOffsetPx = if (latestCloseupBlend >= 0.55f) 46f else 22f
                 val tx = (proj.screenX - measured.size.width / 2f)
                     .coerceIn(12f, (size.width - measured.size.width - 12f).coerceAtLeast(12f))
                 val ty = (proj.screenY + circleOffsetPx)
