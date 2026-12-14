@@ -245,4 +245,20 @@ object ProgressionRules {
             else -> "${mins} min"
         }
     }
+
+    /**
+     * Test-out is only allowed for the next unearned tent in line: the lesson itself must
+     * already be unlocked (Lesson 1, or previous lesson's Bronze tent completed) and this
+     * lesson must not yet have its Bronze tent completed.
+     */
+    fun canTestOutLesson(
+        lessonId: String,
+        subchapterIds: List<String>,
+        unlockedLessonIds: Set<String>,
+        subchapterTiers: Map<String, Int>
+    ): Boolean {
+        if (!unlockedLessonIds.contains(lessonId)) return false
+        if (subchapterIds.isEmpty()) return false
+        return subchapterIds.any { (subchapterTiers[it] ?: 0) < 1 }
+    }
 }

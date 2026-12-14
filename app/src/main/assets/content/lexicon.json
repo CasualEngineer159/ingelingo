@@ -7,9 +7,16 @@
       "partOfSpeech": "fráze",
       "translationCs": "Dobrý den",
       "introducedInLesson": 1,
-      "surfaceForms": ["guten", "tag"],
+      "surfaceForms": [
+        "guten",
+        "tag"
+      ],
       "morphology": [
-        { "minLesson": 1, "labelCs": "Použití", "value": "Zdvořilý pozdrav (přes den)" }
+        {
+          "minLesson": 1,
+          "labelCs": "Použití",
+          "value": "Zdvořilý pozdrav přes den"
+        }
       ]
     },
     {
@@ -18,9 +25,124 @@
       "partOfSpeech": "citoslovce",
       "translationCs": "ahoj",
       "introducedInLesson": 1,
-      "surfaceForms": ["hallo"],
+      "surfaceForms": [
+        "hallo"
+      ],
       "morphology": [
-        { "minLesson": 1, "labelCs": "Použití", "value": "Neformální pozdrav (tykání)" }
+        {
+          "minLesson": 1,
+          "labelCs": "Použití",
+          "value": "Neformální pozdrav (tykání)"
+        }
+      ]
+    },
+    {
+      "id": "lex_herzlich_willkommen",
+      "lemma": "herzlich willkommen",
+      "partOfSpeech": "fráze",
+      "translationCs": "srdečně vítáme / vítejte",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "herzlich",
+        "willkommen"
+      ],
+      "morphology": [
+        {
+          "minLesson": 1,
+          "labelCs": "Použití",
+          "value": "Přivítání hostů nebo kolegů ve firmě"
+        }
+      ]
+    },
+    {
+      "id": "lex_vielen_dank",
+      "lemma": "Vielen Dank / Danke",
+      "partOfSpeech": "fráze",
+      "translationCs": "mockrát děkuji / děkuji",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "vielen",
+        "dank",
+        "danke"
+      ],
+      "morphology": [
+        {
+          "minLesson": 1,
+          "labelCs": "Použití",
+          "value": "Poděkování (odpověď: Bitte, bitte!)"
+        }
+      ]
+    },
+    {
+      "id": "lex_plus",
+      "lemma": "plus",
+      "partOfSpeech": "předložka / spojka",
+      "translationCs": "plus (sčítání)",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "plus"
+      ]
+    },
+    {
+      "id": "lex_auf_wiedersehen",
+      "lemma": "Auf Wiedersehen / Auf Wiederhören",
+      "partOfSpeech": "fráze",
+      "translationCs": "na shledanou / na slyšenou (telefon)",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "auf",
+        "wiedersehen",
+        "wiederhören"
+      ],
+      "morphology": [
+        {
+          "minLesson": 1,
+          "labelCs": "Použití",
+          "value": "Formální rozloučení osobně / po telefonu"
+        }
+      ]
+    },
+    {
+      "id": "lex_gruess_gott",
+      "lemma": "Grüß Gott",
+      "partOfSpeech": "fráze",
+      "translationCs": "Dobrý den (jižní Německo, Rakousko)",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "grüß",
+        "gott"
+      ]
+    },
+    {
+      "id": "lex_bitte",
+      "lemma": "bitte",
+      "partOfSpeech": "příslovce / fráze",
+      "translationCs": "prosím; není zač (Bitte, bitte!)",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "bitte"
+      ]
+    },
+    {
+      "id": "lex_entschuldigung",
+      "lemma": "Entschuldigung",
+      "partOfSpeech": "podstatné jméno / fráze",
+      "translationCs": "promiňte, omluva",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "entschuldigung"
+      ],
+      "article": "die",
+      "plural": "die Entschuldigungen"
+    },
+    {
+      "id": "lex_tschuss",
+      "lemma": "tschüss",
+      "partOfSpeech": "citoslovce",
+      "translationCs": "ahoj, čau (při loučení)",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "tschüss"
       ]
     },
     {
@@ -29,12 +151,38 @@
       "partOfSpeech": "sloveso",
       "translationCs": "být",
       "introducedInLesson": 1,
-      "surfaceForms": ["sein", "bin", "bist", "ist", "sind", "seid", "war", "waren", "gewesen"],
+      "surfaceForms": [
+        "sein",
+        "bin",
+        "bist",
+        "ist",
+        "sind",
+        "seid",
+        "war",
+        "waren",
+        "gewesen"
+      ],
       "morphology": [
-        { "minLesson": 1, "labelCs": "Přítomný čas (L1)", "value": "ich bin · du bist · er/sie ist · Sie sind" },
-        { "minLesson": 2, "labelCs": "Množné číslo (L2)", "value": "wir sind · ihr seid · sie sind" },
-        { "minLesson": 5, "labelCs": "Präteritum (L5)", "value": "ich/er war · du warst · wir/Sie waren" },
-        { "minLesson": 8, "labelCs": "Perfektum (L8)", "value": "ist gewesen" }
+        {
+          "minLesson": 1,
+          "labelCs": "Přítomný čas (L1)",
+          "value": "ich bin · du bist · er/sie ist · Sie sind"
+        },
+        {
+          "minLesson": 2,
+          "labelCs": "Množné číslo (L2)",
+          "value": "wir sind · ihr seid · sie sind"
+        },
+        {
+          "minLesson": 5,
+          "labelCs": "Präteritum (L5)",
+          "value": "ich/er war · du warst · wir/Sie waren"
+        },
+        {
+          "minLesson": 8,
+          "labelCs": "Perfektum (L8)",
+          "value": "ist gewesen"
+        }
       ]
     },
     {
@@ -43,12 +191,34 @@
       "partOfSpeech": "sloveso",
       "translationCs": "jmenovat se",
       "introducedInLesson": 1,
-      "surfaceForms": ["heißen", "heiße", "heißt", "hieß", "geheißen"],
+      "surfaceForms": [
+        "heißen",
+        "heiße",
+        "heißt",
+        "hieß",
+        "geheißen"
+      ],
       "morphology": [
-        { "minLesson": 1, "labelCs": "Přítomný čas (L1)", "value": "ich heiße · du heißt · er/sie heißt · Sie heißen" },
-        { "minLesson": 2, "labelCs": "Množné číslo (L2)", "value": "wir heißen · ihr heißt · sie heißen" },
-        { "minLesson": 9, "labelCs": "Perfektum (L9)", "value": "hat geheißen" },
-        { "minLesson": 13, "labelCs": "Präteritum (L13)", "value": "hieß" }
+        {
+          "minLesson": 1,
+          "labelCs": "Přítomný čas (L1)",
+          "value": "ich heiße · du heißt · er/sie heißt · Sie heißen"
+        },
+        {
+          "minLesson": 2,
+          "labelCs": "Množné číslo (L2)",
+          "value": "wir heißen · ihr heißt · sie heißen"
+        },
+        {
+          "minLesson": 9,
+          "labelCs": "Perfektum (L9)",
+          "value": "hat geheißen"
+        },
+        {
+          "minLesson": 13,
+          "labelCs": "Präteritum (L13)",
+          "value": "hieß"
+        }
       ]
     },
     {
@@ -57,12 +227,36 @@
       "partOfSpeech": "sloveso",
       "translationCs": "přicházet, pocházet (z = aus)",
       "introducedInLesson": 1,
-      "surfaceForms": ["kommen", "komme", "kommst", "kommt", "kam", "kamen", "gekommen"],
+      "surfaceForms": [
+        "kommen",
+        "komme",
+        "kommst",
+        "kommt",
+        "kam",
+        "kamen",
+        "gekommen"
+      ],
       "morphology": [
-        { "minLesson": 1, "labelCs": "Přítomný čas (L1)", "value": "ich komme · du kommst · er/sie kommt · Sie kommen" },
-        { "minLesson": 2, "labelCs": "Množné číslo (L2)", "value": "wir kommen · ihr kommt · sie kommen" },
-        { "minLesson": 8, "labelCs": "Perfektum (L8)", "value": "ist gekommen" },
-        { "minLesson": 13, "labelCs": "Präteritum (L13)", "value": "kam" }
+        {
+          "minLesson": 1,
+          "labelCs": "Přítomný čas (L1)",
+          "value": "ich komme · du kommst · er/sie kommt · Sie kommen"
+        },
+        {
+          "minLesson": 2,
+          "labelCs": "Množné číslo (L2)",
+          "value": "wir kommen · ihr kommt · sie kommen"
+        },
+        {
+          "minLesson": 8,
+          "labelCs": "Perfektum (L8)",
+          "value": "ist gekommen"
+        },
+        {
+          "minLesson": 13,
+          "labelCs": "Präteritum (L13)",
+          "value": "kam"
+        }
       ]
     },
     {
@@ -71,12 +265,35 @@
       "partOfSpeech": "sloveso",
       "translationCs": "pracovat",
       "introducedInLesson": 1,
-      "surfaceForms": ["arbeiten", "arbeite", "arbeitest", "arbeitet", "arbeitete", "gearbeitet"],
+      "surfaceForms": [
+        "arbeiten",
+        "arbeite",
+        "arbeitest",
+        "arbeitet",
+        "arbeitete",
+        "gearbeitet"
+      ],
       "morphology": [
-        { "minLesson": 1, "labelCs": "Přítomný čas (L1)", "value": "ich arbeite · du arbeitest · er/sie arbeitet · Sie arbeiten" },
-        { "minLesson": 2, "labelCs": "Množné číslo (L2)", "value": "wir arbeiten · ihr arbeitet · sie arbeiten" },
-        { "minLesson": 9, "labelCs": "Perfektum (L9)", "value": "hat gearbeitet" },
-        { "minLesson": 13, "labelCs": "Präteritum (L13)", "value": "arbeitete" }
+        {
+          "minLesson": 1,
+          "labelCs": "Přítomný čas (L1)",
+          "value": "ich arbeite · du arbeitest · er/sie arbeitet · Sie arbeiten"
+        },
+        {
+          "minLesson": 2,
+          "labelCs": "Množné číslo (L2)",
+          "value": "wir arbeiten · ihr arbeitet · sie arbeiten"
+        },
+        {
+          "minLesson": 9,
+          "labelCs": "Perfektum (L9)",
+          "value": "hat gearbeitet"
+        },
+        {
+          "minLesson": 13,
+          "labelCs": "Präteritum (L13)",
+          "value": "arbeitete"
+        }
       ]
     },
     {
@@ -85,11 +302,151 @@
       "partOfSpeech": "sloveso",
       "translationCs": "dělat",
       "introducedInLesson": 1,
-      "surfaceForms": ["machen", "mache", "machst", "macht", "machte", "gemacht"],
+      "surfaceForms": [
+        "machen",
+        "mache",
+        "machst",
+        "macht",
+        "machte",
+        "gemacht"
+      ],
       "morphology": [
-        { "minLesson": 1, "labelCs": "Přítomný čas", "value": "ich mache · du machst · er/sie macht · Sie machen" },
-        { "minLesson": 9, "labelCs": "Perfektum (L9)", "value": "hat gemacht" },
-        { "minLesson": 13, "labelCs": "Präteritum (L13)", "value": "machte" }
+        {
+          "minLesson": 1,
+          "labelCs": "Přítomný čas (L1)",
+          "value": "ich mache · du machst · er/sie macht · Sie machen"
+        },
+        {
+          "minLesson": 2,
+          "labelCs": "Množné číslo (L2)",
+          "value": "wir machen · ihr macht · sie machen"
+        },
+        {
+          "minLesson": 9,
+          "labelCs": "Perfektum (L9)",
+          "value": "hat gemacht"
+        },
+        {
+          "minLesson": 13,
+          "labelCs": "Präteritum (L13)",
+          "value": "machte"
+        }
+      ]
+    },
+    {
+      "id": "lex_fragen",
+      "lemma": "fragen",
+      "partOfSpeech": "sloveso",
+      "translationCs": "ptát se",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "fragen",
+        "frage",
+        "fragst",
+        "fragt",
+        "fragte",
+        "gefragt"
+      ],
+      "morphology": [
+        {
+          "minLesson": 1,
+          "labelCs": "Přítomný čas (L1)",
+          "value": "ich frage · du fragst · er/sie fragt · Sie fragen"
+        },
+        {
+          "minLesson": 2,
+          "labelCs": "Množné číslo (L2)",
+          "value": "wir fragen · ihr fragt · sie fragen"
+        },
+        {
+          "minLesson": 9,
+          "labelCs": "Perfektum (L9)",
+          "value": "hat gefragt"
+        }
+      ]
+    },
+    {
+      "id": "lex_antworten",
+      "lemma": "antworten",
+      "partOfSpeech": "sloveso",
+      "translationCs": "odpovídat",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "antworten",
+        "antworte",
+        "antwortest",
+        "antwortet",
+        "antwortete",
+        "geantwortet"
+      ],
+      "morphology": [
+        {
+          "minLesson": 1,
+          "labelCs": "Přítomný čas (L1)",
+          "value": "ich antworte · du antwortest · er/sie antwortet · Sie antworten"
+        },
+        {
+          "minLesson": 9,
+          "labelCs": "Perfektum (L9)",
+          "value": "hat geantwortet"
+        }
+      ]
+    },
+    {
+      "id": "lex_buchstabieren",
+      "lemma": "buchstabieren",
+      "partOfSpeech": "sloveso",
+      "translationCs": "hláskovat",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "buchstabieren",
+        "buchstabiere",
+        "buchstabierst",
+        "buchstabiert"
+      ],
+      "morphology": [
+        {
+          "minLesson": 1,
+          "labelCs": "Přítomný čas (L1)",
+          "value": "ich buchstabiere · du buchstabierst · er/sie buchstabiert · Sie buchstabieren"
+        },
+        {
+          "minLesson": 9,
+          "labelCs": "Perfektum (L9)",
+          "value": "hat buchstabiert (sloveso na -ieren bez ge-)"
+        }
+      ]
+    },
+    {
+      "id": "lex_schreiben",
+      "lemma": "schreiben",
+      "partOfSpeech": "sloveso",
+      "translationCs": "psát, napsat",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "schreiben",
+        "schreibe",
+        "schreibst",
+        "schreibt",
+        "schrieb",
+        "geschrieben"
+      ],
+      "morphology": [
+        {
+          "minLesson": 1,
+          "labelCs": "Přítomný čas (L1)",
+          "value": "ich schreibe · du schreibst · er/sie schreibt · Sie schreiben"
+        },
+        {
+          "minLesson": 9,
+          "labelCs": "Perfektum (L9)",
+          "value": "hat geschrieben"
+        },
+        {
+          "minLesson": 13,
+          "labelCs": "Präteritum (L13)",
+          "value": "schrieb"
+        }
       ]
     },
     {
@@ -98,11 +455,182 @@
       "partOfSpeech": "sloveso",
       "translationCs": "mluvit, hovořit",
       "introducedInLesson": 1,
-      "surfaceForms": ["sprechen", "spreche", "sprichst", "spricht", "sprach", "gesprochen"],
+      "surfaceForms": [
+        "sprechen",
+        "spreche",
+        "sprichst",
+        "spricht",
+        "sprach",
+        "gesprochen"
+      ],
       "morphology": [
-        { "minLesson": 1, "labelCs": "Přítomný čas", "value": "ich spreche · du sprichst · er/sie spricht · Sie sprechen" },
-        { "minLesson": 9, "labelCs": "Perfektum (L9)", "value": "hat gesprochen" },
-        { "minLesson": 13, "labelCs": "Präteritum (L13)", "value": "sprach" }
+        {
+          "minLesson": 1,
+          "labelCs": "Přítomný čas (L1)",
+          "value": "ich spreche · Sie sprechen (změna kmene v L6: du sprichst, er spricht)"
+        },
+        {
+          "minLesson": 9,
+          "labelCs": "Perfektum (L9)",
+          "value": "hat gesprochen"
+        },
+        {
+          "minLesson": 13,
+          "labelCs": "Präteritum (L13)",
+          "value": "sprach"
+        }
+      ]
+    },
+    {
+      "id": "lex_hoeren",
+      "lemma": "hören",
+      "partOfSpeech": "sloveso",
+      "translationCs": "poslouchat, slyšet",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "hören",
+        "höre",
+        "hörst",
+        "hört",
+        "gehört"
+      ],
+      "morphology": [
+        {
+          "minLesson": 1,
+          "labelCs": "Přítomný čas (L1)",
+          "value": "ich höre · du hörst · er/sie hört · Sie hören"
+        },
+        {
+          "minLesson": 9,
+          "labelCs": "Perfektum (L9)",
+          "value": "hat gehört"
+        }
+      ]
+    },
+    {
+      "id": "lex_lesen",
+      "lemma": "lesen",
+      "partOfSpeech": "sloveso",
+      "translationCs": "číst, přečíst",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "lesen",
+        "lese",
+        "liest",
+        "las",
+        "gelesen"
+      ],
+      "morphology": [
+        {
+          "minLesson": 1,
+          "labelCs": "Přítomný čas (L1)",
+          "value": "ich lese · Sie lesen (du/er liest)"
+        },
+        {
+          "minLesson": 9,
+          "labelCs": "Perfektum (L9)",
+          "value": "hat gelesen"
+        }
+      ]
+    },
+    {
+      "id": "lex_begruessen",
+      "lemma": "begrüßen",
+      "partOfSpeech": "sloveso",
+      "translationCs": "pozdravit, přivítat",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "begrüßen",
+        "begrüße",
+        "begrüßt"
+      ],
+      "morphology": [
+        {
+          "minLesson": 1,
+          "labelCs": "Přítomný čas (L1)",
+          "value": "ich begrüße · du begrüßt · er/sie begrüßt · Sie begrüßen"
+        }
+      ]
+    },
+    {
+      "id": "lex_gehen",
+      "lemma": "gehen",
+      "partOfSpeech": "sloveso",
+      "translationCs": "jít, chodit",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "gehen",
+        "gehe",
+        "gehst",
+        "geht",
+        "ging",
+        "gegangen"
+      ],
+      "morphology": [
+        {
+          "minLesson": 1,
+          "labelCs": "Přítomný čas (L1)",
+          "value": "ich gehe · du gehst · er/sie geht · Sie gehen"
+        },
+        {
+          "minLesson": 8,
+          "labelCs": "Perfektum (L8)",
+          "value": "ist gegangen"
+        },
+        {
+          "minLesson": 13,
+          "labelCs": "Präteritum (L13)",
+          "value": "ging"
+        }
+      ]
+    },
+    {
+      "id": "lex_nehmen",
+      "lemma": "nehmen",
+      "partOfSpeech": "sloveso",
+      "translationCs": "vzít, brát",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "nehmen",
+        "nehme",
+        "nimmst",
+        "nimmt",
+        "nahm",
+        "genommen"
+      ],
+      "morphology": [
+        {
+          "minLesson": 1,
+          "labelCs": "Přítomný čas (L1)",
+          "value": "ich nehme · Sie nehmen (du nimmst, er nimmt)"
+        },
+        {
+          "minLesson": 9,
+          "labelCs": "Perfektum (L9)",
+          "value": "hat genommen"
+        }
+      ]
+    },
+    {
+      "id": "lex_liegen",
+      "lemma": "liegen",
+      "partOfSpeech": "sloveso",
+      "translationCs": "ležet, nacházet se",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "liegen",
+        "liege",
+        "liegst",
+        "liegt",
+        "lag",
+        "gelegen"
+      ],
+      "morphology": [
+        {
+          "minLesson": 1,
+          "labelCs": "Přítomný čas (L1)",
+          "value": "es liegt (leží)"
+        }
       ]
     },
     {
@@ -111,10 +639,20 @@
       "partOfSpeech": "zájmeno",
       "translationCs": "já",
       "introducedInLesson": 1,
-      "surfaceForms": ["ich"],
+      "surfaceForms": [
+        "ich"
+      ],
       "morphology": [
-        { "minLesson": 4, "labelCs": "4. pád (Akkusativ)", "value": "mich" },
-        { "minLesson": 11, "labelCs": "3. pád (Dativ)", "value": "mir" }
+        {
+          "minLesson": 4,
+          "labelCs": "4. pád (Akkusativ)",
+          "value": "mich"
+        },
+        {
+          "minLesson": 11,
+          "labelCs": "3. pád (Dativ)",
+          "value": "mir"
+        }
       ]
     },
     {
@@ -123,10 +661,20 @@
       "partOfSpeech": "zájmeno",
       "translationCs": "ty",
       "introducedInLesson": 1,
-      "surfaceForms": ["du"],
+      "surfaceForms": [
+        "du"
+      ],
       "morphology": [
-        { "minLesson": 4, "labelCs": "4. pád (Akkusativ)", "value": "dich" },
-        { "minLesson": 11, "labelCs": "3. pád (Dativ)", "value": "dir" }
+        {
+          "minLesson": 4,
+          "labelCs": "4. pád (Akkusativ)",
+          "value": "dich"
+        },
+        {
+          "minLesson": 11,
+          "labelCs": "3. pád (Dativ)",
+          "value": "dir"
+        }
       ]
     },
     {
@@ -135,10 +683,37 @@
       "partOfSpeech": "zájmeno",
       "translationCs": "on",
       "introducedInLesson": 1,
-      "surfaceForms": ["er"],
+      "surfaceForms": [
+        "er"
+      ],
       "morphology": [
-        { "minLesson": 4, "labelCs": "4. pád (Akkusativ)", "value": "ihn" },
-        { "minLesson": 11, "labelCs": "3. pád (Dativ)", "value": "ihm" }
+        {
+          "minLesson": 4,
+          "labelCs": "4. pád (Akkusativ)",
+          "value": "ihn"
+        },
+        {
+          "minLesson": 11,
+          "labelCs": "3. pád (Dativ)",
+          "value": "ihm"
+        }
+      ]
+    },
+    {
+      "id": "lex_es",
+      "lemma": "es",
+      "partOfSpeech": "zájmeno",
+      "translationCs": "to, ono",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "es"
+      ],
+      "morphology": [
+        {
+          "minLesson": 4,
+          "labelCs": "4. pád (Akkusativ)",
+          "value": "es"
+        }
       ]
     },
     {
@@ -147,10 +722,21 @@
       "partOfSpeech": "zájmeno",
       "translationCs": "ona / oni / Vy (vykání s velkým S)",
       "introducedInLesson": 1,
-      "surfaceForms": ["sie", "ihr"],
+      "surfaceForms": [
+        "sie",
+        "ihr"
+      ],
       "morphology": [
-        { "minLesson": 2, "labelCs": "Osoby (L2)", "value": "sie (ona / oni) · ihr (vy více osobám) · Sie (vykání)" },
-        { "minLesson": 11, "labelCs": "3. pád (Dativ)", "value": "ihr (jí) · ihnen (jim) · Ihnen (Vám)" }
+        {
+          "minLesson": 2,
+          "labelCs": "Osoby (L2)",
+          "value": "sie (ona / oni) · ihr (vy více osobám) · Sie (vykání)"
+        },
+        {
+          "minLesson": 11,
+          "labelCs": "3. pád (Dativ)",
+          "value": "ihr (jí) · ihnen (jim) · Ihnen (Vám)"
+        }
       ]
     },
     {
@@ -159,10 +745,20 @@
       "partOfSpeech": "zájmeno",
       "translationCs": "my",
       "introducedInLesson": 2,
-      "surfaceForms": ["wir"],
+      "surfaceForms": [
+        "wir"
+      ],
       "morphology": [
-        { "minLesson": 2, "labelCs": "Časování", "value": "sloveso má koncovku -en (wir arbeiten)" },
-        { "minLesson": 11, "labelCs": "3./4. pád", "value": "uns" }
+        {
+          "minLesson": 2,
+          "labelCs": "Časování",
+          "value": "sloveso má koncovku -en (wir arbeiten)"
+        },
+        {
+          "minLesson": 11,
+          "labelCs": "3./4. pád",
+          "value": "uns"
+        }
       ]
     },
     {
@@ -171,9 +767,61 @@
       "partOfSpeech": "přivlastňovací zájmeno",
       "translationCs": "můj, moje",
       "introducedInLesson": 1,
-      "surfaceForms": ["mein", "meine", "meinen"],
+      "surfaceForms": [
+        "mein",
+        "meine",
+        "meinen"
+      ],
       "morphology": [
-        { "minLesson": 6, "labelCs": "Tvary v 1./4. pádě", "value": "mein (m/n) · meine (f/pl) · meinen (Akk. m)" }
+        {
+          "minLesson": 6,
+          "labelCs": "Tvary v 1./4. pádě",
+          "value": "mein (m/n) · meine (f/pl) · meinen (Akk. m)"
+        }
+      ]
+    },
+    {
+      "id": "lex_dein",
+      "lemma": "dein",
+      "partOfSpeech": "přivlastňovací zájmeno",
+      "translationCs": "tvůj, tvoje",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "dein",
+        "deine",
+        "deinen"
+      ]
+    },
+    {
+      "id": "lex_ihr_poss",
+      "lemma": "Ihr",
+      "partOfSpeech": "přivlastňovací zájmeno",
+      "translationCs": "Váš, Vaše (zdvořilé vykání)",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "ihre",
+        "ihren",
+        "ihrem"
+      ]
+    },
+    {
+      "id": "lex_das_dem",
+      "lemma": "das (ukazovací)",
+      "partOfSpeech": "zájmeno",
+      "translationCs": "to (Das ist… = To je…)",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "das"
+      ]
+    },
+    {
+      "id": "lex_man",
+      "lemma": "man",
+      "partOfSpeech": "zájmeno",
+      "translationCs": "všeobecný podmět („se“: Wie schreibt man…? = Jak se píše…?)",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "man"
       ]
     },
     {
@@ -182,7 +830,9 @@
       "partOfSpeech": "tázací zájmeno",
       "translationCs": "odkud",
       "introducedInLesson": 1,
-      "surfaceForms": ["woher"]
+      "surfaceForms": [
+        "woher"
+      ]
     },
     {
       "id": "lex_wie",
@@ -190,7 +840,9 @@
       "partOfSpeech": "tázací zájmeno",
       "translationCs": "jak, jaký",
       "introducedInLesson": 1,
-      "surfaceForms": ["wie"]
+      "surfaceForms": [
+        "wie"
+      ]
     },
     {
       "id": "lex_wer",
@@ -198,7 +850,9 @@
       "partOfSpeech": "tázací zájmeno",
       "translationCs": "kdo",
       "introducedInLesson": 1,
-      "surfaceForms": ["wer"]
+      "surfaceForms": [
+        "wer"
+      ]
     },
     {
       "id": "lex_was",
@@ -206,70 +860,19 @@
       "partOfSpeech": "tázací zájmeno",
       "translationCs": "co",
       "introducedInLesson": 1,
-      "surfaceForms": ["was"]
-    },
-    {
-      "id": "lex_aus",
-      "lemma": "aus",
-      "partOfSpeech": "předložka",
-      "translationCs": "z, ze (pojí se se 3. pádem)",
-      "introducedInLesson": 1,
-      "surfaceForms": ["aus"],
-      "morphology": [
-        { "minLesson": 11, "labelCs": "Pádová vazba", "value": "vždy se 3. pádem (Dativ)" }
+      "surfaceForms": [
+        "was"
       ]
     },
     {
-      "id": "lex_in",
-      "lemma": "in / im",
-      "partOfSpeech": "předložka",
-      "translationCs": "v, ve (im = in dem)",
+      "id": "lex_wo",
+      "lemma": "wo",
+      "partOfSpeech": "tázací zájmeno",
+      "translationCs": "kde",
       "introducedInLesson": 1,
-      "surfaceForms": ["in", "im"],
-      "morphology": [
-        { "minLesson": 5, "labelCs": "Místo", "value": "in Prag, im Büro (= in dem Büro)" },
-        { "minLesson": 12, "labelCs": "Wechselpräposition (L12)", "value": "Wo? + Dativ (im) · Wohin? + Akkusativ (ins)" }
+      "surfaceForms": [
+        "wo"
       ]
-    },
-    {
-      "id": "lex_als",
-      "lemma": "als",
-      "partOfSpeech": "spojka / částice",
-      "translationCs": "jako (povolání); než; když (minulost od L16)",
-      "introducedInLesson": 1,
-      "surfaceForms": ["als"]
-    },
-    {
-      "id": "lex_bei",
-      "lemma": "bei",
-      "partOfSpeech": "předložka",
-      "translationCs": "u (firmy), při",
-      "introducedInLesson": 1,
-      "surfaceForms": ["bei"]
-    },
-    {
-      "id": "lex_und",
-      "lemma": "und",
-      "partOfSpeech": "spojka",
-      "translationCs": "a",
-      "introducedInLesson": 1,
-      "surfaceForms": ["und"]
-    },
-    {
-      "id": "lex_oder",
-      "lemma": "oder",
-      "partOfSpeech": "spojka",
-      "translationCs": "nebo",
-      "introducedInLesson": 1,
-      "surfaceForms": ["oder"]
-    },
-    {
-      "id": "lex_aber",
-      "lemma": "aber",
-      "partOfSpeech": "spojka",
-      "translationCs": "ale",
-      "introducedInLesson": 1,
-      "surfaceForms": ["aber"]
     },
     {
       "id": "lex_artikel",
@@ -277,11 +880,28 @@
       "partOfSpeech": "určitý člen",
       "translationCs": "určitý člen (ten / ta / to / ti)",
       "introducedInLesson": 1,
-      "surfaceForms": ["der", "die", "das", "den", "dem"],
+      "surfaceForms": [
+        "der",
+        "die",
+        "den",
+        "dem"
+      ],
       "morphology": [
-        { "minLesson": 2, "labelCs": "1. pád (Nominativ)", "value": "der (m) · die (f) · das (n) · die (mn. č.)" },
-        { "minLesson": 3, "labelCs": "4. pád (Akkusativ)", "value": "den (m) · die (f) · das (n) · die (mn. č.)" },
-        { "minLesson": 11, "labelCs": "3. pád (Dativ)", "value": "dem (m/n) · der (f) · den (mn. č.)" }
+        {
+          "minLesson": 2,
+          "labelCs": "1. pád (Nominativ)",
+          "value": "der (m) · die (f) · das (n) · die (mn. č.)"
+        },
+        {
+          "minLesson": 3,
+          "labelCs": "4. pád (Akkusativ)",
+          "value": "den (m) · die (f) · das (n) · die (mn. č.)"
+        },
+        {
+          "minLesson": 11,
+          "labelCs": "3. pád (Dativ)",
+          "value": "dem (m/n) · der (f) · den (mn. č.)"
+        }
       ]
     },
     {
@@ -290,227 +910,1462 @@
       "partOfSpeech": "neurčitý člen",
       "translationCs": "jeden, nějaký (neurčitý člen)",
       "introducedInLesson": 1,
-      "surfaceForms": ["ein", "eine", "einen"],
+      "surfaceForms": [
+        "ein",
+        "eine",
+        "einen"
+      ],
       "morphology": [
-        { "minLesson": 3, "labelCs": "1. a 4. pád", "value": "Nom.: ein / eine / ein · Akk.: einen / eine / ein" }
+        {
+          "minLesson": 3,
+          "labelCs": "1. a 4. pád",
+          "value": "Nom.: ein / eine / ein · Akk.: einen / eine / ein"
+        }
       ]
     },
     {
-      "id": "lex_der_ingenieur",
-      "lemma": "Ingenieur",
+      "id": "lex_aus",
+      "lemma": "aus",
+      "partOfSpeech": "předložka",
+      "translationCs": "z, ze (původ, město/země)",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "aus"
+      ],
+      "morphology": [
+        {
+          "minLesson": 11,
+          "labelCs": "Pádová vazba",
+          "value": "vždy se 3. pádem (Dativ)"
+        }
+      ]
+    },
+    {
+      "id": "lex_in",
+      "lemma": "in / im",
+      "partOfSpeech": "předložka",
+      "translationCs": "v, ve (im = in dem)",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "in",
+        "im"
+      ],
+      "morphology": [
+        {
+          "minLesson": 5,
+          "labelCs": "Místo",
+          "value": "in Prag, im Büro (= in dem Büro)"
+        },
+        {
+          "minLesson": 12,
+          "labelCs": "Wechselpräposition",
+          "value": "Wo? + Dativ (im) · Wohin? + Akkusativ (ins)"
+        }
+      ]
+    },
+    {
+      "id": "lex_bei",
+      "lemma": "bei",
+      "partOfSpeech": "předložka",
+      "translationCs": "u (firmy), při",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "bei"
+      ]
+    },
+    {
+      "id": "lex_von",
+      "lemma": "von",
+      "partOfSpeech": "předložka",
+      "translationCs": "od, z (např. von Beruf = povoláním)",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "von"
+      ]
+    },
+    {
+      "id": "lex_als",
+      "lemma": "als",
+      "partOfSpeech": "spojka / částice",
+      "translationCs": "jako (povolání: als Ingenieur)",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "als"
+      ]
+    },
+    {
+      "id": "lex_fuer",
+      "lemma": "für",
+      "partOfSpeech": "předložka",
+      "translationCs": "pro",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "für"
+      ]
+    },
+    {
+      "id": "lex_und",
+      "lemma": "und",
+      "partOfSpeech": "spojka",
+      "translationCs": "a",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "und"
+      ]
+    },
+    {
+      "id": "lex_oder",
+      "lemma": "oder",
+      "partOfSpeech": "spojka",
+      "translationCs": "nebo",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "oder"
+      ]
+    },
+    {
+      "id": "lex_aber",
+      "lemma": "aber",
+      "partOfSpeech": "spojka",
+      "translationCs": "ale",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "aber"
+      ]
+    },
+    {
+      "id": "lex_der_name",
+      "lemma": "Name",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "jméno",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "name",
+        "namen"
+      ],
       "article": "der",
-      "plural": "die Ingenieure",
-      "partOfSpeech": "podstatné jméno",
-      "translationCs": "inženýr",
-      "introducedInLesson": 1,
-      "surfaceForms": ["ingenieur", "ingenieure", "ingenieurin", "maschinenbauingenieur", "bauingenieur", "maschinenbaustudent"],
+      "plural": "die Namen",
       "morphology": [
-        { "minLesson": 2, "labelCs": "Člen a mn. č. (L2)", "value": "der Ingenieur · mn. č. die Ingenieure · ž. r. die Ingenieurin" },
-        { "minLesson": 3, "labelCs": "4. pád (L3)", "value": "den Ingenieur" }
+        {
+          "minLesson": 2,
+          "labelCs": "1. pád a mn. č.",
+          "value": "der Name · mn. č. die Namen"
+        },
+        {
+          "minLesson": 13,
+          "labelCs": "n-Deklination (L13)",
+          "value": "den / dem Namen"
+        }
       ]
     },
     {
-      "id": "lex_der_informatiker",
-      "lemma": "Informatiker",
+      "id": "lex_der_vorname",
+      "lemma": "Vorname",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "křestní jméno",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "vorname",
+        "vornamen"
+      ],
       "article": "der",
-      "plural": "die Informatiker",
-      "partOfSpeech": "podstatné jméno",
-      "translationCs": "informatik",
-      "introducedInLesson": 1,
-      "surfaceForms": ["informatiker"],
+      "plural": "die Vornamen",
       "morphology": [
-        { "minLesson": 2, "labelCs": "Člen a mn. č. (L2)", "value": "der Informatiker · mn. č. die Informatiker" }
-      ]
-    },
-    {
-      "id": "lex_die_architektin",
-      "lemma": "Architektin",
-      "article": "die",
-      "plural": "die Architektinnen",
-      "partOfSpeech": "podstatné jméno",
-      "translationCs": "architektka (muž: der Architekt)",
-      "introducedInLesson": 1,
-      "surfaceForms": ["architektin", "architekt"],
-      "morphology": [
-        { "minLesson": 2, "labelCs": "Člen a mn. č. (L2)", "value": "die Architektin · mn. č. die Architektinnen" },
-        { "minLesson": 13, "labelCs": "n-Deklination (muž)", "value": "der Architekt, den/dem Architekten" }
-      ]
-    },
-    {
-      "id": "lex_der_praktikant",
-      "lemma": "Praktikant",
-      "article": "der",
-      "plural": "die Praktikanten",
-      "partOfSpeech": "podstatné jméno",
-      "translationCs": "stážista, praktikant",
-      "introducedInLesson": 1,
-      "surfaceForms": ["praktikant", "praktikanten"],
-      "morphology": [
-        { "minLesson": 2, "labelCs": "Člen a mn. č. (L2)", "value": "der Praktikant · mn. č. die Praktikanten" },
-        { "minLesson": 13, "labelCs": "n-Deklination (L13)", "value": "den / dem Praktikanten" }
+        {
+          "minLesson": 2,
+          "labelCs": "1. pád a mn. č.",
+          "value": "der Vorname · mn. č. die Vornamen"
+        }
       ]
     },
     {
       "id": "lex_der_familienname",
       "lemma": "Familienname",
-      "article": "der",
-      "plural": "die Familiennamen",
       "partOfSpeech": "podstatné jméno",
       "translationCs": "příjmení",
       "introducedInLesson": 1,
-      "surfaceForms": ["familienname", "name"],
+      "surfaceForms": [
+        "familienname",
+        "familiennamen"
+      ],
+      "article": "der",
+      "plural": "die Familiennamen",
       "morphology": [
-        { "minLesson": 2, "labelCs": "Člen a mn. č. (L2)", "value": "der (Familien)name · mn. č. die (Familien)namen" }
+        {
+          "minLesson": 2,
+          "labelCs": "1. pád a mn. č.",
+          "value": "der Familienname · mn. č. die Familiennamen"
+        }
+      ]
+    },
+    {
+      "id": "lex_der_firmenname",
+      "lemma": "Firmenname",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "název firmy",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "firmenname",
+        "firmennamen"
+      ],
+      "article": "der",
+      "plural": "die Firmennamen",
+      "morphology": [
+        {
+          "minLesson": 2,
+          "labelCs": "1. pád a mn. č.",
+          "value": "der Firmenname · mn. č. die Firmennamen"
+        }
       ]
     },
     {
       "id": "lex_frau",
       "lemma": "Frau",
-      "article": "die",
-      "plural": "die Frauen",
       "partOfSpeech": "podstatné jméno",
       "translationCs": "paní, žena",
       "introducedInLesson": 1,
-      "surfaceForms": ["frau"],
+      "surfaceForms": [
+        "frau",
+        "frauen"
+      ],
+      "article": "die",
+      "plural": "die Frauen",
       "morphology": [
-        { "minLesson": 2, "labelCs": "Člen a mn. č.", "value": "die Frau · mn. č. die Frauen" }
+        {
+          "minLesson": 2,
+          "labelCs": "1. pád a mn. č.",
+          "value": "die Frau · mn. č. die Frauen"
+        }
       ]
     },
     {
       "id": "lex_herr",
       "lemma": "Herr",
-      "article": "der",
-      "plural": "die Herren",
       "partOfSpeech": "podstatné jméno",
       "translationCs": "pan",
       "introducedInLesson": 1,
-      "surfaceForms": ["herr", "herren"],
+      "surfaceForms": [
+        "herr",
+        "herrn",
+        "herren"
+      ],
+      "article": "der",
+      "plural": "die Herren",
       "morphology": [
-        { "minLesson": 2, "labelCs": "Člen a mn. č.", "value": "der Herr · mn. č. die Herren" },
-        { "minLesson": 13, "labelCs": "n-Deklination (L13)", "value": "den / dem Herrn" }
+        {
+          "minLesson": 2,
+          "labelCs": "1. pád a mn. č.",
+          "value": "der Herr · mn. č. die Herren"
+        },
+        {
+          "minLesson": 13,
+          "labelCs": "n-Deklination (L13)",
+          "value": "den / dem Herrn"
+        }
+      ]
+    },
+    {
+      "id": "lex_der_ingenieur",
+      "lemma": "Ingenieur",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "inženýr (ž. r. die Ingenieurin)",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "ingenieur",
+        "ingenieure",
+        "ingenieurin",
+        "ingenieurinnen",
+        "maschinenbauingenieur"
+      ],
+      "article": "der",
+      "plural": "die Ingenieure",
+      "morphology": [
+        {
+          "minLesson": 2,
+          "labelCs": "Člen a mn. č. (L2)",
+          "value": "der Ingenieur · mn. č. die Ingenieure · ž. r. die Ingenieurin"
+        },
+        {
+          "minLesson": 3,
+          "labelCs": "4. pád (L3)",
+          "value": "den Ingenieur"
+        }
+      ]
+    },
+    {
+      "id": "lex_der_bauingenieur",
+      "lemma": "Bauingenieur",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "stavební inženýr (ž. r. die Bauingenieurin)",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "bauingenieur",
+        "bauingenieurin"
+      ],
+      "article": "der",
+      "plural": "die Bauingenieure",
+      "morphology": [
+        {
+          "minLesson": 2,
+          "labelCs": "Člen a mn. č. (L2)",
+          "value": "der Bauingenieur · mn. č. die Bauingenieure"
+        }
+      ]
+    },
+    {
+      "id": "lex_der_informatiker",
+      "lemma": "Informatiker",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "informatik (ž. r. die Informatikerin)",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "informatiker",
+        "informatikerin",
+        "informatikerinnen"
+      ],
+      "article": "der",
+      "plural": "die Informatiker",
+      "morphology": [
+        {
+          "minLesson": 2,
+          "labelCs": "Člen a mn. č. (L2)",
+          "value": "der Informatiker · mn. č. die Informatiker · ž. r. die Informatikerin"
+        }
+      ]
+    },
+    {
+      "id": "lex_die_architektin",
+      "lemma": "Architektin",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "architektka (muž: der Architekt)",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "architektin",
+        "architektinnen",
+        "architekt",
+        "architekten"
+      ],
+      "article": "die",
+      "plural": "die Architektinnen",
+      "morphology": [
+        {
+          "minLesson": 2,
+          "labelCs": "Člen a mn. č. (L2)",
+          "value": "der Architekt / die Architektin · mn. č. die Architekten / Architektinnen"
+        },
+        {
+          "minLesson": 13,
+          "labelCs": "n-Deklination (muž)",
+          "value": "den / dem Architekten"
+        }
+      ]
+    },
+    {
+      "id": "lex_der_praktikant",
+      "lemma": "Praktikant",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "stážista, praktikant (ž. r. die Praktikantin)",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "praktikant",
+        "praktikanten",
+        "praktikantin",
+        "praktikantinnen"
+      ],
+      "article": "der",
+      "plural": "die Praktikanten",
+      "morphology": [
+        {
+          "minLesson": 2,
+          "labelCs": "Člen a mn. č. (L2)",
+          "value": "der Praktikant · mn. č. die Praktikanten · ž. r. die Praktikantin"
+        },
+        {
+          "minLesson": 13,
+          "labelCs": "n-Deklination (L13)",
+          "value": "den / dem Praktikanten"
+        }
+      ]
+    },
+    {
+      "id": "lex_der_personalreferent",
+      "lemma": "Personalreferent",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "personální referent (ž. r. die Personalreferentin)",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "personalreferent",
+        "personalreferenten",
+        "personalreferentin"
+      ],
+      "article": "der",
+      "plural": "die Personalreferenten",
+      "morphology": [
+        {
+          "minLesson": 2,
+          "labelCs": "Člen a mn. č. (L2)",
+          "value": "der Personalreferent · ž. r. die Personalreferentin"
+        },
+        {
+          "minLesson": 13,
+          "labelCs": "n-Deklination (L13)",
+          "value": "den / dem Personalreferenten"
+        }
+      ]
+    },
+    {
+      "id": "lex_der_partner",
+      "lemma": "Partner",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "partner (ž. r. die Partnerin)",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "partner",
+        "partnerin",
+        "partnerinnen"
+      ],
+      "article": "der",
+      "plural": "die Partner",
+      "morphology": [
+        {
+          "minLesson": 2,
+          "labelCs": "Člen a mn. č. (L2)",
+          "value": "der Partner · die Partnerin"
+        }
+      ]
+    },
+    {
+      "id": "lex_der_mentor",
+      "lemma": "Mentor",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "mentor, poradce (ž. r. die Mentorin)",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "mentor",
+        "mentoren",
+        "mentorin"
+      ],
+      "article": "der",
+      "plural": "die Mentoren",
+      "morphology": [
+        {
+          "minLesson": 2,
+          "labelCs": "Člen a mn. č. (L2)",
+          "value": "der Mentor · mn. č. die Mentoren · ž. r. die Mentorin"
+        }
       ]
     },
     {
       "id": "lex_die_kollegin",
       "lemma": "Kollegin",
-      "article": "die",
-      "plural": "die Kolleginnen",
       "partOfSpeech": "podstatné jméno",
       "translationCs": "kolegyně (kolega: der Kollege)",
       "introducedInLesson": 1,
-      "surfaceForms": ["kollegin", "kollege"],
+      "surfaceForms": [
+        "kollegin",
+        "kollege",
+        "kollegen"
+      ],
+      "article": "die",
+      "plural": "die Kolleginnen",
       "morphology": [
-        { "minLesson": 2, "labelCs": "Člen a mn. č.", "value": "die Kollegin / der Kollege" }
+        {
+          "minLesson": 2,
+          "labelCs": "Člen a mn. č.",
+          "value": "die Kollegin / der Kollege · mn. č. die Kollegen"
+        }
       ]
+    },
+    {
+      "id": "lex_der_beruf",
+      "lemma": "Beruf",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "povolání, profese",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "beruf",
+        "berufe"
+      ],
+      "article": "der",
+      "plural": "die Berufe",
+      "morphology": [
+        {
+          "minLesson": 2,
+          "labelCs": "Člen a mn. č. (L2)",
+          "value": "der Beruf · mn. č. die Berufe"
+        }
+      ]
+    },
+    {
+      "id": "lex_die_funktion",
+      "lemma": "Funktion",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "funkce, pracovní pozice",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "funktion",
+        "funktionen"
+      ],
+      "article": "die",
+      "plural": "die Funktionen",
+      "morphology": [
+        {
+          "minLesson": 2,
+          "labelCs": "Člen a mn. č. (L2)",
+          "value": "die Funktion · mn. č. die Funktionen"
+        }
+      ]
+    },
+    {
+      "id": "lex_der_titel",
+      "lemma": "Titel",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "titul",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "titel"
+      ],
+      "article": "der",
+      "plural": "die Titel",
+      "morphology": [
+        {
+          "minLesson": 2,
+          "labelCs": "Člen a mn. č. (L2)",
+          "value": "der Titel · mn. č. die Titel"
+        }
+      ]
+    },
+    {
+      "id": "lex_der_designer",
+      "lemma": "Designer",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "designér / konstruktér vzhledu",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "designer",
+        "designerin"
+      ],
+      "article": "der",
+      "plural": "die Designer"
+    },
+    {
+      "id": "lex_der_lehrer",
+      "lemma": "Lehrer",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "učitel / lektor",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "lehrer",
+        "lehrerin"
+      ],
+      "article": "der",
+      "plural": "die Lehrer"
+    },
+    {
+      "id": "lex_der_arzt",
+      "lemma": "Arzt",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "lékař / lékařka",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "arzt",
+        "ärztin"
+      ],
+      "article": "der",
+      "plural": "die Ärzte"
+    },
+    {
+      "id": "lex_der_sekretaer",
+      "lemma": "Sekretär",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "tajemník / sekretářka",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "sekretär",
+        "sekretärin"
+      ],
+      "article": "der",
+      "plural": "die Sekretäre"
     },
     {
       "id": "lex_das_buero",
       "lemma": "Büro",
-      "article": "das",
-      "plural": "die Büros",
       "partOfSpeech": "podstatné jméno",
       "translationCs": "kancelář",
       "introducedInLesson": 1,
-      "surfaceForms": ["büro", "konstruktionsbüro"],
+      "surfaceForms": [
+        "büro",
+        "büros",
+        "konstruktionsbüro"
+      ],
+      "article": "das",
+      "plural": "die Büros",
       "morphology": [
-        { "minLesson": 2, "labelCs": "Člen a mn. č.", "value": "das Büro · mn. č. die Büros" }
+        {
+          "minLesson": 2,
+          "labelCs": "Člen a mn. č.",
+          "value": "das Büro · mn. č. die Büros"
+        }
       ]
     },
     {
-      "id": "lex_die_schweiz",
-      "lemma": "Schweiz",
-      "article": "die",
-      "partOfSpeech": "vlastní jméno",
-      "translationCs": "Švýcarsko (po aus -> aus der Schweiz)",
+      "id": "lex_das_cafe",
+      "lemma": "Café",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "kavárna",
       "introducedInLesson": 1,
-      "surfaceForms": ["schweiz"],
+      "surfaceForms": [
+        "café",
+        "cafés"
+      ],
+      "article": "das",
+      "plural": "die Cafés",
       "morphology": [
-        { "minLesson": 1, "labelCs": "Předložka aus", "value": "aus der Schweiz" }
+        {
+          "minLesson": 2,
+          "labelCs": "Člen a mn. č.",
+          "value": "das Café · mn. č. die Cafés"
+        }
+      ]
+    },
+    {
+      "id": "lex_der_raum",
+      "lemma": "Raum",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "místnost",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "raum",
+        "räume"
+      ],
+      "article": "der",
+      "plural": "die Räume",
+      "morphology": [
+        {
+          "minLesson": 2,
+          "labelCs": "Člen a mn. č.",
+          "value": "der Raum · mn. č. die Räume"
+        }
+      ]
+    },
+    {
+      "id": "lex_das_gespraech",
+      "lemma": "Gespräch",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "rozhovor",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "gespräch",
+        "gespräche"
+      ],
+      "article": "das",
+      "plural": "die Gespräche",
+      "morphology": [
+        {
+          "minLesson": 2,
+          "labelCs": "Člen a mn. č.",
+          "value": "das Gespräch · mn. č. die Gespräche"
+        }
+      ]
+    },
+    {
+      "id": "lex_die_visitenkarte",
+      "lemma": "Visitenkarte",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "vizitka",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "visitenkarte",
+        "visitenkarten"
+      ],
+      "article": "die",
+      "plural": "die Visitenkarten",
+      "morphology": [
+        {
+          "minLesson": 2,
+          "labelCs": "Člen a mn. č.",
+          "value": "die Visitenkarte · mn. č. die Visitenkarten"
+        }
+      ]
+    },
+    {
+      "id": "lex_die_stadt",
+      "lemma": "Stadt",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "město",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "stadt",
+        "städte"
+      ],
+      "article": "die",
+      "plural": "die Städte",
+      "morphology": [
+        {
+          "minLesson": 2,
+          "labelCs": "Člen a mn. č.",
+          "value": "die Stadt · mn. č. die Städte"
+        }
+      ]
+    },
+    {
+      "id": "lex_die_strasse",
+      "lemma": "Straße",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "ulice",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "straße",
+        "straßen",
+        "industriestraße",
+        "hochschulstraße"
+      ],
+      "article": "die",
+      "plural": "die Straßen",
+      "morphology": [
+        {
+          "minLesson": 2,
+          "labelCs": "Člen a mn. č.",
+          "value": "die Straße · mn. č. die Straßen"
+        }
+      ]
+    },
+    {
+      "id": "lex_die_hausnummer",
+      "lemma": "Hausnummer",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "číslo domu",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "hausnummer",
+        "hausnummern"
+      ],
+      "article": "die",
+      "plural": "die Hausnummern",
+      "morphology": [
+        {
+          "minLesson": 2,
+          "labelCs": "Člen a mn. č.",
+          "value": "die Hausnummer · mn. č. die Hausnummern"
+        }
+      ]
+    },
+    {
+      "id": "lex_die_postleitzahl",
+      "lemma": "Postleitzahl",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "poštovní směrovací číslo (PSČ)",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "postleitzahl",
+        "postleitzahlen"
+      ],
+      "article": "die",
+      "plural": "die Postleitzahlen",
+      "morphology": [
+        {
+          "minLesson": 2,
+          "labelCs": "Člen a mn. č.",
+          "value": "die Postleitzahl · mn. č. die Postleitzahlen"
+        }
+      ]
+    },
+    {
+      "id": "lex_die_telefonnummer",
+      "lemma": "Telefonnummer",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "telefonní číslo",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "telefonnummer",
+        "telefonnummern",
+        "nummer"
+      ],
+      "article": "die",
+      "plural": "die Telefonnummern",
+      "morphology": [
+        {
+          "minLesson": 2,
+          "labelCs": "Člen a mn. č.",
+          "value": "die Telefonnummer · mn. č. die Telefonnummern"
+        }
+      ]
+    },
+    {
+      "id": "lex_die_mobilfunknummer",
+      "lemma": "Mobilfunknummer",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "číslo mobilního telefonu",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "mobilfunknummer",
+        "mobilfunknummern",
+        "mobil"
+      ],
+      "article": "die",
+      "plural": "die Mobilfunknummern"
+    },
+    {
+      "id": "lex_die_adresse",
+      "lemma": "Adresse",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "adresa",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "adresse",
+        "adressen"
+      ],
+      "article": "die",
+      "plural": "die Adressen"
+    },
+    {
+      "id": "lex_die_email_adresse",
+      "lemma": "E-Mail-Adresse",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "e-mailová adresa",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "e",
+        "mail",
+        "email"
+      ],
+      "article": "die",
+      "plural": "die E-Mail-Adressen"
+    },
+    {
+      "id": "lex_die_zahl",
+      "lemma": "Zahl",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "číslo, počet",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "zahl",
+        "zahlen"
+      ],
+      "article": "die",
+      "plural": "die Zahlen",
+      "morphology": [
+        {
+          "minLesson": 2,
+          "labelCs": "Člen a mn. č.",
+          "value": "die Zahl · mn. č. die Zahlen"
+        }
+      ]
+    },
+    {
+      "id": "lex_die_abkuerzung",
+      "lemma": "Abkürzung",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "zkratka",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "abkürzung",
+        "abkürzungen"
+      ],
+      "article": "die",
+      "plural": "die Abkürzungen"
+    },
+    {
+      "id": "lex_die_frage",
+      "lemma": "Frage",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "otázka",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "frage",
+        "fragen"
+      ],
+      "article": "die",
+      "plural": "die Fragen"
+    },
+    {
+      "id": "lex_die_antwort",
+      "lemma": "Antwort",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "odpověď",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "antwort",
+        "antworten"
+      ],
+      "article": "die",
+      "plural": "die Antworten"
+    },
+    {
+      "id": "lex_das_wort",
+      "lemma": "Wort",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "slovo",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "wort",
+        "wörter"
+      ],
+      "article": "das",
+      "plural": "die Wörter"
+    },
+    {
+      "id": "lex_der_satz",
+      "lemma": "Satz",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "věta",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "satz",
+        "sätze"
+      ],
+      "article": "der",
+      "plural": "die Sätze"
+    },
+    {
+      "id": "lex_das_alphabet",
+      "lemma": "Alphabet",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "abeceda",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "alphabet"
+      ],
+      "article": "das",
+      "plural": "die Alphabete"
+    },
+    {
+      "id": "lex_der_kurs",
+      "lemma": "Kurs",
+      "partOfSpeech": "podstatné jméno",
+      "translationCs": "kurz",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "kurs",
+        "kurse"
+      ],
+      "article": "der",
+      "plural": "die Kurse"
+    },
+    {
+      "id": "lex_zahlen_0_10",
+      "lemma": "null – zehn (čísla 0–10)",
+      "partOfSpeech": "číslovka",
+      "translationCs": "0 null · 1 eins · 2 zwei/zwo · 3 drei · 4 vier · 5 fünf · 6 sechs · 7 sieben · 8 acht · 9 neun · 10 zehn",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "null",
+        "eins",
+        "zwei",
+        "zwo",
+        "drei",
+        "vier",
+        "fünf",
+        "sechs",
+        "sieben",
+        "acht",
+        "neun",
+        "zehn"
       ]
     },
     {
       "id": "lex_tschechien",
       "lemma": "Tschechien",
       "partOfSpeech": "vlastní jméno",
-      "translationCs": "Česko",
+      "translationCs": "Česko (bez členu: aus Tschechien)",
       "introducedInLesson": 1,
-      "surfaceForms": ["tschechien"]
+      "surfaceForms": [
+        "tschechien",
+        "tschechisch"
+      ]
     },
     {
       "id": "lex_deutschland",
       "lemma": "Deutschland",
       "partOfSpeech": "vlastní jméno",
-      "translationCs": "Německo",
+      "translationCs": "Německo (bez členu: aus Deutschland)",
       "introducedInLesson": 1,
-      "surfaceForms": ["deutschland"]
+      "surfaceForms": [
+        "deutschland",
+        "deutsch"
+      ]
     },
     {
       "id": "lex_oesterreich",
       "lemma": "Österreich",
       "partOfSpeech": "vlastní jméno",
-      "translationCs": "Rakousko",
+      "translationCs": "Rakousko (bez členu: aus Österreich)",
       "introducedInLesson": 1,
-      "surfaceForms": ["österreich"]
+      "surfaceForms": [
+        "österreich"
+      ]
+    },
+    {
+      "id": "lex_die_schweiz",
+      "lemma": "Schweiz",
+      "partOfSpeech": "vlastní jméno",
+      "translationCs": "Švýcarsko (s členem: aus der Schweiz)",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "schweiz"
+      ],
+      "article": "die",
+      "morphology": [
+        {
+          "minLesson": 1,
+          "labelCs": "Předložka aus",
+          "value": "aus der Schweiz"
+        }
+      ]
+    },
+    {
+      "id": "lex_die_slowakei",
+      "lemma": "Slowakei",
+      "partOfSpeech": "vlastní jméno",
+      "translationCs": "Slovensko (s členem: aus der Slowakei)",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "slowakei"
+      ],
+      "article": "die",
+      "morphology": [
+        {
+          "minLesson": 1,
+          "labelCs": "Předložka aus",
+          "value": "aus der Slowakei"
+        }
+      ]
+    },
+    {
+      "id": "lex_frankreich",
+      "lemma": "Frankreich",
+      "partOfSpeech": "vlastní jméno",
+      "translationCs": "Francie (aus Frankreich)",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "frankreich"
+      ]
+    },
+    {
+      "id": "lex_italien",
+      "lemma": "Italien",
+      "partOfSpeech": "vlastní jméno",
+      "translationCs": "Itálie (aus Italien)",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "italien"
+      ]
+    },
+    {
+      "id": "lex_polen",
+      "lemma": "Polen",
+      "partOfSpeech": "vlastní jméno",
+      "translationCs": "Polsko (aus Polen)",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "polen"
+      ]
+    },
+    {
+      "id": "lex_spanien",
+      "lemma": "Spanien",
+      "partOfSpeech": "vlastní jméno",
+      "translationCs": "Španělsko (aus Spanien)",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "spanien"
+      ]
+    },
+    {
+      "id": "lex_japan",
+      "lemma": "Japan",
+      "partOfSpeech": "vlastní jméno",
+      "translationCs": "Japonsko (aus Japan)",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "japan"
+      ]
+    },
+    {
+      "id": "lex_england",
+      "lemma": "England",
+      "partOfSpeech": "vlastní jméno",
+      "translationCs": "Anglie (aus England)",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "england"
+      ]
+    },
+    {
+      "id": "lex_china",
+      "lemma": "China",
+      "partOfSpeech": "vlastní jméno",
+      "translationCs": "Čína (aus China)",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "china"
+      ]
+    },
+    {
+      "id": "lex_die_tuerkei",
+      "lemma": "Türkei",
+      "partOfSpeech": "vlastní jméno",
+      "translationCs": "Turecko (aus der Türkei)",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "türkei"
+      ],
+      "article": "die",
+      "morphology": [
+        {
+          "minLesson": 1,
+          "labelCs": "Předložka aus",
+          "value": "aus der Türkei"
+        }
+      ]
+    },
+    {
+      "id": "lex_die_usa",
+      "lemma": "USA (pl.)",
+      "partOfSpeech": "vlastní jméno",
+      "translationCs": "USA (aus den USA)",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "usa"
+      ],
+      "article": "die",
+      "morphology": [
+        {
+          "minLesson": 1,
+          "labelCs": "Předložka aus",
+          "value": "aus den USA"
+        }
+      ]
+    },
+    {
+      "id": "lex_die_niederlande",
+      "lemma": "Niederlande (pl.)",
+      "partOfSpeech": "vlastní jméno",
+      "translationCs": "Nizozemsko (aus den Niederlanden)",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "niederlande",
+        "niederlanden"
+      ],
+      "article": "die",
+      "morphology": [
+        {
+          "minLesson": 1,
+          "labelCs": "Předložka aus",
+          "value": "aus den Niederlanden"
+        }
+      ]
+    },
+    {
+      "id": "lex_der_iran_irak",
+      "lemma": "Irak / Iran",
+      "partOfSpeech": "vlastní jméno",
+      "translationCs": "Irák / Írán (aus dem Irak / Iran)",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "irak",
+        "iran"
+      ],
+      "article": "der"
+    },
+    {
+      "id": "lex_europa",
+      "lemma": "Europa",
+      "partOfSpeech": "vlastní jméno",
+      "translationCs": "Evropa",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "europa",
+        "asien",
+        "amerika",
+        "afrika",
+        "australien"
+      ]
     },
     {
       "id": "lex_mesta",
-      "lemma": "Prag / Brünn / Wien / München / Berlin",
+      "lemma": "Prag / Brünn / Wien / München / Berlin / Zürich / Linz / Pilsen / Dresden / Hamburg / Stuttgart / Basel",
       "partOfSpeech": "vlastní jméno",
-      "translationCs": "Praha / Brno / Vídeň / Mnichov / Berlín",
+      "translationCs": "Praha / Brno / Vídeň / Mnichov / Berlín / Curych / Linec / Plzeň / Drážďany / Hamburk / Stuttgart / Basilej",
       "introducedInLesson": 1,
-      "surfaceForms": ["prag", "brünn", "wien", "münchen", "berlin"]
+      "surfaceForms": [
+        "prag",
+        "brünn",
+        "wien",
+        "münchen",
+        "berlin",
+        "zürich",
+        "linz",
+        "pilsen",
+        "dresden",
+        "hamburg",
+        "stuttgart",
+        "basel",
+        "pressburg"
+      ]
     },
     {
-      "id": "lex_misc_l1",
-      "lemma": "heute / hier / jetzt / bitte / beruflich / sehr / angenehm",
-      "partOfSpeech": "příslovce / fráze",
-      "translationCs": "dnes / zde / nyní / prosím / profesně / velmi / těší mě",
+      "id": "lex_beruflich",
+      "lemma": "beruflich",
+      "partOfSpeech": "příslovce",
+      "translationCs": "profesně, pracovně",
       "introducedInLesson": 1,
-      "surfaceForms": ["heute", "hier", "jetzt", "bitte", "beruflich", "sehr", "angenehm", "auf", "wiedersehen", "wiederhören", "vielen", "dank", "und", "ja", "an", "čvut", "š", "škoda"]
+      "surfaceForms": [
+        "beruflich"
+      ]
     },
     {
-      "id": "lex_jmena",
-      "lemma": "Osobní jména a firmy",
-      "partOfSpeech": "vlastní jméno",
-      "translationCs": "jméno / příjmení osoby či podniku",
+      "id": "lex_ja_nein",
+      "lemma": "ja / nein",
+      "partOfSpeech": "částice",
+      "translationCs": "ano / ne",
       "introducedInLesson": 1,
-      "surfaceForms": ["lukas", "weber", "könig", "novák", "nováková", "svoboda", "svobodová", "petra", "anna", "tomáš", "jan", "horák", "král", "marek", "petr"]
+      "surfaceForms": [
+        "ja",
+        "nein"
+      ]
+    },
+    {
+      "id": "lex_hier",
+      "lemma": "hier",
+      "partOfSpeech": "příslovce",
+      "translationCs": "zde, tady",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "hier"
+      ]
+    },
+    {
+      "id": "lex_heute",
+      "lemma": "heute",
+      "partOfSpeech": "příslovce",
+      "translationCs": "dnes",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "heute"
+      ]
+    },
+    {
+      "id": "lex_jetzt",
+      "lemma": "jetzt",
+      "partOfSpeech": "příslovce",
+      "translationCs": "nyní, teď",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "jetzt"
+      ]
+    },
+    {
+      "id": "lex_noch_einmal",
+      "lemma": "noch einmal",
+      "partOfSpeech": "příslovce",
+      "translationCs": "ještě jednou",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "noch",
+        "einmal"
+      ]
+    },
+    {
+      "id": "lex_richtig_falsch",
+      "lemma": "richtig / falsch",
+      "partOfSpeech": "přídavné jméno",
+      "translationCs": "správný / chybný",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "richtig",
+        "falsch"
+      ]
+    },
+    {
+      "id": "lex_formell_informell",
+      "lemma": "formell / informell",
+      "partOfSpeech": "přídavné jméno",
+      "translationCs": "formální / neformální",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "formell",
+        "informell"
+      ]
+    },
+    {
+      "id": "lex_sehr",
+      "lemma": "sehr",
+      "partOfSpeech": "příslovce",
+      "translationCs": "velmi",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "sehr"
+      ]
+    },
+    {
+      "id": "lex_oft",
+      "lemma": "oft",
+      "partOfSpeech": "příslovce",
+      "translationCs": "často",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "oft"
+      ]
+    },
+    {
+      "id": "lex_alles",
+      "lemma": "alles",
+      "partOfSpeech": "zájmeno",
+      "translationCs": "všechno, vše",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "alles"
+      ]
+    },
+    {
+      "id": "lex_gross",
+      "lemma": "groß / gut / schnell / zusammen",
+      "partOfSpeech": "přídavné jméno / příslovce",
+      "translationCs": "velký / dobrý (dobře) / rychlý (rychle) / společně",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "groß",
+        "gut",
+        "schnell",
+        "zusammen"
+      ]
+    },
+    {
+      "id": "lex_email_symbole",
+      "lemma": "Punkt / at / minus / Unterstrich",
+      "partOfSpeech": "podstatné jméno / symbol",
+      "translationCs": "tečka (.) / zavináč (@) / pomlčka (-) / podtržítko (_)",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "punkt",
+        "at",
+        "minus",
+        "unterstrich",
+        "schrägstrich",
+        "de",
+        "cz",
+        "com",
+        "ch"
+      ]
+    },
+    {
+      "id": "lex_jmena_cz_de",
+      "lemma": "Česká a německá vlastní jména",
+      "partOfSpeech": "vlastní jméno",
+      "translationCs": "křestní jméno nebo příjmení osoby",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "tomáš",
+        "novák",
+        "novak",
+        "nováková",
+        "petra",
+        "svoboda",
+        "svobodová",
+        "lukáš",
+        "lukas",
+        "dvořák",
+        "dvorak",
+        "dvořáková",
+        "anna",
+        "král",
+        "králová",
+        "martin",
+        "marek",
+        "klára",
+        "horák",
+        "horáková",
+        "jakub",
+        "veselý",
+        "tereza",
+        "černá",
+        "černý",
+        "jan",
+        "stefan",
+        "weber",
+        "katrin",
+        "könig",
+        "tobias",
+        "braun",
+        "sabine",
+        "bauer",
+        "daniel",
+        "huber",
+        "eva",
+        "gruber",
+        "florian",
+        "meier",
+        "laura",
+        "keller"
+      ]
+    },
+    {
+      "id": "lex_firmy_original",
+      "lemma": "Názvy firem a institucí",
+      "partOfSpeech": "vlastní jméno",
+      "translationCs": "název podniku nebo technické univerzity",
+      "introducedInLesson": 1,
+      "surfaceForms": [
+        "techmech",
+        "alpenantrieb",
+        "vltavacad",
+        "rheinturbinen",
+        "nordgetriebe",
+        "bohemiatools",
+        "čvut",
+        "gmbh"
+      ]
     },
     {
       "id": "lex_die_firma",
       "lemma": "Firma",
-      "article": "die",
-      "plural": "die Firmen",
       "partOfSpeech": "podstatné jméno",
       "translationCs": "firma, podnik",
       "introducedInLesson": 2,
-      "surfaceForms": ["firma", "firmen"],
+      "surfaceForms": [
+        "firma",
+        "firmen"
+      ],
+      "article": "die",
+      "plural": "die Firmen",
       "morphology": [
-        { "minLesson": 2, "labelCs": "Člen a mn. č. (L2)", "value": "die Firma · mn. č. die Firmen" },
-        { "minLesson": 11, "labelCs": "3. pád (L11)", "value": "der Firma · mn. č. den Firmen" }
+        {
+          "minLesson": 2,
+          "labelCs": "Člen a mn. č. (L2)",
+          "value": "die Firma · mn. č. die Firmen"
+        },
+        {
+          "minLesson": 11,
+          "labelCs": "3. pád (L11)",
+          "value": "der Firma · mn. č. den Firmen"
+        }
       ]
     },
     {
       "id": "lex_das_team",
       "lemma": "Team",
-      "article": "das",
-      "plural": "die Teams",
       "partOfSpeech": "podstatné jméno",
       "translationCs": "tým",
       "introducedInLesson": 2,
-      "surfaceForms": ["team", "teams"],
+      "surfaceForms": [
+        "team",
+        "teams"
+      ],
+      "article": "das",
+      "plural": "die Teams",
       "morphology": [
-        { "minLesson": 2, "labelCs": "Člen a mn. č. (L2)", "value": "das Team · mn. č. die Teams" },
-        { "minLesson": 11, "labelCs": "3. pád (L11)", "value": "dem Team" }
+        {
+          "minLesson": 2,
+          "labelCs": "Člen a mn. č. (L2)",
+          "value": "das Team · mn. č. die Teams"
+        },
+        {
+          "minLesson": 11,
+          "labelCs": "3. pád (L11)",
+          "value": "dem Team"
+        }
       ]
-    },
-    {
-      "id": "lex_gross",
-      "lemma": "groß / gut / zusammen",
-      "partOfSpeech": "přídavné jméno / příslovce",
-      "translationCs": "velký / dobrý (dobře) / společně",
-      "introducedInLesson": 2,
-      "surfaceForms": ["groß", "gut", "zusammen"]
     }
   ]
 }

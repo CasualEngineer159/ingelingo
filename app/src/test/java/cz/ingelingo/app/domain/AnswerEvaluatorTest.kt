@@ -1,5 +1,7 @@
 package cz.ingelingo.app.domain
 
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -86,5 +88,49 @@ class AnswerEvaluatorTest {
             extraOverrides = listOf("Zdravím, jmenuji se Lukas")
         )
         assertTrue(withOverride is EvaluationResult.Correct)
+    }
+
+    @Test
+    fun evaluatesSpeakingWithCaseFoldingDiacriticsAndHypotheses() {
+        assertTrue(
+            AnswerEvaluator.evaluateSpeaking(
+                recognizedHypotheses = listOf("guten tag ich heisse tomas"),
+                targetCandidates = listOf("Guten Tag, ich heiße Tomáš!")
+            )
+        )
+        assertTrue(
+            AnswerEvaluator.evaluateSpeaking(
+                recognizedHypotheses = listOf("ich komme aus oesterreich", "ich komme aus österreich"),
+                targetCandidates = listOf("Ich komme aus Österreich.")
+            )
+        )
+        assertFalse(
+            AnswerEvaluator.evaluateSpeaking(
+                recognizedHypotheses = listOf("ich komme aus deutschland"),
+                targetCandidates = listOf("Ich komme aus Tschechien.")
+            )
+        )
+        assertFalse(
+            AnswerEvaluator.evaluateSpeaking(
+                recognizedHypotheses = listOf("   "),
+                targetCandidates = listOf("Hallo")
+            )
+        )
+    }
+
+    @Test
+    fun extractsSpeakingTargetsFromVocabDisplayFormats() {
+        assertEquals(
+            listOf("der Ingenieur", "Ingenieur"),
+            AnswerEvaluator.extractSpeakingTargetsFromVocabDisplay("der Ingenieur (-e)")
+        )
+        assertEquals(
+            listOf("kommen", "kommen aus"),
+            AnswerEvaluator.extractSpeakingTargetsFromVocabDisplay("kommen (aus)")
+        )
+        assertEquals(
+            listOf("Vielen Dank!", "Danke!"),
+            AnswerEvaluator.extractSpeakingTargetsFromVocabDisplay("Vielen Dank! / Danke!")
+        )
     }
 }

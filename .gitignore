@@ -36,3 +36,7 @@ secrets.properties
 # Blender backups
 *.blend1
 *.blend2
+
+# Python tooling
+__pycache__/
+*.pyc

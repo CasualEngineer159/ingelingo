@@ -207,6 +207,9 @@ data class Exercise(
     val isIntroStep: Boolean
         get() = type == ExerciseType.VOCAB_INTRO || type == ExerciseType.GRAMMAR_INTRO
 
+    val isNonPunitiveStep: Boolean
+        get() = isIntroStep || type == ExerciseType.SPEAKING
+
     val isOpenTypedExercise: Boolean
         get() = when (type) {
             ExerciseType.TRANSLATION,

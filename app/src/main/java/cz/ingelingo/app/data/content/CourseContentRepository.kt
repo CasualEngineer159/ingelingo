@@ -191,7 +191,7 @@ class CourseContentRepository(
      * Builds a test-out exercise list for [lessonId]. Uses curated `testOutExercises` when present,
      * otherwise collects balanced non-intro steps across subchapters.
      */
-    fun buildTestOutExercises(lessonId: String, maxCount: Int = 18): List<ExerciseWithContext> {
+    fun buildTestOutExercises(lessonId: String, maxCount: Int = 22): List<ExerciseWithContext> {
         val lesson = loadLesson(lessonId) ?: return emptyList()
         if (lesson.testOutExercises.isNotEmpty()) {
             val tentId = lesson.subchapters.lastOrNull()?.id ?: "${lesson.id}_e"
@@ -208,7 +208,7 @@ class CourseContentRepository(
         val buckets = lesson.subchapters.map { sub ->
             sub.passes.asReversed()
                 .flatMap { it.resolvedSteps() }
-                .filter { !it.isIntroStep }
+                .filter { !it.isNonPunitiveStep }
                 .map { ex ->
                     ExerciseWithContext(
                         lessonId = lesson.id,

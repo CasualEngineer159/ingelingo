@@ -1,14 +1,21 @@
 package cz.ingelingo.app.ui
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Settings
@@ -25,6 +32,7 @@ import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
@@ -37,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -58,7 +67,9 @@ import cz.ingelingo.app.domain.PronunciationSpeaker
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import cz.ingelingo.app.ui.common.FeedbackDialog
+import cz.ingelingo.app.ui.learn.MountainMapSavedState
 import cz.ingelingo.app.ui.learn.MountainMapScreen
+import cz.ingelingo.app.ui.learn.mountain3d.Mountain3DSceneData
 import cz.ingelingo.app.ui.practice.PracticeScreen
 import cz.ingelingo.app.ui.reference.GrammarDetailDialog
 import cz.ingelingo.app.ui.reference.ReferenceScreen
@@ -136,6 +147,8 @@ fun IngeLingoApp(container: AppContainer) {
     var activeGrammar by remember { mutableStateOf<GrammarSection?>(null) }
     var showGeneralFeedbackDialog by remember { mutableStateOf(false) }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    var mountainSceneData by remember { mutableStateOf<Mountain3DSceneData?>(null) }
+    var savedMapState by remember { mutableStateOf(MountainMapSavedState()) }
 
     var updateState by remember { mutableStateOf<UpdateUiState>(UpdateUiState.Idle) }
     var downloadJob by remember { mutableStateOf<Job?>(null) }
@@ -398,23 +411,41 @@ fun IngeLingoApp(container: AppContainer) {
                 onAbort = { activeSession = null }
             )
         } else {
+            BackHandler(enabled = activeGrammar == null && drawerState.isOpen) {
+                scope.launch { drawerState.close() }
+            }
+            BackHandler(enabled = activeGrammar == null && !drawerState.isOpen && currentTab != MainTab.LEARN) {
+                currentTab = MainTab.LEARN
+            }
+
             ModalNavigationDrawer(
                 drawerState = drawerState,
-                gesturesEnabled = currentTab != MainTab.LEARN,
+                gesturesEnabled = currentTab != MainTab.LEARN || drawerState.isOpen,
                 drawerContent = {
                     ModalDrawerSheet {
-                        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
-                            Text(
-                                text = if (BuildConfig.DEBUG) "IngeLingo Debug" else "IngeLingo",
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "Výška ${progress.currentAltitudeMeters} / ${progress.summitAltitudeMeters} m · ${progress.climberRank.titleCs}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 20.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = if (BuildConfig.DEBUG) "IngeLingo Debug" else "IngeLingo",
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "Výška ${progress.currentAltitudeMeters} / ${progress.summitAltitudeMeters} m · ${progress.climberRank.titleCs}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            IconButton(onClick = { scope.launch { drawerState.close() } }) {
+                                Icon(Icons.Filled.Close, contentDescription = "Zavřít nabídku")
+                            }
                         }
                         HorizontalDivider()
                         Spacer(modifier = Modifier.height(8.dp))
@@ -460,6 +491,10 @@ fun IngeLingoApp(container: AppContainer) {
                         skyTheme = settings.skyTheme,
                         navigationMode = settings.mountainNavigationMode,
                         themeMode = ThemeMode.LIGHT,
+                        preloadedScene = mountainSceneData,
+                        onSceneLoaded = { mountainSceneData = it },
+                        savedState = savedMapState,
+                        onSaveState = { savedMapState = it },
                         onOpenDrawer = { scope.launch { drawerState.open() } },
                         onStartPass = { lesson, sub, pass, isCooldown, effectiveXp ->
                             activeSession = SessionMode.Subchapter(
@@ -504,6 +539,16 @@ fun IngeLingoApp(container: AppContainer) {
                                 navigationIcon = {
                                     IconButton(onClick = { scope.launch { drawerState.open() } }) {
                                         Icon(Icons.Filled.Menu, contentDescription = "Otevřít menu")
+                                    }
+                                },
+                                actions = {
+                                    TextButton(onClick = { currentTab = MainTab.LEARN }) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                            contentDescription = null
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text("Zpět na horu")
                                     }
                                 }
                             )

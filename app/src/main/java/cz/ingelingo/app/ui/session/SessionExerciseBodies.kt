@@ -52,11 +52,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
@@ -69,7 +71,14 @@ import cz.ingelingo.app.data.model.LexiconEntry
 import cz.ingelingo.app.data.model.ListeningMode
 import cz.ingelingo.app.data.model.MatchingPair
 import cz.ingelingo.app.data.model.ReadingSubMode
+import cz.ingelingo.app.domain.AnswerEvaluator
 import cz.ingelingo.app.ui.common.ClickableGermanText
+
+private sealed interface VocabMicFeedback {
+    data class Matched(val recognized: String) : VocabMicFeedback
+    data class Retry(val recognized: String) : VocabMicFeedback
+    data class Info(val message: String) : VocabMicFeedback
+}
 
 @Composable
 internal fun VocabIntroBody(
@@ -82,6 +91,93 @@ internal fun VocabIntroBody(
     warmupChecked: Boolean,
     onSelectWarmupOption: (Int) -> Unit
 ) {
+    val context = LocalContext.current
+    var listeningCardIndex by remember(exercise.id) { mutableStateOf<Int?>(null) }
+    var pendingCardIndex by remember(exercise.id) { mutableStateOf<Int?>(null) }
+    val cardFeedback = remember(exercise.id) { mutableStateMapOf<Int, VocabMicFeedback>() }
+
+    val recognizer = remember {
+        if (SpeechRecognizer.isRecognitionAvailable(context)) {
+            SpeechRecognizer.createSpeechRecognizer(context)
+        } else {
+            null
+        }
+    }
+
+    DisposableEffect(recognizer) {
+        onDispose { recognizer?.destroy() }
+    }
+
+    fun startCardSpeech(idx: Int) {
+        val card = exercise.vocabCards.getOrNull(idx) ?: return
+        val sr = recognizer
+        if (sr == null) {
+            cardFeedback[idx] = VocabMicFeedback.Info(
+                "Rozpoznávání řeči není na tomto zařízení dostupné — můžeš pokračovat bez postihu."
+            )
+            return
+        }
+        sr.cancel()
+        sr.setRecognitionListener(object : RecognitionListener {
+            override fun onReadyForSpeech(params: Bundle?) {
+                listeningCardIndex = idx
+                cardFeedback.remove(idx)
+            }
+            override fun onBeginningOfSpeech() {}
+            override fun onRmsChanged(rmsdB: Float) {}
+            override fun onBufferReceived(buffer: ByteArray?) {}
+            override fun onEndOfSpeech() {
+                if (listeningCardIndex == idx) listeningCardIndex = null
+            }
+            override fun onError(error: Int) {
+                if (listeningCardIndex == idx) listeningCardIndex = null
+                cardFeedback[idx] = VocabMicFeedback.Info(
+                    "Rozpoznání se nepovedlo — zkus to znovu nebo pokračuj dál (nebere karabinky)."
+                )
+            }
+            override fun onResults(results: Bundle?) {
+                if (listeningCardIndex == idx) listeningCardIndex = null
+                val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
+                val first = matches.firstOrNull().orEmpty()
+                if (first.isBlank()) {
+                    cardFeedback[idx] = VocabMicFeedback.Info("Nic nebylo rozpoznáno — zkus to znovu.")
+                    return
+                }
+                val targets = buildList {
+                    addAll(AnswerEvaluator.extractSpeakingTargetsFromVocabDisplay(card.germanDisplay))
+                    card.exampleDe?.takeIf { it.isNotBlank() }?.let { add(it) }
+                }
+                if (AnswerEvaluator.evaluateSpeaking(matches, targets)) {
+                    cardFeedback[idx] = VocabMicFeedback.Matched(first)
+                } else {
+                    cardFeedback[idx] = VocabMicFeedback.Retry(first)
+                }
+            }
+            override fun onPartialResults(partialResults: Bundle?) {}
+            override fun onEvent(eventType: Int, params: Bundle?) {}
+        })
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "de-DE")
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+        }
+        sr.startListening(intent)
+    }
+
+    val permLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val idx = pendingCardIndex
+        pendingCardIndex = null
+        if (idx != null) {
+            if (granted) {
+                startCardSpeech(idx)
+            } else {
+                cardFeedback[idx] = VocabMicFeedback.Info("Oprávnění mikrofonu zamítnuto.")
+            }
+        }
+    }
+
     exercise.introNoteCs?.takeIf { it.isNotBlank() }?.let { note ->
         Text(
             text = note,
@@ -90,7 +186,15 @@ internal fun VocabIntroBody(
         )
     }
 
-    exercise.vocabCards.forEach { card ->
+    Text(
+        text = "Tip: U každého slovíčka si můžeš mikrofonem dobrovolně vyzkoušet výslovnost (bez ztráty karabinek).",
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.primary
+    )
+
+    exercise.vocabCards.forEachIndexed { idx, card ->
+        val feedback = cardFeedback[idx]
+        val isListeningHere = listeningCardIndex == idx
         ElevatedCard(
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth()
@@ -124,7 +228,55 @@ internal fun VocabIntroBody(
                         IconButton(onClick = { onSpeak(card.germanDisplay, 0.7f) }) {
                             Icon(Icons.Filled.SlowMotionVideo, contentDescription = "Pomalu")
                         }
+                        IconButton(
+                            onClick = {
+                                if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                                    PackageManager.PERMISSION_GRANTED
+                                ) {
+                                    startCardSpeech(idx)
+                                } else {
+                                    pendingCardIndex = idx
+                                    permLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                }
+                            }
+                        ) {
+                            Icon(
+                                imageVector = if (feedback is VocabMicFeedback.Matched) {
+                                    Icons.Filled.CheckCircle
+                                } else {
+                                    Icons.Filled.Mic
+                                },
+                                contentDescription = "Vyzkoušet výslovnost",
+                                tint = when {
+                                    isListeningHere -> MaterialTheme.colorScheme.primary
+                                    feedback is VocabMicFeedback.Matched -> Color(0xFF15803D)
+                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            )
+                        }
                     }
+                }
+                if (isListeningHere) {
+                    Text(
+                        text = "Poslouchám německy… vyslov slovíčko.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                } else if (feedback != null) {
+                    val (msg, tint) = when (feedback) {
+                        is VocabMicFeedback.Matched ->
+                            "✓ Výborně! („${feedback.recognized}“)" to Color(0xFF15803D)
+                        is VocabMicFeedback.Retry ->
+                            "Rozpoznáno: „${feedback.recognized}“ — zkus to ještě jednou (nebere karabinky)." to MaterialTheme.colorScheme.onSurfaceVariant
+                        is VocabMicFeedback.Info ->
+                            feedback.message to MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                    Text(
+                        text = msg,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = tint
+                    )
                 }
                 if (!card.exampleDe.isNullOrBlank()) {
                     HorizontalDivider()
@@ -836,13 +988,15 @@ internal fun SpeakingBody(
     onWordClick: (String, LexiconEntry?) -> Unit,
     onSpeak: (String, Float) -> Unit,
     recognizedText: TextFieldValue,
+    retryHint: String?,
     locked: Boolean,
     onRecognizedTextChange: (TextFieldValue) -> Unit,
-    onSwitchToFallback: () -> Unit
+    onSpeechHypotheses: (List<String>) -> Unit,
+    onSkipSpeaking: () -> Unit
 ) {
     val context = LocalContext.current
-    var isListening by remember { mutableStateOf(false) }
-    var sttStatus by remember { mutableStateOf<String?>(null) }
+    var isListening by remember(exercise.id) { mutableStateOf(false) }
+    var sttStatus by remember(exercise.id) { mutableStateOf<String?>(null) }
 
     val recognizer = remember {
         if (SpeechRecognizer.isRecognitionAvailable(context)) {
@@ -859,9 +1013,10 @@ internal fun SpeakingBody(
     fun startSpeechRecognition() {
         val sr = recognizer
         if (sr == null) {
-            sttStatus = "Rozpoznávání řeči není na tomto zařízení dostupné — můžeš větu přepsat níže nebo použít náhradní úlohu."
+            sttStatus = "Rozpoznávání řeči není na tomto zařízení dostupné — můžeš větu zapsat níže nebo klepnout na Přeskočit."
             return
         }
+        sr.cancel()
         sr.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) {
                 isListening = true
@@ -875,7 +1030,7 @@ internal fun SpeakingBody(
             }
             override fun onError(error: Int) {
                 isListening = false
-                sttStatus = "Rozpoznání se nepovedlo (kód $error). Zkus to znovu nebo klepni na „Teď nemohu mluvit“."
+                sttStatus = "Rozpoznání se nepovedlo (kód $error). Zkus to znovu nebo klepni na Přeskočit."
             }
             override fun onResults(results: Bundle?) {
                 isListening = false
@@ -884,8 +1039,9 @@ internal fun SpeakingBody(
                 if (first.isNotBlank()) {
                     onRecognizedTextChange(TextFieldValue(first, TextRange(first.length)))
                     sttStatus = "Rozpoznáno: „$first“"
+                    onSpeechHypotheses(matches)
                 } else {
-                    sttStatus = "Nic nebylo rozpoznáno."
+                    sttStatus = "Nic nebylo rozpoznáno — zkus to znovu nebo klepni na Přeskočit."
                 }
             }
             override fun onPartialResults(partialResults: Bundle?) {}
@@ -905,8 +1061,22 @@ internal fun SpeakingBody(
         if (granted) {
             startSpeechRecognition()
         } else {
-            sttStatus = "Oprávnění mikrofonu zamítnuto. Můžeš použít „Teď nemohu mluvit“."
+            sttStatus = "Oprávnění mikrofonu zamítnuto. Můžeš úlohu bez postihu přeskočit."
         }
+    }
+
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            text = "Procvičování výslovnosti · bez ztráty karabinek · lze kdykoliv přeskočit",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+        )
     }
 
     Surface(
@@ -943,6 +1113,21 @@ internal fun SpeakingBody(
         }
     }
 
+    if (retryHint != null && !locked) {
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.65f),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = retryHint,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                modifier = Modifier.padding(12.dp)
+            )
+        }
+    }
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -964,11 +1149,11 @@ internal fun SpeakingBody(
             Spacer(modifier = Modifier.width(6.dp))
             Text(if (isListening) "Poslouchám…" else "Mluvit německy")
         }
-        if (exercise.speakingFallback != null && !locked) {
-            OutlinedButton(onClick = onSwitchToFallback) {
+        if (!locked) {
+            OutlinedButton(onClick = onSkipSpeaking) {
                 Icon(Icons.Filled.MicOff, contentDescription = null)
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("Teď nemohu mluvit")
+                Text("Přeskočit")
             }
         }
     }

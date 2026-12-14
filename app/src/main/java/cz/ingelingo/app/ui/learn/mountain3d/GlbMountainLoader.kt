@@ -36,6 +36,13 @@ data class FlagClothBatch(
     val slicesBySubchapterId: Map<String, Pair<Int, Int>>
 )
 
+data class TentPartBatch(
+    val positions: FloatArray,
+    val normals: FloatArray,
+    val indices: IntArray,
+    val slicesBySubchapterId: Map<String, Pair<Int, Int>>
+)
+
 data class TrailDotsBatch(
     val positions: FloatArray,
     val normals: FloatArray,
@@ -186,6 +193,8 @@ data class Mountain3DSceneData(
     val trailSamples: List<TrailSample3D>,
     val nodes: List<Mountain3DNode>,
     val flagClothBatch: FlagClothBatch? = null,
+    val tentBaseBatch: TentPartBatch? = null,
+    val tentRoofBatch: TentPartBatch? = null,
     val trailDotsBatch: TrailDotsBatch? = null
 ) {
     fun sampleTrailAt(progress: Float): TrailSample3D {
@@ -408,12 +417,16 @@ object GlbMountainLoader {
         val peak = Vec3(peakX, peakY, peakZ)
         val trailSamples = buildTrailSamples(peak, heightfield)
         val baseNodes = buildNodes(catalog, trailSamples, heightfield)
-        val (nodes, flagClothBatch) = alignNodesWithBlenderMarkers(baseNodes, meshes)
+        val aligned = alignNodesWithBlenderMarkers(baseNodes, meshes)
+        val nodes = aligned.nodes
+        val flagClothBatch = aligned.flagClothBatch
         val trailDotsBatch = buildTrailDotsBatch(meshes, trailSamples)
         val baseRadius = max(maxX - minX, maxZ - minZ) * 0.55f
 
         val staticMeshes = meshes.filterNot { mesh ->
             (mesh.name.contains("Subchapter_Flags_Decor") && mesh.materialName == "Mat_Flag_Cloth") ||
+                (mesh.name.contains("Checkpoint_Tents_Decor") &&
+                    (mesh.materialName == "Mat_Tent_Body" || mesh.materialName == "Mat_Tent_Roof")) ||
                 mesh.name.contains("Trail_Dots_Decor")
         }
 
@@ -426,6 +439,8 @@ object GlbMountainLoader {
             trailSamples = trailSamples,
             nodes = nodes,
             flagClothBatch = flagClothBatch,
+            tentBaseBatch = aligned.tentBaseBatch,
+            tentRoofBatch = aligned.tentRoofBatch,
             trailDotsBatch = trailDotsBatch
         )
     }
@@ -1022,30 +1037,153 @@ object GlbMountainLoader {
         return result
     }
 
+    private data class AlignedMarkers(
+        val nodes: List<Mountain3DNode>,
+        val flagClothBatch: FlagClothBatch?,
+        val tentBaseBatch: TentPartBatch?,
+        val tentRoofBatch: TentPartBatch?
+    )
+
+    private class MeshBatchAccumulator {
+        val positions = ArrayList<Float>()
+        val normals = ArrayList<Float>()
+        val indices = ArrayList<Int>()
+        val slices = HashMap<String, Pair<Int, Int>>()
+
+        fun appendTriangle(island: SpatialIsland, triStartIdx: Int) {
+            val vBase = positions.size / 3
+            for (k in 0 until 3) {
+                val origV = island.indices[triStartIdx + k]
+                val pOff = origV * 3
+                positions.add(island.positions[pOff])
+                positions.add(island.positions[pOff + 1])
+                positions.add(island.positions[pOff + 2])
+                normals.add(island.normals[pOff])
+                normals.add(island.normals[pOff + 1])
+                normals.add(island.normals[pOff + 2])
+                indices.add(vBase + k)
+            }
+        }
+
+        fun appendIsland(island: SpatialIsland) {
+            val vBase = positions.size / 3
+            for (v in island.positions) positions.add(v)
+            for (n in island.normals) normals.add(n)
+            for (id in island.indices) indices.add(vBase + id)
+        }
+    }
+
     private fun alignNodesWithBlenderMarkers(
         baseNodes: List<Mountain3DNode>,
         meshes: List<MountainMeshData>
-    ): Pair<List<Mountain3DNode>, FlagClothBatch?> {
+    ): AlignedMarkers {
         val updated = baseNodes.toMutableList()
 
-        // 1. Align 16 checkpoint nodes (E) to Checkpoint_Tents_Decor clusters
-        val tentClusters = extractTentClusters(meshes)
+        // 1. Align 16 checkpoint nodes (E) & split tent geometry into base (podsada) and roof+gables
+        val tentBodyMesh = meshes.firstOrNull {
+            it.name.contains("Checkpoint_Tents_Decor") && it.materialName == "Mat_Tent_Body"
+        }
+        val tentRoofMesh = meshes.firstOrNull {
+            it.name.contains("Checkpoint_Tents_Decor") && it.materialName == "Mat_Tent_Roof"
+        }
         val tentNodeIndices = updated.indices.filter { updated[it].isPlateau }
-        if (tentClusters.isNotEmpty() && tentNodeIndices.isNotEmpty()) {
-            val match = greedyNearestMatch(
-                tentNodeIndices.map { updated[it].position },
-                tentClusters.map { it.first }
-            )
-            tentNodeIndices.forEachIndexed { localIdx, nodeIdx ->
-                val ci = match[localIdx]
-                if (ci >= 0) {
-                    val (center, minY, maxY) = tentClusters[ci]
-                    val prev = updated[nodeIdx]
-                    updated[nodeIdx] = prev.copy(
-                        position = Vec3(center.x, (minY + maxY) * 0.5f, center.z),
-                        labelAnchor = Vec3(center.x, maxY + 0.14f, center.z),
-                        normal = Vec3(0f, 1f, 0f)
+        var tentBaseBatch: TentPartBatch? = null
+        var tentRoofBatch: TentPartBatch? = null
+
+        if (tentBodyMesh != null && tentRoofMesh != null && tentNodeIndices.isNotEmpty()) {
+            val bodyIslands = extractSpatialIslands(tentBodyMesh)
+            val roofIslands = extractSpatialIslands(tentRoofMesh)
+            if (bodyIslands.isNotEmpty() && roofIslands.isNotEmpty()) {
+                val matchBody = greedyNearestMatch(
+                    tentNodeIndices.map { updated[it].position },
+                    bodyIslands.map { Vec3(it.cx, it.cy, it.cz) }
+                )
+                val matchedBodyIndices = matchBody.map { it.coerceAtLeast(0) }
+                val matchRoof = greedyNearestMatch(
+                    matchedBodyIndices.map { bi ->
+                        val b = bodyIslands[bi]
+                        Vec3(b.cx, b.cy, b.cz)
+                    },
+                    roofIslands.map { Vec3(it.cx, it.cy, it.cz) }
+                )
+
+                val baseAcc = MeshBatchAccumulator()
+                val roofAcc = MeshBatchAccumulator()
+
+                tentNodeIndices.forEachIndexed { localIdx, nodeIdx ->
+                    val bi = matchBody[localIdx]
+                    val ri = matchRoof[localIdx]
+                    if (bi >= 0 && ri >= 0) {
+                        val bodyIsl = bodyIslands[bi]
+                        val roofIsl = roofIslands[ri]
+                        val prev = updated[nodeIdx]
+
+                        val splitY = bodyIsl.minY + (bodyIsl.maxY - bodyIsl.minY) * 0.55f
+                        val baseIdxStart = baseAcc.indices.size
+                        val roofIdxStart = roofAcc.indices.size
+
+                        var t = 0
+                        while (t + 2 < bodyIsl.indices.size) {
+                            val y0 = bodyIsl.positions[bodyIsl.indices[t] * 3 + 1]
+                            val y1 = bodyIsl.positions[bodyIsl.indices[t + 1] * 3 + 1]
+                            val y2 = bodyIsl.positions[bodyIsl.indices[t + 2] * 3 + 1]
+                            if (maxOf(y0, y1, y2) <= splitY) {
+                                baseAcc.appendTriangle(bodyIsl, t)
+                            } else {
+                                roofAcc.appendTriangle(bodyIsl, t)
+                            }
+                            t += 3
+                        }
+                        roofAcc.appendIsland(roofIsl)
+
+                        baseAcc.slices[prev.subchapterId] = baseIdxStart to (baseAcc.indices.size - baseIdxStart)
+                        roofAcc.slices[prev.subchapterId] = roofIdxStart to (roofAcc.indices.size - roofIdxStart)
+
+                        val minY = min(bodyIsl.minY, roofIsl.minY)
+                        val maxY = max(bodyIsl.maxY, roofIsl.maxY)
+                        updated[nodeIdx] = prev.copy(
+                            position = Vec3(bodyIsl.cx, (minY + maxY) * 0.5f, bodyIsl.cz),
+                            labelAnchor = Vec3(bodyIsl.cx, maxY + 0.14f, bodyIsl.cz),
+                            normal = Vec3(0f, 1f, 0f)
+                        )
+                    }
+                }
+
+                if (baseAcc.indices.isNotEmpty()) {
+                    tentBaseBatch = TentPartBatch(
+                        positions = baseAcc.positions.toFloatArray(),
+                        normals = baseAcc.normals.toFloatArray(),
+                        indices = baseAcc.indices.toIntArray(),
+                        slicesBySubchapterId = baseAcc.slices
                     )
+                }
+                if (roofAcc.indices.isNotEmpty()) {
+                    tentRoofBatch = TentPartBatch(
+                        positions = roofAcc.positions.toFloatArray(),
+                        normals = roofAcc.normals.toFloatArray(),
+                        indices = roofAcc.indices.toIntArray(),
+                        slicesBySubchapterId = roofAcc.slices
+                    )
+                }
+            }
+        } else {
+            val tentClusters = extractTentClusters(meshes)
+            if (tentClusters.isNotEmpty() && tentNodeIndices.isNotEmpty()) {
+                val match = greedyNearestMatch(
+                    tentNodeIndices.map { updated[it].position },
+                    tentClusters.map { it.first }
+                )
+                tentNodeIndices.forEachIndexed { localIdx, nodeIdx ->
+                    val ci = match[localIdx]
+                    if (ci >= 0) {
+                        val (center, minY, maxY) = tentClusters[ci]
+                        val prev = updated[nodeIdx]
+                        updated[nodeIdx] = prev.copy(
+                            position = Vec3(center.x, (minY + maxY) * 0.5f, center.z),
+                            labelAnchor = Vec3(center.x, maxY + 0.14f, center.z),
+                            normal = Vec3(0f, 1f, 0f)
+                        )
+                    }
                 }
             }
         }
@@ -1095,7 +1233,12 @@ object GlbMountainLoader {
                 }
             }
         }
-        return updated to batch
+        return AlignedMarkers(
+            nodes = updated,
+            flagClothBatch = batch,
+            tentBaseBatch = tentBaseBatch,
+            tentRoofBatch = tentRoofBatch
+        )
     }
 
     private fun buildTrailDotsBatch(

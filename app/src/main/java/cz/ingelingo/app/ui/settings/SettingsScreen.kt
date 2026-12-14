@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -38,6 +39,7 @@ import cz.ingelingo.app.data.local.MountainNavigationMode
 import cz.ingelingo.app.data.local.UserSettings
 import cz.ingelingo.app.domain.AppErrorLogger
 import cz.ingelingo.app.domain.SkyTheme
+import cz.ingelingo.app.ui.common.CountdownConfirmDialog
 import cz.ingelingo.app.update.UpdateUiState
 
 /** Application settings screen: daily goal, mountain view/sky, feedback, optional AI judge, and Debug Simulator. */
@@ -67,6 +69,7 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     var workerDraft by remember(settings.workerBaseUrl) { mutableStateOf(settings.workerBaseUrl) }
+    var showResetProgressConfirm by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -274,13 +277,26 @@ fun SettingsScreen(
                     ) {
                         Text("Nastavit L1 na odrolené Zlato (+ odemkne L2)")
                     }
-                    Spacer(modifier = Modifier.height(6.dp))
-                    OutlinedButton(
-                        onClick = onDebugResetAll,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Resetovat lokální progres")
-                    }
+                }
+            }
+        }
+
+        item {
+            SettingsCard(title = "Správa dat") {
+                Text(
+                    text = "Veškerý postup je uložený lokálně v tomto telefonu. Smazáním začneš od nuly.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = { showResetProgressConfirm = true },
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Smazat veškerý postup")
                 }
             }
         }
@@ -335,6 +351,22 @@ fun SettingsScreen(
                 )
             }
         }
+    }
+
+    if (showResetProgressConfirm) {
+        CountdownConfirmDialog(
+            title = "Smazat veškerý postup?",
+            message = "Tato akce nevratně vymaže všechny splněné lekce, úrovně vlajek a stanů, získané XP, denní sérii, bivaky i uložené chyby. Opravdu chceš začít úplně od nuly?",
+            confirmLabel = "Smazat postup",
+            dismissLabel = "Zrušit",
+            countdownSeconds = 5,
+            isDestructive = true,
+            onConfirm = {
+                showResetProgressConfirm = false
+                onDebugResetAll()
+            },
+            onDismiss = { showResetProgressConfirm = false }
+        )
     }
 }
 

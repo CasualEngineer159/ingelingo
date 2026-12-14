@@ -7,6 +7,7 @@ import cz.ingelingo.app.data.model.ListeningMode
 import cz.ingelingo.app.data.model.ReadingSubMode
 import cz.ingelingo.app.data.model.TranslationDirection
 import cz.ingelingo.app.data.repository.StreakCalculator
+import cz.ingelingo.app.domain.AnswerEvaluator
 import cz.ingelingo.app.ui.learn.mountain3d.Camera3DState
 import cz.ingelingo.app.ui.learn.mountain3d.GlbMountainLoader
 import cz.ingelingo.app.ui.learn.mountain3d.Mountain3DCamera
@@ -59,6 +60,20 @@ class CourseContentValidationTest {
         val flagBatch = scene3d.flagClothBatch
         assertNotNull("Expected 64 flag cloth slices extracted from GLB", flagBatch)
         assertEquals(64, flagBatch!!.slicesBySubchapterId.size)
+        val tentBaseBatch = scene3d.tentBaseBatch
+        assertNotNull("Expected 16 tent base slices extracted from GLB", tentBaseBatch)
+        assertEquals(16, tentBaseBatch!!.slicesBySubchapterId.size)
+        assertTrue(
+            "Expected 24 indices (8 triangles) per tent podsada",
+            tentBaseBatch.slicesBySubchapterId.values.all { it.second == 24 }
+        )
+        val tentRoofBatch = scene3d.tentRoofBatch
+        assertNotNull("Expected 16 tent roof slices extracted from GLB", tentRoofBatch)
+        assertEquals(16, tentRoofBatch!!.slicesBySubchapterId.size)
+        assertTrue(
+            "Expected 18 indices (6 triangles) per tent roof+gables",
+            tentRoofBatch.slicesBySubchapterId.values.all { it.second == 18 }
+        )
         val dotsBatch = scene3d.trailDotsBatch
         assertNotNull("Expected subtle trail dots batch extracted from GLB", dotsBatch)
         assertTrue("Expected trail dots before L15", dotsBatch!!.dotProgresses.size > 100)
@@ -112,9 +127,36 @@ class CourseContentValidationTest {
                 viewWidthPx = 1080f,
                 viewHeightPx = 2424f
             )
+            val matWithSheet = Mountain3DCamera.compute(
+                scene = scene3d,
+                state = Camera3DState(
+                    closeupBlend = 1f,
+                    closeupSheetFraction = 1f,
+                    useLessonPose = true,
+                    lessonTarget = pose.target,
+                    lessonAzimuthRad = pose.azimuthRad,
+                    lessonElevationRad = pose.elevationRad,
+                    lessonDistance = pose.distance
+                ),
+                viewWidthPx = 1080f,
+                viewHeightPx = 2424f
+            )
             scene3d.nodes.filter { it.lessonNumber == lessonNum }.forEach { n ->
                 val proj = Mountain3DCamera.projectToScreen(n.labelAnchor, mat, 1080f, 2424f)
                 assertTrue("Node ${n.subchapterId} should be framed in lesson $lessonNum view", proj.visible)
+                val projSheet = Mountain3DCamera.projectToScreen(n.labelAnchor, matWithSheet, 1080f, 2424f)
+                assertTrue(
+                    "Node ${n.subchapterId} should remain visible with expanded drawer",
+                    projSheet.visible
+                )
+                assertTrue(
+                    "Node ${n.subchapterId} should shift upward (${projSheet.screenY} vs ${proj.screenY})",
+                    projSheet.screenY < proj.screenY
+                )
+                assertTrue(
+                    "Node ${n.subchapterId} should be in upper half (${projSheet.screenY}) with drawer open",
+                    projSheet.screenY <= 2424f * 0.56f
+                )
             }
         }
 
@@ -239,6 +281,237 @@ class CourseContentValidationTest {
         val maintenance = repo.buildMaintenanceExercises("lesson_01")
         assertTrue(maintenance.isNotEmpty())
         assertTrue(maintenance.all { it.subchapterId == "l01_e" })
+    }
+
+    @Test
+    fun validatesLesson01AuthoringGuideCompliance() {
+        val repo = CourseContentRepository(::openContentAsset)
+        val l1 = repo.loadLesson("lesson_01")
+        assertNotNull(l1)
+        l1!!
+
+        assertTrue("L1 vocabulary size ${l1.vocabulary.size} should be 40..55", l1.vocabulary.size in 40..55)
+        assertTrue("L1 grammar sections ${l1.grammar.size} should be >= 4", l1.grammar.size >= 4)
+        assertEquals(5, l1.subchapters.size)
+        assertEquals(listOf("A", "B", "C", "D", "E"), l1.subchapters.map { it.code })
+
+        val grammarIds = l1.grammar.map { it.id }.toSet()
+        val lexicon = repo.loadLexicon()
+        val lexiconIds = lexicon.entries.map { it.id }.toSet()
+        val wordTokenRegex = Regex("[A-Za-zÀ-žß]+")
+        val allStepIds = HashSet<String>()
+        val bdNewWordIds = HashSet<String>()
+
+        fun extractGermanSnippets(ex: Exercise): List<String> = buildList {
+            ex.promptDe?.let { add(it) }
+            ex.readingTextDe?.let { add(it) }
+            ex.sourceDe?.let { add(it) }
+            ex.audioTextDe?.let { add(it) }
+            ex.targetSentenceDe?.let { add(it) }
+            if (ex.type == ExerciseType.TRANSLATION && ex.direction == TranslationDirection.DE_TO_CS) {
+                ex.sourceText?.let { add(it) }
+            }
+            if (ex.type == ExerciseType.FILL_IN_BLANK) {
+                ex.sentenceBeforeBlank?.let { add(it) }
+                ex.sentenceAfterBlank?.let { add(it) }
+            }
+            addAll(ex.scrambledSentences)
+            ex.patternExamples.forEach { add(it.de) }
+            ex.vocabCards.forEach { card -> card.exampleDe?.let { add(it) } }
+        }
+
+        fun canConstructFromTiles(tiles: List<String>, patterns: List<String>): Boolean {
+            val expanded = AnswerEvaluator.expandTemplates(patterns)
+            if (expanded.isEmpty()) return false
+            for (cand in expanded) {
+                val targetTokens = cand.trim().split(Regex("\\s+"))
+                val used = BooleanArray(tiles.size)
+                fun dfs(pos: Int): Boolean {
+                    if (pos == targetTokens.size) return true
+                    for (i in tiles.indices) {
+                        if (!used[i] && tiles[i] == targetTokens[pos]) {
+                            used[i] = true
+                            if (dfs(pos + 1)) return true
+                            used[i] = false
+                        }
+                    }
+                    return false
+                }
+                if (dfs(0)) return true
+            }
+            return false
+        }
+
+        fun validateDeep(ex: Exercise, subCode: String, isTopLevel: Boolean) {
+            assertTrue("Duplicate step id ${ex.id}", allStepIds.add(ex.id))
+            ex.grammarRefId?.let { ref ->
+                assertTrue("Missing grammarRefId $ref in ${ex.id}", grammarIds.contains(ref))
+            }
+            val snippets = extractGermanSnippets(ex)
+            val tokensLower = HashSet<String>()
+            for (snip in snippets) {
+                val cleaned = snip.replace(Regex("\\{\\{\\d+\\}\\}|___"), " ")
+                for (m in wordTokenRegex.findAll(cleaned)) {
+                    val tok = m.value
+                    tokensLower.add(tok.lowercase())
+                    assertNotNull("Token '$tok' in ${ex.id} missing in lexicon.json", repo.lookupLexiconWord(tok))
+                }
+            }
+            if (isTopLevel && ex.newWordIds.isNotEmpty()) {
+                assertTrue("Max 2 newWordIds per step in ${ex.id}", ex.newWordIds.size <= 2)
+                for (nw in ex.newWordIds) {
+                    assertTrue("Unknown newWordId $nw in ${ex.id}", lexiconIds.contains(nw))
+                    if (subCode in setOf("B", "C", "D")) {
+                        bdNewWordIds.add(nw)
+                    }
+                    assertTrue(
+                        "newWordId $nw in ${ex.id} not resolved by clickable token",
+                        tokensLower.any { tok -> repo.lookupLexiconWord(tok)?.id == nw }
+                    )
+                }
+            }
+            when (ex.type) {
+                ExerciseType.VOCAB_INTRO -> {
+                    assertTrue(ex.vocabCards.isNotEmpty())
+                    ex.vocabCards.forEach { card ->
+                        assertTrue("Unknown vocabCard lexiconId ${card.lexiconId}", lexiconIds.contains(card.lexiconId))
+                    }
+                    ex.warmupExercise?.let { validateDeep(it, subCode, isTopLevel = false) }
+                }
+                ExerciseType.GRAMMAR_INTRO -> {
+                    assertTrue(ex.patternExamples.isNotEmpty() || !ex.ruleSummaryCs.isNullOrBlank())
+                    ex.warmupSteps.forEach { validateDeep(it, subCode, isTopLevel = false) }
+                }
+                ExerciseType.FILL_IN_BLANK,
+                ExerciseType.TENSE_TRANSFORM -> {
+                    assertTrue(AnswerEvaluator.expandTemplates(ex.acceptableAnswers).isNotEmpty())
+                }
+                ExerciseType.TILE_BUILDER -> {
+                    assertFalse("Standalone comma tile forbidden in ${ex.id}", ex.tiles.contains(","))
+                    assertTrue(
+                        "TILE_BUILDER ${ex.id} cannot construct any acceptableAnswer",
+                        canConstructFromTiles(ex.tiles, ex.acceptableAnswers)
+                    )
+                }
+                ExerciseType.TRANSLATION -> {
+                    assertTrue("TRANSLATION ${ex.id} promptCs blank", ex.promptCs.isNotBlank())
+                    if (ex.direction == TranslationDirection.DE_TO_CS) {
+                        assertFalse("DE_TO_CS ${ex.id} missing sourceText", ex.sourceText.isNullOrBlank())
+                    }
+                    assertTrue(AnswerEvaluator.expandTemplates(ex.acceptableAnswers).isNotEmpty())
+                }
+                ExerciseType.LISTENING -> {
+                    assertFalse(ex.audioTextDe.isNullOrBlank())
+                    if (ex.listeningMode == ListeningMode.DICTATION) {
+                        assertTrue(AnswerEvaluator.expandTemplates(ex.acceptableAnswers).isNotEmpty())
+                    }
+                }
+                ExerciseType.READING_COMPREHENSION -> {
+                    val raw = ex.readingTextDe.orEmpty()
+                    assertTrue(raw.isNotBlank())
+                    if (ex.subMode == ReadingSubMode.CLOZE_BANK) {
+                        assertEquals("Duplicate items in CLOZE_BANK wordBank in ${ex.id}", ex.wordBank.size, ex.wordBank.distinct().size)
+                        val slots = Regex("\\{\\{(\\d+)\\}\\}").findAll(raw).map { it.groupValues[1] }.toSet()
+                        assertEquals("CLOZE_BANK slots mismatch in ${ex.id}", slots, ex.correctAnswersBySlot.keys)
+                        val requiredAnswers = ex.correctAnswersBySlot.values.toList()
+                        assertEquals("CLOZE_BANK duplicate required answer in ${ex.id}", requiredAnswers.size, requiredAnswers.distinct().size)
+                        assertTrue("CLOZE_BANK missing answer in wordBank in ${ex.id}", requiredAnswers.all { it in ex.wordBank })
+                    } else {
+                        assertTrue(ex.questions.isNotEmpty())
+                    }
+                }
+                ExerciseType.SENTENCE_ORDER -> {
+                    val expectedSorted = ex.scrambledSentences.indices.toList()
+                    assertEquals(expectedSorted, ex.correctOrderIndices.sorted())
+                    assertFalse("SENTENCE_ORDER ${ex.id} is already sorted", ex.correctOrderIndices == expectedSorted)
+                }
+                ExerciseType.SPEAKING -> {
+                    assertFalse(ex.targetSentenceDe.isNullOrBlank())
+                    val fb = ex.speakingFallback
+                    assertNotNull("SPEAKING ${ex.id} missing speakingFallback", fb)
+                    validateDeep(fb!!, subCode, isTopLevel = false)
+                }
+                else -> {}
+            }
+        }
+
+        val expectedXp = mapOf(
+            ("A" to 1) to 40, ("A" to 2) to 50, ("A" to 3) to 60,
+            ("B" to 1) to 40, ("B" to 2) to 50, ("B" to 3) to 60,
+            ("C" to 1) to 40, ("C" to 2) to 50, ("C" to 3) to 60,
+            ("D" to 1) to 40, ("D" to 2) to 50, ("D" to 3) to 60,
+            ("E" to 1) to 80, ("E" to 2) to 100, ("E" to 3) to 120
+        )
+
+        for (sub in l1.subchapters) {
+            assertEquals(3, sub.passes.size)
+            for (pass in sub.passes) {
+                val steps = pass.resolvedSteps()
+                assertEquals(expectedXp[sub.code to pass.passNumber], pass.xpReward)
+                val introIndices = steps.indices.filter { steps[it].isIntroStep }
+                for (i in 0 until introIndices.size - 1) {
+                    assertTrue(
+                        "Consecutive intro steps in ${sub.id} pass ${pass.passNumber}",
+                        introIndices[i + 1] > introIndices[i] + 1
+                    )
+                }
+                val gradedCount = steps.count { !it.isNonPunitiveStep }
+                if (sub.code in setOf("A", "B", "C", "D")) {
+                    assertTrue(
+                        "Expected >= 1 SPEAKING in ${sub.id} pass ${pass.passNumber}",
+                        steps.any { it.type == ExerciseType.SPEAKING }
+                    )
+                    when (pass.passNumber) {
+                        1 -> {
+                            assertTrue("Bronz ${sub.id} steps=${steps.size}", steps.size in 22..26)
+                            assertTrue("Bronz ${sub.id} graded=$gradedCount", gradedCount in 18..22)
+                            if (sub.code == "A") assertTrue(introIndices.size in 3..4)
+                            else assertTrue(introIndices.size in 2..4)
+                        }
+                        2 -> {
+                            assertTrue("Stříbro ${sub.id} steps=${steps.size}", steps.size in 20..24)
+                            if (sub.code == "A") assertTrue(introIndices.size in 1..2)
+                            else assertEquals(1, introIndices.size)
+                        }
+                        3 -> {
+                            assertTrue("Zlato ${sub.id} steps=${steps.size}", steps.size in 20..25)
+                            assertEquals(0, introIndices.size)
+                        }
+                    }
+                } else {
+                    assertEquals(0, introIndices.size)
+                    assertTrue("Tent E should not contain SPEAKING", steps.none { it.type == ExerciseType.SPEAKING })
+                    when (pass.passNumber) {
+                        1 -> assertTrue("E Bronz steps=${steps.size}", steps.size in 25..28)
+                        2 -> {
+                            assertTrue("E Stříbro steps=${steps.size}", steps.size in 26..30)
+                            assertTrue(steps.any { it.type == ExerciseType.READING_COMPREHENSION })
+                            assertTrue(steps.any { it.type == ExerciseType.SENTENCE_ORDER })
+                            assertTrue(steps.any { it.type == ExerciseType.LISTENING })
+                        }
+                        3 -> {
+                            assertTrue("E Zlato steps=${steps.size}", steps.size in 28..30)
+                            assertTrue(steps.any { it.type == ExerciseType.READING_COMPREHENSION && it.subMode == ReadingSubMode.QUESTIONS })
+                            assertTrue(steps.any { it.type == ExerciseType.READING_COMPREHENSION && it.subMode == ReadingSubMode.CLOZE_BANK })
+                            assertTrue(steps.any { it.type == ExerciseType.SENTENCE_ORDER })
+                            assertTrue(steps.any { it.type == ExerciseType.LISTENING })
+                            assertTrue(steps.any { it.type == ExerciseType.TENSE_TRANSFORM })
+                        }
+                    }
+                }
+                steps.forEach { validateDeep(it, sub.code, isTopLevel = true) }
+            }
+        }
+
+        assertTrue("B-D newWordIds ${bdNewWordIds.size} should be 15..25", bdNewWordIds.size in 15..25)
+        assertTrue("maintenancePool size ${l1.maintenancePool.size} should be 10..12", l1.maintenancePool.size in 10..12)
+        assertTrue(l1.maintenancePool.none { it.isNonPunitiveStep })
+        l1.maintenancePool.forEach { validateDeep(it, "E", isTopLevel = true) }
+
+        assertTrue("testOutExercises size ${l1.testOutExercises.size} should be 18..22", l1.testOutExercises.size in 18..22)
+        assertTrue(l1.testOutExercises.none { it.isNonPunitiveStep })
+        l1.testOutExercises.forEach { validateDeep(it, "E", isTopLevel = true) }
+        assertEquals(l1.testOutExercises.size, repo.buildTestOutExercises("lesson_01").size)
     }
 
     @Test

@@ -3,6 +3,7 @@ package cz.ingelingo.app.ui
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import cz.ingelingo.app.data.remote.FeedbackAndJudgeClient
+import cz.ingelingo.app.ui.common.formatCountdownConfirmLabel
 import cz.ingelingo.app.ui.session.insertAtCursor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -41,5 +42,12 @@ class FeedbackUrlBuilderTest {
         )
         assertEquals("Fü", endInserted.text)
         assertEquals(TextRange(2), endInserted.selection)
+    }
+
+    @Test
+    fun `formatCountdownConfirmLabel appends remaining seconds until zero`() {
+        assertEquals("Smazat postup (5 s)", formatCountdownConfirmLabel("Smazat postup", 5))
+        assertEquals("Smazat postup (1 s)", formatCountdownConfirmLabel("Smazat postup", 1))
+        assertEquals("Smazat postup", formatCountdownConfirmLabel("Smazat postup", 0))
     }
 }

@@ -20,8 +20,8 @@ data class MountainRenderSnapshot(
     val unlockedSubchapterIds: Set<String>,
     val completedSubchapterIds: Set<String>,
     val subchapterTiers: Map<String, Int> = emptyMap(),
+    val decayedTentIds: Set<String> = emptySet(),
     val skyTheme: SkyTheme = SkyTheme.ALPINE_BLUE,
-    val campfirePosition: Vec3? = null,
     val activeSubchapterId: String?,
     val unlockedMaxProgress: Float
 )
@@ -76,10 +76,12 @@ class Mountain3DRenderer(
     private var dotEndIndices: IntArray = IntArray(0)
     private var flagClothMesh: GpuMesh? = null
     private var flagSlices: Map<String, Pair<Int, Int>> = emptyMap()
+    private var tentBaseMesh: GpuMesh? = null
+    private var tentBaseSlices: Map<String, Pair<Int, Int>> = emptyMap()
+    private var tentRoofMesh: GpuMesh? = null
+    private var tentRoofSlices: Map<String, Pair<Int, Int>> = emptyMap()
     private var poleMesh: GpuMesh? = null
     private var flagMesh: GpuMesh? = null
-    private var campfireLogsMesh: GpuMesh? = null
-    private var campfireFlameMesh: GpuMesh? = null
 
     private val modelMatrix = FloatArray(16)
     private val mvpMatrix = FloatArray(16)
@@ -131,8 +133,6 @@ class Mountain3DRenderer(
         meadowMesh = buildEmbeddedDiscMesh(radius = scene.baseRadius * 4.5f, topHeight = 0.0f, skirtDepth = 0.25f, segments = 36)
         poleMesh = buildCylinderPrismMesh(radius = 0.035f, height = 1.15f, segments = 8)
         flagMesh = buildFlagPennantMesh()
-        campfireLogsMesh = buildCylinderPrismMesh(radius = 0.10f, height = 0.06f, segments = 6)
-        campfireFlameMesh = buildConeMesh(radius = 0.08f, height = 0.24f, segments = 6)
 
         trailDotsMesh = scene.trailDotsBatch?.let { batch ->
             dotProgresses = batch.dotProgresses
@@ -146,6 +146,24 @@ class Mountain3DRenderer(
         }
         flagClothMesh = scene.flagClothBatch?.let { batch ->
             flagSlices = batch.slicesBySubchapterId
+            uploadInterleavedMesh(
+                positions = batch.positions,
+                normals = batch.normals,
+                indices = batch.indices,
+                colorRgba = floatArrayOf(1f, 1f, 1f, 1f)
+            )
+        }
+        tentBaseMesh = scene.tentBaseBatch?.let { batch ->
+            tentBaseSlices = batch.slicesBySubchapterId
+            uploadInterleavedMesh(
+                positions = batch.positions,
+                normals = batch.normals,
+                indices = batch.indices,
+                colorRgba = floatArrayOf(1f, 1f, 1f, 1f)
+            )
+        }
+        tentRoofMesh = scene.tentRoofBatch?.let { batch ->
+            tentRoofSlices = batch.slicesBySubchapterId
             uploadInterleavedMesh(
                 positions = batch.positions,
                 normals = batch.normals,
@@ -328,6 +346,57 @@ class Mountain3DRenderer(
             }
         }
 
+        // 16 Checkpoint Tents colored dynamically: grey until earned, wood podsada + tier roof thereafter
+        if (tentBaseMesh != null || tentRoofMesh != null) {
+            for (node in scene.nodes) {
+                if (!node.isPlateau) continue
+                val tier = snap.subchapterTiers[node.subchapterId] ?: 0
+                val isDecayed = snap.decayedTentIds.contains(node.subchapterId)
+
+                tentBaseMesh?.let { baseMesh ->
+                    tentBaseSlices[node.subchapterId]?.let { slice ->
+                        val baseColor = if (tier <= 0) {
+                            floatArrayOf(0.54f, 0.57f, 0.62f, 1f)
+                        } else {
+                            floatArrayOf(0.55f, 0.36f, 0.20f, 1f)
+                        }
+                        drawMeshRange(
+                            mesh = baseMesh,
+                            mvp = mvpMatrix,
+                            model = modelMatrix,
+                            color = baseColor,
+                            useLinearSrgb = false,
+                            unlitBoost = 0.14f,
+                            indexOffset = slice.first,
+                            count = slice.second
+                        )
+                    }
+                }
+
+                tentRoofMesh?.let { roofMesh ->
+                    tentRoofSlices[node.subchapterId]?.let { slice ->
+                        val (roofColor, boost) = when {
+                            tier <= 0 -> floatArrayOf(0.68f, 0.71f, 0.76f, 1f) to 0.22f
+                            tier == 1 -> floatArrayOf(0.82f, 0.50f, 0.22f, 1f) to 0.28f
+                            tier == 2 -> floatArrayOf(0.78f, 0.83f, 0.90f, 1f) to 0.30f
+                            isDecayed -> floatArrayOf(0.84f, 0.76f, 0.50f, 1f) to 0.28f
+                            else -> floatArrayOf(0.96f, 0.78f, 0.16f, 1f) to 0.32f
+                        }
+                        drawMeshRange(
+                            mesh = roofMesh,
+                            mvp = mvpMatrix,
+                            model = modelMatrix,
+                            color = roofColor,
+                            useLinearSrgb = false,
+                            unlitBoost = boost,
+                            indexOffset = slice.first,
+                            count = slice.second
+                        )
+                    }
+                }
+            }
+        }
+
         // Summit Flag at the mountain peak
         Matrix.setIdentityM(modelMatrix, 0)
         Matrix.translateM(
@@ -340,22 +409,6 @@ class Mountain3DRenderer(
         Matrix.multiplyMM(mvpMatrix, 0, cam.viewProjMatrix, 0, modelMatrix, 0)
         poleMesh?.let { drawMesh(it, mvpMatrix, modelMatrix, floatArrayOf(0.84f, 0.87f, 0.91f, 1f), false, 0.15f) }
         flagMesh?.let { drawMesh(it, mvpMatrix, modelMatrix, floatArrayOf(0.88f, 0.15f, 0.15f, 1f), false, 0.25f) }
-
-        // Campfire glow next to active camp when streak >= 1
-        snap.campfirePosition?.let { camp ->
-            Matrix.setIdentityM(modelMatrix, 0)
-            Matrix.translateM(modelMatrix, 0, camp.x + 0.18f, camp.y + 0.02f, camp.z + 0.14f)
-            Matrix.multiplyMM(mvpMatrix, 0, cam.viewProjMatrix, 0, modelMatrix, 0)
-            campfireLogsMesh?.let {
-                drawMesh(it, mvpMatrix, modelMatrix, floatArrayOf(0.36f, 0.20f, 0.09f, 1f), false, 0.1f)
-            }
-            Matrix.setIdentityM(modelMatrix, 0)
-            Matrix.translateM(modelMatrix, 0, camp.x + 0.18f, camp.y + 0.07f, camp.z + 0.14f)
-            Matrix.multiplyMM(mvpMatrix, 0, cam.viewProjMatrix, 0, modelMatrix, 0)
-            campfireFlameMesh?.let {
-                drawMesh(it, mvpMatrix, modelMatrix, floatArrayOf(1.00f, 0.52f, 0.08f, 1f), false, 0.95f)
-            }
-        }
     }
 
     private fun drawMesh(
@@ -485,24 +538,6 @@ class Mountain3DRenderer(
         )
         val idx = intArrayOf(0, 1, 2, 3, 4, 5)
         return uploadInterleavedMesh(pos, norm, idx, floatArrayOf(1f, 1f, 1f, 1f))
-    }
-
-    private fun buildConeMesh(radius: Float, height: Float, segments: Int): GpuMesh {
-        val pos = ArrayList<Float>()
-        val norm = ArrayList<Float>()
-        val idx = ArrayList<Int>()
-        for (i in 0 until segments) {
-            val a0 = (2.0 * PI * i / segments).toFloat()
-            val a1 = (2.0 * PI * (i + 1) / segments).toFloat()
-            val x0 = cos(a0) * radius; val z0 = sin(a0) * radius
-            val x1 = cos(a1) * radius; val z1 = sin(a1) * radius
-            val nx = cos((a0 + a1) * 0.5f); val nz = sin((a0 + a1) * 0.5f)
-            val base = pos.size / 3
-            pos.addAll(listOf(x0, 0f, z0, 0f, height, 0f, x1, 0f, z1))
-            repeat(3) { norm.addAll(listOf(nx, 0.45f, nz)) }
-            idx.addAll(listOf(base, base + 1, base + 2))
-        }
-        return uploadInterleavedMesh(pos.toFloatArray(), norm.toFloatArray(), idx.toIntArray(), floatArrayOf(1f, 1f, 1f, 1f))
     }
 
     private fun uploadInterleavedMesh(

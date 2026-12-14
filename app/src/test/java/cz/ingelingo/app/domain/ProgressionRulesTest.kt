@@ -87,6 +87,22 @@ class ProgressionRulesTest {
         assertEquals(4, streak)
     }
 
+    @Test
+    fun testOutOnlyAllowedForNextUnlockedUnearnedTentInSequence() {
+        val l1Subs = listOf("l01_a", "l01_b", "l01_c", "l01_d", "l01_e")
+        val l2Subs = listOf("l02_a", "l02_b", "l02_c", "l02_d", "l02_e")
+
+        // Initially only L1 is unlocked: L1 allowed (untouched or partially started), L2 denied
+        assertTrue(ProgressionRules.canTestOutLesson("lesson_01", l1Subs, setOf("lesson_01"), emptyMap()))
+        assertTrue(ProgressionRules.canTestOutLesson("lesson_01", l1Subs, setOf("lesson_01"), mapOf("l01_a" to 1)))
+        assertFalse(ProgressionRules.canTestOutLesson("lesson_02", l2Subs, setOf("lesson_01"), emptyMap()))
+
+        // Once L1 has Bronze through 1E and L2 unlocks: L1 no longer needs test-out, L2 is allowed
+        val l1DoneTiers = l1Subs.associateWith { 1 }
+        assertFalse(ProgressionRules.canTestOutLesson("lesson_01", l1Subs, setOf("lesson_01", "lesson_02"), l1DoneTiers))
+        assertTrue(ProgressionRules.canTestOutLesson("lesson_02", l2Subs, setOf("lesson_01", "lesson_02"), l1DoneTiers))
+    }
+
     private fun goldTent(lessonId: String, subId: String, goldTs: Long, stage: Int) =
         SubchapterProgressEntity(
             subchapterId = subId,

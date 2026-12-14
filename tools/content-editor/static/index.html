@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>IngeLingo · Editor obsahu</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">⛰️</span>
+      <div>
+        <div class="brand-title">IngeLingo · Editor obsahu</div>
+        <div class="brand-sub">Lokální správa JSON lekcí, lexikonu a odpovědí</div>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" id="main-tabs">
+      <button type="button" class="nav-tab active" data-tab="catalog">Katalog</button>
+      <button type="button" class="nav-tab" data-tab="lesson">Lekce</button>
+      <button type="button" class="nav-tab" data-tab="lexicon">Lexikon</button>
+      <button type="button" class="nav-tab" data-tab="overrides">Odpovědi</button>
+      <button type="button" class="nav-tab" data-tab="validation">
+        Validace <span id="validation-badge" class="pill pill-muted">…</span>
+      </button>
+    </nav>
+
+    <div class="topbar-actions">
+      <span id="dirty-indicator" class="pill pill-warn hidden">Neuložené změny</span>
+      <button type="button" id="btn-save-all" class="btn btn-primary" disabled>Uložit změny (Ctrl+S)</button>
+      <button type="button" id="btn-run-tests" class="btn btn-secondary">Spustit Gradle testy</button>
+    </div>
+  </header>
+
+  <main id="app-root" class="app-root">
+    <div class="loading-box">Načítám obsah z app/src/main/assets/content…</div>
+  </main>
+
+  <datalist id="lexicon-id-datalist"></datalist>
+
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <strong id="modal-title"></strong>
+        <button type="button" id="modal-close" class="btn btn-xs btn-outline">Zavřít</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast-host" class="toast-host"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

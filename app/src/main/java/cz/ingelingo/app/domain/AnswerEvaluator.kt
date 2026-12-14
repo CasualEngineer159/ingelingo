@@ -1,5 +1,7 @@
 package cz.ingelingo.app.domain
 
+import java.util.Locale
+
 sealed interface EvaluationResult {
     data class Correct(val matchedAnswer: String) : EvaluationResult
     data class AlmostCorrect(val expectedAnswer: String, val hintCs: String) : EvaluationResult
@@ -189,4 +191,120 @@ object AnswerEvaluator {
                 }
             }
         }
+
+    private val speakingPunctRegex = Regex("[.,!?;:„“\"()–—\\-/]+")
+    private val parenRegex = Regex("\\(([^)]*)\\)")
+
+    /**
+     * Normalizes spoken German text / STT hypotheses: case-insensitive, strips punctuation,
+     * folds German umlauts/ß and Czech accents on names so minor STT differences match cleanly.
+     */
+    fun normalizeSpeaking(raw: String): String {
+        val lowered = raw.lowercase(Locale.GERMAN)
+        val folded = buildString(lowered.length + 4) {
+            for (ch in lowered) {
+                when (ch) {
+                    'ä' -> append("ae")
+                    'ö' -> append("oe")
+                    'ü' -> append("ue")
+                    'ß' -> append("ss")
+                    'á' -> append('a')
+                    'é' -> append('e')
+                    'í' -> append('i')
+                    'ó' -> append('o')
+                    'ú', 'ů' -> append('u')
+                    'ý' -> append('y')
+                    'č' -> append('c')
+                    'ď' -> append('d')
+                    'ě' -> append('e')
+                    'ň' -> append('n')
+                    'ř' -> append('r')
+                    'š' -> append('s')
+                    'ť' -> append('t')
+                    'ž' -> append('z')
+                    else -> append(ch)
+                }
+            }
+        }
+        return folded
+            .replace(speakingPunctRegex, " ")
+            .replace(whitespaceRegex, " ")
+            .trim()
+    }
+
+    /**
+     * Evaluates all STT hypotheses against [targetCandidates] (with template expansion).
+     * Returns true if any non-blank hypothesis matches any normalized target.
+     */
+    fun evaluateSpeaking(
+        recognizedHypotheses: List<String>,
+        targetCandidates: List<String>
+    ): Boolean {
+        val normalizedHypotheses = recognizedHypotheses
+            .map { normalizeSpeaking(it) }
+            .filter { it.isNotEmpty() }
+        if (normalizedHypotheses.isEmpty() || targetCandidates.isEmpty()) return false
+
+        val expanded = expandTemplates(targetCandidates).ifEmpty { targetCandidates }
+        val normalizedTargets = expanded
+            .map { normalizeSpeaking(it) }
+            .filter { it.isNotEmpty() }
+            .toSet()
+
+        return normalizedHypotheses.any { it in normalizedTargets }
+    }
+
+    /**
+     * Extracts speakable German phrases from a vocabulary card's display string,
+     * e.g. `"der Ingenieur (-e)" -> ["der Ingenieur", "Ingenieur"]`,
+     * `"kommen (aus)" -> ["kommen", "kommen aus"]`,
+     * `"Vielen Dank! / Danke!" -> ["Vielen Dank!", "Danke!"]`.
+     */
+    fun extractSpeakingTargetsFromVocabDisplay(germanDisplay: String): List<String> {
+        val out = LinkedHashSet<String>()
+        for (rawPart in germanDisplay.split('/')) {
+            val part = rawPart.trim()
+            if (part.isEmpty()) continue
+
+            val variants = ArrayList<String>()
+            val matches = parenRegex.findAll(part).toList()
+            val singleWordAdditions = matches.filter { m ->
+                val inner = m.groupValues[1].trim()
+                inner.matches(Regex("[A-Za-zÀ-žß]+")) &&
+                    !inner.equals("pl", ignoreCase = true)
+            }
+
+            val stripped = part.replace(parenRegex, " ")
+                .replace(whitespaceRegex, " ")
+                .trim()
+            if (stripped.isNotEmpty()) {
+                variants.add(stripped)
+            }
+            if (singleWordAdditions.isNotEmpty()) {
+                val withWord = parenRegex.replace(part) { m ->
+                    val inner = m.groupValues[1].trim()
+                    if (inner.matches(Regex("[A-Za-zÀ-žß]+")) && !inner.equals("pl", ignoreCase = true)) {
+                        " $inner "
+                    } else {
+                        " "
+                    }
+                }.replace(whitespaceRegex, " ").trim()
+                if (withWord.isNotEmpty()) {
+                    variants.add(withWord)
+                }
+            }
+
+            for (v in variants) {
+                out.add(v)
+                val lower = v.lowercase(Locale.GERMAN)
+                for (art in listOf("der ", "die ", "das ")) {
+                    if (lower.startsWith(art) && v.length > art.length) {
+                        val bare = v.substring(art.length).trim()
+                        if (bare.isNotEmpty()) out.add(bare)
+                    }
+                }
+            }
+        }
+        return out.toList()
+    }
 }

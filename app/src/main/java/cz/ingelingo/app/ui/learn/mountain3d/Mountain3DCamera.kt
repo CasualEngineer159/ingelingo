@@ -25,6 +25,7 @@ data class LessonCameraPose(
 data class Camera3DState(
     val trailProgress: Float = 0.01f,
     val closeupBlend: Float = 1f, // 0f = OVERVIEW (whole mountain), 1f = TRAIL_CLOSEUP
+    val closeupSheetFraction: Float = 0f,
     val overviewOrbitRad: Float = 0f,
     val overviewPitchOffset: Float = 0f,
     val useLessonPose: Boolean = false,
@@ -72,20 +73,25 @@ object Mountain3DCamera {
         val aspect = safeW / safeH
         val tanHalfFovY = tan(Math.toRadians(FOV_Y_DEG * 0.5)).toFloat()
 
+        val b = state.closeupBlend.coerceIn(0f, 1f)
+        val blend = b * b * (3f - 2f * b)
+        val sheetShift = state.closeupSheetFraction.coerceIn(0f, 1f) * blend
+
         val closeupEye: Vec3
         val closeupTarget: Vec3
         if (state.useLessonPose) {
-            val horiz = state.lessonDistance * cos(state.lessonElevationRad)
+            val horiz = state.lessonDistance * (1f + 0.48f * sheetShift) * cos(state.lessonElevationRad)
+            val effectiveDist = state.lessonDistance * (1f + 0.48f * sheetShift)
             closeupTarget = state.lessonTarget
             closeupEye = Vec3(
                 x = closeupTarget.x + cos(state.lessonAzimuthRad) * horiz,
-                y = (closeupTarget.y + state.lessonDistance * sin(state.lessonElevationRad)).coerceAtLeast(1.3f),
+                y = (closeupTarget.y + effectiveDist * sin(state.lessonElevationRad)).coerceAtLeast(1.3f),
                 z = closeupTarget.z + sin(state.lessonAzimuthRad) * horiz
             )
         } else {
             val trailSample = scene.sampleTrailAt(state.trailProgress)
             val closeupAz = trailSample.outwardAzimuthRad
-            val closeupDist = (3.9f / min(aspect, 1f)).coerceIn(4.8f, 8.6f)
+            val closeupDist = (3.9f / min(aspect, 1f)).coerceIn(4.8f, 8.6f) * (1f + 0.35f * sheetShift)
             closeupEye = Vec3(
                 x = trailSample.position.x + cos(closeupAz) * closeupDist,
                 y = (trailSample.position.y + 2.35f).coerceAtLeast(1.4f),
@@ -113,14 +119,11 @@ object Mountain3DCamera {
             z = overviewTarget.z + sin(overviewAz) * horizDist
         )
 
-        val b = state.closeupBlend.coerceIn(0f, 1f)
-        val blend = b * b * (3f - 2f * b)
-
         val eye = lerpVec3(overviewEye, closeupEye, blend)
         val target = lerpVec3(overviewTarget, closeupTarget, blend)
 
         val view = lookAt(eye, target)
-        val proj = perspective(FOV_Y_DEG, aspect, NEAR_PLANE, FAR_PLANE)
+        val proj = perspective(FOV_Y_DEG, aspect, NEAR_PLANE, FAR_PLANE, ndcOffsetY = 0.38f * sheetShift)
         val vp = multiplyMat4(proj, view)
         return CameraMatrices(eye, target, view, proj, vp)
     }
@@ -377,13 +380,19 @@ object Mountain3DCamera {
         z = a.z + (b.z - a.z) * t
     )
 
-    private fun perspective(fovYDeg: Float, aspect: Float, near: Float, far: Float): FloatArray {
+    private fun perspective(
+        fovYDeg: Float,
+        aspect: Float,
+        near: Float,
+        far: Float,
+        ndcOffsetY: Float = 0f
+    ): FloatArray {
         val f = 1f / tan(Math.toRadians(fovYDeg * 0.5)).toFloat()
         val nf = 1f / (near - far)
         return floatArrayOf(
             f / aspect, 0f, 0f, 0f,
             0f, f, 0f, 0f,
-            0f, 0f, (far + near) * nf, -1f,
+            0f, -ndcOffsetY, (far + near) * nf, -1f,
             0f, 0f, (2f * far * near) * nf, 0f
         )
     }

@@ -1,5 +1,6 @@
 package cz.ingelingo.app.ui.session
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -80,6 +81,7 @@ import cz.ingelingo.app.domain.EvaluationResult
 import cz.ingelingo.app.domain.FeedbackEffects
 import cz.ingelingo.app.domain.ProgressionRules
 import cz.ingelingo.app.ui.common.ClickableGermanText
+import cz.ingelingo.app.ui.common.CountdownConfirmDialog
 import cz.ingelingo.app.ui.common.FeedbackDialog
 import cz.ingelingo.app.ui.common.LexiconLookupSheet
 import cz.ingelingo.app.ui.common.buildFeedbackPayloadJson
@@ -221,7 +223,7 @@ fun SessionScreen(
     var lostAnyLife by remember(attemptSeed) { mutableStateOf(false) }
     var correctGradedCount by remember(attemptSeed) { mutableIntStateOf(0) }
     var totalGradedOriginal by remember(attemptSeed) {
-        mutableIntStateOf(initialItems.count { !it.exercise.isIntroStep })
+        mutableIntStateOf(initialItems.count { !it.exercise.isNonPunitiveStep })
     }
     var inRepairPhase by remember(attemptSeed) { mutableStateOf(false) }
     val repairIdsQueued = remember(attemptSeed) { HashSet<String>() }
@@ -260,16 +262,29 @@ fun SessionScreen(
     }
 
     var checkedBanner by remember(attemptSeed, currentIndex, fallbackExercise) { mutableStateOf<CheckedBanner?>(null) }
+    var speakingRetryHint by remember(attemptSeed, currentIndex, fallbackExercise) { mutableStateOf<String?>(null) }
     var currentLostLifeThisStep by remember(attemptSeed, currentIndex, fallbackExercise) { mutableStateOf(false) }
     var judgingInProgress by remember(attemptSeed, currentIndex, fallbackExercise) { mutableStateOf(false) }
     var disputeInfoMessage by remember(attemptSeed, currentIndex, fallbackExercise) { mutableStateOf<String?>(null) }
     var showManualOverrideButton by remember(attemptSeed, currentIndex, fallbackExercise) { mutableStateOf(false) }
+    var disputeExpanded by remember(attemptSeed, currentIndex, fallbackExercise) { mutableStateOf(false) }
+    var showForceAcceptConfirm by remember(attemptSeed, currentIndex, fallbackExercise) { mutableStateOf(false) }
     var lastJudgeVerdictString by remember(attemptSeed, currentIndex, fallbackExercise) { mutableStateOf<String?>(null) }
     var manualOverrideUsed by remember(attemptSeed, currentIndex, fallbackExercise) { mutableStateOf(false) }
 
-    // Lexicon lookup & feedback dialogs
+    // Lexicon lookup, feedback & exit confirmation dialogs
     var lexiconPopup by remember { mutableStateOf<Pair<String, LexiconEntry?>?>(null) }
     var feedbackDialogRequest by remember { mutableStateOf<FeedbackDialogRequest?>(null) }
+    var showAbortConfirm by remember { mutableStateOf(false) }
+
+    val hasMadeProgress = currentIndex > 0 || checkedBanner != null || inRepairPhase
+    val requestAbort: () -> Unit = {
+        if (hasMadeProgress) showAbortConfirm = true else onAbort()
+    }
+
+    BackHandler(enabled = !failedByLives && finishedOutcome == null) {
+        requestAbort()
+    }
 
     if (failedByLives) {
         FailedLivesScreen(
@@ -436,6 +451,34 @@ fun SessionScreen(
         }
     }
 
+    fun evaluateSpeakingAttempt(hypotheses: List<String>) {
+        val expected = buildList {
+            exercise.targetSentenceDe?.let { add(it) }
+            addAll(exercise.acceptableVariants)
+        }
+        if (AnswerEvaluator.evaluateSpeaking(hypotheses, expected)) {
+            speakingRetryHint = null
+            FeedbackEffects.playAnswerFeedback(
+                view = view,
+                isCorrect = true,
+                soundEnabled = soundEnabled,
+                hapticsEnabled = hapticsEnabled
+            )
+            checkedBanner = CheckedBanner.Correct(
+                message = "Skvělá výslovnost!",
+                explanationCs = exercise.explanationCs,
+                grammarRefId = exercise.grammarRefId
+            )
+        } else {
+            val recognized = hypotheses.firstOrNull { it.isNotBlank() }.orEmpty()
+            speakingRetryHint = if (recognized.isNotBlank()) {
+                "Zkus to ještě jednou — rozpoznáno: „$recognized“. Nebo klepni na Přeskočit (nebere karabinky)."
+            } else {
+                "Nic nebylo rozpoznáno — zkus to ještě jednou, nebo klepni na Přeskočit (nebere karabinky)."
+            }
+        }
+    }
+
     fun evaluateCurrent() {
         when (exercise.type) {
             ExerciseType.VOCAB_INTRO,
@@ -555,11 +598,7 @@ fun SessionScreen(
             }
 
             ExerciseType.SPEAKING -> {
-                val expected = buildList {
-                    exercise.targetSentenceDe?.let { add(it) }
-                    addAll(exercise.acceptableVariants)
-                }
-                evaluateTextCandidates(typedText.text, expected, null)
+                evaluateSpeakingAttempt(listOf(typedText.text))
             }
         }
     }
@@ -640,7 +679,7 @@ fun SessionScreen(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onAbort) {
+                    IconButton(onClick = requestAbort) {
                         Icon(Icons.Filled.Close, contentDescription = "Ukončit")
                     }
                 },
@@ -949,12 +988,13 @@ fun SessionScreen(
                             onWordClick = { tok, entry -> lexiconPopup = tok to entry },
                             onSpeak = onSpeak,
                             recognizedText = typedText,
+                            retryHint = speakingRetryHint,
                             locked = isLocked,
                             onRecognizedTextChange = { typedText = it },
-                            onSwitchToFallback = {
-                                exercise.speakingFallback?.let { fb ->
-                                    fallbackExercise = fb
-                                }
+                            onSpeechHypotheses = { matches -> evaluateSpeakingAttempt(matches) },
+                            onSkipSpeaking = {
+                                speakingRetryHint = null
+                                advanceOrFinish()
                             }
                         )
                     }
@@ -973,7 +1013,9 @@ fun SessionScreen(
                         hasWorkerConfigured = hasWorkerConfigured,
                         judgingInProgress = judgingInProgress,
                         disputeInfoMessage = disputeInfoMessage,
+                        disputeExpanded = disputeExpanded,
                         showManualOverrideButton = showManualOverrideButton,
+                        onExpandDispute = { disputeExpanded = true },
                         onOpenGrammar = onOpenGrammar,
                         onDisputeWithAi = {
                             val wrongBanner = banner as? CheckedBanner.Wrong ?: return@FeedbackBanner
@@ -1012,7 +1054,7 @@ fun SessionScreen(
                             }
                         },
                         onForceManualAccept = {
-                            applyOverriddenSuccess("Odpověď uznána silou a nahlášena", isManual = true)
+                            showForceAcceptConfirm = true
                         },
                         onReportProblem = {
                             feedbackDialogRequest = FeedbackDialogRequest(
@@ -1089,6 +1131,41 @@ fun SessionScreen(
             onDismiss = { feedbackDialogRequest = null }
         )
     }
+
+    if (showForceAcceptConfirm) {
+        val expectedText = (checkedBanner as? CheckedBanner.Wrong)?.expected.orEmpty()
+        CountdownConfirmDialog(
+            title = "Jsi si opravdu jistý?",
+            message = "Opravdu jsi přesvědčený, že je tvoje odpověď gramaticky i významově správná?\n\n" +
+                "Tvoje odpověď: „${typedText.text.trim()}“\n" +
+                "Očekávaná odpověď: „$expectedText“\n\n" +
+                "Po potvrzení se ti vrátí karabinka a případ se automaticky odešle ke kontrole.",
+            confirmLabel = "Ano, uznat silou",
+            dismissLabel = "Nechat jako chybu",
+            countdownSeconds = 5,
+            onConfirm = {
+                showForceAcceptConfirm = false
+                applyOverriddenSuccess("Odpověď uznána silou a nahlášena", isManual = true)
+            },
+            onDismiss = { showForceAcceptConfirm = false }
+        )
+    }
+
+    if (showAbortConfirm) {
+        CountdownConfirmDialog(
+            title = "Ukončit rozpracovaný průchod?",
+            message = "Pokud průchod teď ukončíš, ztratíš veškerý postup v tomto cvičení a budeš muset začít znovu od začátku.",
+            confirmLabel = "Ukončit a ztratit postup",
+            dismissLabel = "Pokračovat ve cvičení",
+            countdownSeconds = 5,
+            isDestructive = true,
+            onConfirm = {
+                showAbortConfirm = false
+                onAbort()
+            },
+            onDismiss = { showAbortConfirm = false }
+        )
+    }
 }
 
 private data class FeedbackDialogRequest(
@@ -1107,7 +1184,9 @@ private fun FeedbackBanner(
     hasWorkerConfigured: Boolean,
     judgingInProgress: Boolean,
     disputeInfoMessage: String?,
+    disputeExpanded: Boolean,
     showManualOverrideButton: Boolean,
+    onExpandDispute: () -> Unit,
     onOpenGrammar: (String) -> Unit,
     onDisputeWithAi: () -> Unit,
     onForceManualAccept: () -> Unit,
@@ -1160,7 +1239,14 @@ private fun FeedbackBanner(
             )
 
             if (banner is CheckedBanner.Wrong && banner.canDisputeAnswer) {
-                if (judgingInProgress) {
+                if (!disputeExpanded && !judgingInProgress) {
+                    TextButton(
+                        onClick = onExpandDispute,
+                        contentPadding = PaddingValues(0.dp)
+                    ) {
+                        Text("Nesouhlasím s vyhodnocením")
+                    }
+                } else if (judgingInProgress) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)

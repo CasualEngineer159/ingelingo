@@ -140,7 +140,7 @@ Každá vlajka (A–D) i stan (E) má tři postupné úrovně splnění, přiče
 
 ### 6.2 Tři životy (karabinky) a přísné vyhodnocování
 - **3 karabinky na každý průchod:** Každá chyba v ostré úloze ubere 1 karabinku. Při **3. chybě (0 karabinek)** průchod okamžitě končí a uživatel jej musí zopakovat od 1. úlohy (bez jakéhokoliv nuceného časového trestu či čekání na dobití životů).
-- **Imunita didaktického úvodu:** Úvodní didaktické karty (`VOCAB_INTRO`, `GRAMMAR_INTRO` včetně případného zahřívacího ověřovacího kroku) karabinky neberou.
+- **Imunita didaktického úvodu a mluvení (`SPEAKING`):** Úvodní didaktické karty (`VOCAB_INTRO` včetně mikrofonního nácviku výslovnosti u jednotlivých slovíček, `GRAMMAR_INTRO` včetně zahřívacího kroku) ani samostatné úlohy mluvení (`SPEAKING`) karabinky neberou. U `SPEAKING` může uživatel pokusy neomezeně opakovat až do úspěchu nebo úlohu kdykoliv bez postihu přeskočit.
 - **Zkoušková přísnost psaných odpovědí:** Chybná koncovka, nesprávný člen nebo malé písmeno na začátku německého podstatného jména se vždy počítá jako chyba. Tolerují se jen přebytečné bílé znaky a volitelná koncová interpunkce (`.`, `?`, `!`).
 - **Přehlásky a ostré s (`ae/oe/ue/ss` místo `ä/ö/ü/ß`):**
   - V **Bronzu a Stříbře** vlajek se taková odpověď (pokud je zbytek zcela správně) vyhodnotí jako **„Skoro správně“** – zobrazí žluté upozornění na správný pravopis a **karabinku nebere**.
@@ -173,7 +173,7 @@ Každá vlajka (A–D) i stan (E) má tři postupné úrovně splnění, přiče
 
 ### 6.4 Podporované typy kroků a cvičení (12 typů)
 Finální JSON schéma od přepracované Lekce 1 podporuje všech 12 typů kroků:
-1. **`VOCAB_INTRO` (didaktická karta):** Dávka 4–5 slovíček s členem, množným číslem, překladem, krátkou příkladovou větou, TTS výslovností a volitelným 1 zahřívacím výběrem bez ztráty karabinky.
+1. **`VOCAB_INTRO` (didaktická karta):** Dávka 4–5 slovíček s členem, množným číslem, překladem, krátkou příkladovou větou, TTS výslovností, dobrovolným tlačítkem mikrofonu pro vyzkoušení výslovnosti přímo na kartě (bez ztráty karabinek) a volitelným 1 zahřívacím výběrem.
 2. **`GRAMMAR_INTRO` (didaktická karta):** Krátký český výklad s důrazem na vzorec (zvýrazněné koncovky/slovosled), kompaktní tabulkou a 1–2 zahřívacími kroky bez ztráty karabinky.
 3. **`MULTIPLE_CHOICE`:** Výběr jedné správné odpovědi ze 4 možností.
 4. **`FILL_IN_BLANK`:** Doplňování chybějícího tvaru slova, koncovky, členu či předložky psaním do věty.
@@ -184,7 +184,7 @@ Finální JSON schéma od přepracované Lekce 1 podporuje všech 12 typů krok�
 9. **`READING_COMPREHENSION`:** Souvislý autorský firemní/technický text se dvěma podrežimy známými ze zkoušky: otázky s porozuměním nebo doplňování nabízených slov do mezer v textu (*cloze*).
 10. **`SENTENCE_ORDER`:** Chronologické nebo logické seřazení 4–6 vět (e-mail, popis postupu práce, sled událostí).
 11. **`TENSE_TRANSFORM`:** Převod zadané věty či slovesa do jiného času nebo způsobu (prézens ↔ perfektum ↔ préteritum, případně rozkazovací způsob).
-12. **`SPEAKING`:** Hlasové cvičení (`SpeechRecognizer` v `de-DE`) nasazované volitelně do Stříbra a Zlata. Součástí obrazovky je vždy tlačítko **„Teď nemohu mluvit“**, které úlohu bez ztráty karabinky okamžitě nahradí ekvivalentní úlohou `speakingFallback` (poslech nebo psaný překlad).
+12. **`SPEAKING`:** Hlasové cvičení (`SpeechRecognizer` v `de-DE`) nasazované napříč **všemi úrovněmi vlajek A–D (Bronz, Stříbro i Zlato)** – nikdy ve stanu E ani v Test-outu. Mluvení je čistě bez trestných bodů: nebere karabinky, nezapisuje chyby do SRS a uživatel ho může zkoušet opakovaně, dokud ho rozpoznávání nepustí dál, nebo ho tlačítkem **„Přeskočit“** kdykoliv bez postihu přeskočit.
 
 ### 6.5 Zpětná vazba (chybějící odpovědi i hlášení bugů)
 - **Kde lze hlášení odeslat:** Přímo z chybového banneru v úloze (*„Nahlásit chybu v úloze“*), z horní lišty cvičení i z levého menu / Nastavení (*„Nahlásit chybu“*).
@@ -264,7 +264,7 @@ Aby měl streak vedle samotného čísla i motivující přínos a nezahltil roz
 - **Viditelné odměny (motivace v UI):**
   - Sbírání žetonů **Bivak** (+1 za každých 7 dní, max. 5).
   - **Horolezecké hodnosti a odznaky** za milníky streaku (7, 14, 30, 60, 100 dní – např. *Začátečník → Výletník → Alpinista → Horský vůdce → Král vrcholu*).
-  - **Vizuální oživení 3D hory:** při aktivním streaku se u aktuálního stanu objeví teplé světlo / táborák a za vyšší milníky se v Nastavení odemykají volitelné varianty oblohy (např. *Alpský západ*, *Ranní svítání*).
+  - **Vizuální oživení 3D hory:** za vyšší milníky streaku se v Nastavení odemykají volitelné varianty oblohy (např. *Alpský západ*, *Ranní svítání*).
 - **Tiché podpůrné efekty na pozadí (bez explicitního zahlcování uživatele):**
   - *Pevnější tábory:* při streaku 7+ dní se interval odrolení zlatých stanů nenápadně prodlouží o **+25 %**, při 21+ dnech o **+50 %**.
   - *Rychlejší připravenost na Zlato:* při streaku 14+ dní se doporučený měkký cooldown na Zlatou úroveň zkrátí ze **3 dnů na 2 dny**.
@@ -303,7 +303,7 @@ Aby měl streak vedle samotného čísla i motivující přínos a nezahltil roz
    - Kompletní 3D low-poly hora (`ingelingo_mountain.glb`) se 16 stany, 64 vlajkami, tunelem, dřevěnou lávkou, horolezeckými očky, 2 režimy kamery a unit validačními testy modelu.
 2. **Fáze 1 – Nový výukový engine, klikatelný lexikon, feedback/AI rozhodčí a přepracovaná Lekce 1 *(další krok)*:**
    - Rozšíření JSON schématu a modelů o všech 12 typů kroků, šablonový matcher `(a|b)` / `[volitelné]`, centrální `lexicon.json` s progresivní morfologickou tabulkou a `answer_overrides.json` s tichou synchronizací.
-   - Room migrace pro stavy Bronz/Stříbro/Zlato u vlajek A–D i stanů E, 3 karabinky, přísné hodnocení přehlásek, měkký cooldown (s přeškrtnutým XP a popupem), dlouhé odrolení zlatých stanů (s vizuálním prosvítáním stříbrné na 3D hoře a bannerem), údržbový test, test-out, Bivak (zmrazení streaku), horolezecké hodnosti a vizuální táborák na 3D hoře.
+   - Room migrace pro stavy Bronz/Stříbro/Zlato u vlajek A–D i stanů E, 3 karabinky, přísné hodnocení přehlásek, měkký cooldown (s přeškrtnutým XP a popupem), dlouhé odrolení zlatých stanů (s vizuálním prosvítáním stříbrné na 3D hoře a bannerem), údržbový test, test-out, Bivak (zmrazení streaku) a horolezecké hodnosti.
    - Přímé odesílání zpětné vazby a chyb na **GitHub Issues** bez Workeru (uživatelský popis + strojově čitelný JSON + automatický log chyb/pádu, s kopírováním i sdílením) a fronta offline ručních uznání v Room; volitelný **Cloudflare Worker** výhradně pro real-time AI rozhodčího (`/judge-answer`).
    - Kompletní přepracování a odladění **Lekce 1** podle [`docs/AI_LESSON_AUTHORING_GUIDE.md`](AI_LESSON_AUTHORING_GUIDE.md) jako vzorového etalonu kurzu.
 3. **Fáze 2 – Obsah A1 (L2–L10) a drilovací moduly:**
