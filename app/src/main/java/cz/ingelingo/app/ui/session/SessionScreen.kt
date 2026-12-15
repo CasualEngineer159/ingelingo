@@ -102,7 +102,8 @@ sealed interface SessionMode {
         val pass: SubchapterPass,
         val isTent: Boolean = subchapter.code == "E",
         val isCooldownActive: Boolean = false,
-        val effectiveXpReward: Int = pass.xpReward
+        val effectiveXpReward: Int = pass.xpReward,
+        val itemsOverride: List<ExerciseWithContext>? = null
     ) : SessionMode {
         val tier: PassTier = pass.resolvedTier()
         override val title: String =
@@ -110,7 +111,7 @@ sealed interface SessionMode {
         override val allowTapTranslate: Boolean = !isTent
         override val strictUmlauts: Boolean = isTent || tier == PassTier.GOLD
         override val enforceLives: Boolean = true
-        override val items: List<ExerciseWithContext> = pass.resolvedSteps().map {
+        override val items: List<ExerciseWithContext> = itemsOverride ?: pass.resolvedSteps().map {
             ExerciseWithContext(
                 lessonId = lesson.id,
                 lessonNumber = lesson.number,
@@ -204,7 +205,8 @@ fun SessionScreen(
     onMistakeReviewResult: (String, Boolean) -> Unit,
     onOpenGrammar: (String) -> Unit,
     onFinish: (SessionOutcome) -> Unit,
-    onAbort: () -> Unit
+    onAbort: () -> Unit,
+    onRegenerateRetry: (() -> Unit)? = null
 ) {
     val initialItems = mode.items
     if (initialItems.isEmpty()) {
@@ -289,7 +291,13 @@ fun SessionScreen(
     if (failedByLives) {
         FailedLivesScreen(
             modeTitle = mode.title,
-            onRetry = { attemptSeed++ },
+            onRetry = {
+                if (onRegenerateRetry != null) {
+                    onRegenerateRetry()
+                } else {
+                    attemptSeed++
+                }
+            },
             onBack = onAbort
         )
         return
@@ -304,12 +312,13 @@ fun SessionScreen(
         return
     }
 
-    val shuffledTiles = remember(exercise.id) {
+    val sessionSalt = remember(mode, attemptSeed) { kotlin.random.Random.nextLong() }
+    val shuffledTiles = remember(exercise.id, sessionSalt) {
         exercise.tiles.mapIndexed { idx, text -> idx to text }
-            .shuffled(Random(exercise.id.hashCode().toLong()))
+            .shuffled(Random(exercise.id.hashCode().toLong() xor sessionSalt))
     }
-    val shuffledRightPairs = remember(exercise.id) {
-        exercise.pairs.shuffled(Random(exercise.id.hashCode().toLong() + 31L))
+    val shuffledRightPairs = remember(exercise.id, sessionSalt) {
+        exercise.pairs.shuffled(Random(exercise.id.hashCode().toLong() xor (sessionSalt + 31L)))
     }
 
     val clozeSlotKeys = remember(exercise.id, exercise.readingTextDe) {

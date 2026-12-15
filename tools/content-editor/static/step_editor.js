@@ -208,6 +208,19 @@ function renderMcInlineEditor(mcObj, notifyChange, heading = "Zahřívací ově�
   };
   redrawOpts();
 
+  const extraDistIn = el("textarea", {
+    className: "textarea",
+    rows: 2,
+    placeholder: "Volitelné další nesprávné možnosti pro losování (1 na řádek)…",
+    value: (mcObj.extraDistractors || []).join("\n"),
+    onInput: () => {
+      const list = linesToArray(extraDistIn.value);
+      if (list.length) mcObj.extraDistractors = list;
+      else delete mcObj.extraDistractors;
+      notifyChange();
+    },
+  });
+
   return el(
     "div",
     { className: "subcard" },
@@ -228,6 +241,7 @@ function renderMcInlineEditor(mcObj, notifyChange, heading = "Zahřívací ově�
       },
       "+ Přidat možnost"
     ),
+    makeField("Pool dalších distraktorů (extraDistractors, 1 na řádek)", extraDistIn),
     makeField("Vysvětlení (explanationCs)", explIn)
   );
 }
@@ -332,6 +346,19 @@ export function renderStepEditor(container, step, context, callbacks) {
     },
   });
 
+  const conceptTagIn = el("input", {
+    type: "text",
+    className: "input",
+    placeholder: "např. verb_sein, w_woher, country_article",
+    value: step.conceptTag || "",
+    onInput: () => {
+      const v = conceptTagIn.value.trim();
+      if (v) step.conceptTag = v;
+      else delete step.conceptTag;
+      notifyChange();
+    },
+  });
+
   // newWordIds chip picker
   const nwChips = el("div", { className: "chips-wrap" });
   const nwListId = "lexicon-id-datalist";
@@ -376,6 +403,7 @@ export function renderStepEditor(container, step, context, callbacks) {
     el("div", { className: "card-title" }, "Společné parametry kroku"),
     el("div", { className: "grid-2" }, makeField("ID kroku", idInput), makeField("Typ kroku", typeSelect)),
     el("div", { className: "grid-2" }, makeField("Odkaz na gramatiku (grammarRefId)", grammarSelect), makeField("Opakování ze starší lekce (reviewFromLesson)", reviewInput)),
+    makeField("Konceptuální štítek pro anti-streak (conceptTag, volitelné)", conceptTagIn),
     makeField("Zadání česky (promptCs)", promptCsIn),
     step.type !== "VOCAB_INTRO" && step.type !== "GRAMMAR_INTRO"
       ? makeField(
@@ -731,13 +759,27 @@ export function renderStepEditor(container, step, context, callbacks) {
       value: (step.tiles || []).join(" | "),
       onInput: () => {
         step.tiles = tilesIn.value.split("|").map((s) => s.trim()).filter(Boolean);
-        warnEl.style.display = step.tiles.includes(",") ? "block" : "none";
+        warnEl.style.display = (step.tiles.includes(",") || (step.extraDistractorTiles || []).includes(",")) ? "block" : "none";
         notifyChange();
       },
     });
-    const warnEl = el("div", { className: "inline-warn", style: step.tiles?.includes(",") ? "" : "display:none" }, "Pozor: Samostatná dlaždice ',' rozbije spojování vět! Čárku přilep ke slovu (např. 'Hallo,').");
+    const extraTilesIn = el("textarea", {
+      className: "textarea mono",
+      rows: 2,
+      placeholder: "např. bist | sind | aus",
+      value: (step.extraDistractorTiles || []).join(" | "),
+      onInput: () => {
+        const list = extraTilesIn.value.split("|").map((s) => s.trim()).filter(Boolean);
+        if (list.length) step.extraDistractorTiles = list;
+        else delete step.extraDistractorTiles;
+        warnEl.style.display = (step.tiles.includes(",") || list.includes(",")) ? "block" : "none";
+        notifyChange();
+      },
+    });
+    const warnEl = el("div", { className: "inline-warn", style: (step.tiles?.includes(",") || step.extraDistractorTiles?.includes(",")) ? "" : "display:none" }, "Pozor: Samostatná dlaždice ',' rozbije spojování vět! Čárku přilep ke slovu (např. 'Hallo,').");
     bodyCard.append(
-      makeField("Dlaždice oddělené svislítkem | (včetně 1–2 distraktorů)", tilesIn),
+      makeField("Dlaždice oddělené svislítkem | (základní sada)", tilesIn),
+      makeField("Pool extra distraktorů oddělených | (extraDistractorTiles)", extraTilesIn),
       warnEl,
       renderAcceptableAnswersSection(step, notifyChange, overridesMap)
     );
@@ -783,7 +825,21 @@ export function renderStepEditor(container, step, context, callbacks) {
       });
     };
     redrawPairs();
+    const displayCountIn = el("input", {
+      type: "number",
+      className: "input",
+      min: "2",
+      placeholder: "všechny dvojice",
+      value: step.displayPairCount ?? "",
+      onInput: () => {
+        const n = parseInt(displayCountIn.value, 10);
+        if (Number.isFinite(n) && n >= 2) step.displayPairCount = n;
+        else delete step.displayPairCount;
+        notifyChange();
+      },
+    });
     bodyCard.append(
+      makeField("Počet zobrazených dvojic v jedné relaci (displayPairCount, volitelné)", displayCountIn),
       pairsHost,
       el("button", {
         type: "button",
@@ -919,9 +975,22 @@ export function renderStepEditor(container, step, context, callbacks) {
             slotsHost.appendChild(el("div", { className: "row-gap" }, el("strong", {}, `Mezera {{${slot}}}:`), sel));
           });
         };
+        const extraWbIn = el("input", {
+          type: "text",
+          className: "input",
+          placeholder: "např. bin | kommt | in | bei",
+          value: (step.extraWordBankDistractors || []).join(" | "),
+          onInput: () => {
+            const list = extraWbIn.value.split("|").map((s) => s.trim()).filter(Boolean);
+            if (list.length) step.extraWordBankDistractors = list;
+            else delete step.extraWordBankDistractors;
+            notifyChange();
+          },
+        });
         redrawSlots();
         subBody.append(
           makeField("Nabídka slov (wordBank – oddělené |, každé unikátní!)", wbIn),
+          makeField("Extra distraktory banky (extraWordBankDistractors – oddělené |)", extraWbIn),
           el("div", { className: "field-label" }, "Správná slova pro jednotlivé mezery:"),
           slotsHost
         );
@@ -940,6 +1009,11 @@ export function renderStepEditor(container, step, context, callbacks) {
                 set options(v) { q.options = v; },
                 get correctOptionIndex() { return q.correctOptionIndex; },
                 set correctOptionIndex(v) { q.correctOptionIndex = v; },
+                get extraDistractors() { return q.extraDistractors || []; },
+                set extraDistractors(v) {
+                  if (v && v.length) q.extraDistractors = v;
+                  else delete q.extraDistractors;
+                },
                 explanationCs: "",
               },
               notifyChange,

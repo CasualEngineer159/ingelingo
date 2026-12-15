@@ -283,7 +283,7 @@ Aby měl streak vedle samotného čísla i motivující přínos a nezahltil roz
 
 ### 9.2 Zachování progresu při aktualizacích
 1. **Neměnný release podpisový klíč** a `cz.ingelingo.app` pro všechna vydání.
-2. **Bezpečné Room migrace (`exportSchema = true`):** Každá úprava databáze (včetně plánovaného rozšíření o stavy Bronz/Stříbro/Zlato u vlajek i stanů, časová razítka cooldownů, SRS stavy odrolení, kalendář streaku s Bivaky a offline frontu feedbacku) musí mít explicitní `Migration` ověřenou migračním testem. `fallbackToDestructiveMigration()` je zakázáno.
+2. **Bezpečné Room migrace (`exportSchema = true`):** Každá úprava databáze (stavy Bronz/Stříbro/Zlato u vlajek i stanů, časová razítka cooldownů, SRS stavy odrolení, kalendář streaku s Bivaky, offline fronta feedbacku i historie losování `exercise_history` v migraci `MIGRATION_3_4`) musí mít explicitní `Migration` ověřenou migračním testem. `fallbackToDestructiveMigration()` je zakázáno.
 3. **Stabilní ID obsahu:** ID lekcí, vlajek, stanů, úloh i záznamů v `lexicon.json` jsou po vydání neměnná.
 4. **Ruční Export / Import zálohy:** Přenos kompletního progresu do/z JSON souboru přes Android Storage Access Framework.
 
@@ -305,7 +305,7 @@ Aby měl streak vedle samotného čísla i motivující přínos a nezahltil roz
    - Rozšíření JSON schématu a modelů o všech 12 typů kroků, šablonový matcher `(a|b)` / `[volitelné]`, centrální `lexicon.json` s progresivní morfologickou tabulkou a `answer_overrides.json` s tichou synchronizací.
    - Room migrace pro stavy Bronz/Stříbro/Zlato u vlajek A–D i stanů E, 3 karabinky, přísné hodnocení přehlásek, měkký cooldown (s přeškrtnutým XP a popupem), dlouhé odrolení zlatých stanů (s vizuálním prosvítáním stříbrné na 3D hoře a bannerem), údržbový test, test-out, Bivak (zmrazení streaku) a horolezecké hodnosti.
    - Přímé odesílání zpětné vazby a chyb na **GitHub Issues** bez Workeru (uživatelský popis + strojově čitelný JSON + automatický log chyb/pádu, s kopírováním i sdílením) a fronta offline ručních uznání v Room; volitelný **Cloudflare Worker** výhradně pro real-time AI rozhodčího (`/judge-answer`).
-   - Kompletní přepracování a odladění **Lekce 1** podle [`docs/AI_LESSON_AUTHORING_GUIDE.md`](AI_LESSON_AUTHORING_GUIDE.md) jako vzorového etalonu kurzu.
+   - Kompletní přepracování a odladění **Lekce 1** podle [`docs/AI_LESSON_AUTHORING_GUIDE.md`](AI_LESSON_AUTHORING_GUIDE.md) jako vzorového etalonu kurzu, včetně **3× rozšířených poolů (~1 242 unikátních ID)** a **řízené náhodnosti (`SessionGenerator`)** s perzistentním shuffle-bagem v Room (`exercise_history`, `MIGRATION_3_4`), anti-streak plánovačem, vyvažováním indexů MC a interními bankami distraktorů/dvojic/dlaždic.
 3. **Fáze 2 – Obsah A1 (L2–L10) a drilovací moduly:**
    - Postupná tvorba **Lekcí 2–10** (vždy podle autorizačního manuálu a s průběžným doplňováním `lexicon.json`).
    - *Dril silných sloves* (`Silná slovesa.pdf`), samostatná větev *Odborná lexika*, ruční Export/Import zálohy progresu.

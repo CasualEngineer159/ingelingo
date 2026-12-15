@@ -187,15 +187,12 @@ class CourseContentRepository(
     private fun cachedOverridesFile(): File? =
         cacheDir?.let { File(it, "content_cache/answer_overrides.json") }
 
-    /**
-     * Builds a test-out exercise list for [lessonId]. Uses curated `testOutExercises` when present,
-     * otherwise collects balanced non-intro steps across subchapters.
-     */
-    fun buildTestOutExercises(lessonId: String, maxCount: Int = 22): List<ExerciseWithContext> {
+    /** Returns the full candidate pool for Test-out in [lessonId]. */
+    fun getTestOutPool(lessonId: String): List<ExerciseWithContext> {
         val lesson = loadLesson(lessonId) ?: return emptyList()
         if (lesson.testOutExercises.isNotEmpty()) {
             val tentId = lesson.subchapters.lastOrNull()?.id ?: "${lesson.id}_e"
-            return lesson.testOutExercises.take(maxCount).map { ex ->
+            return lesson.testOutExercises.map { ex ->
                 ExerciseWithContext(
                     lessonId = lesson.id,
                     lessonNumber = lesson.number,
@@ -204,6 +201,50 @@ class CourseContentRepository(
                     exercise = ex
                 )
             }
+        }
+        return lesson.subchapters.flatMap { sub ->
+            sub.passes.asReversed()
+                .flatMap { it.resolvedSteps() }
+                .filter { !it.isNonPunitiveStep }
+                .map { ex ->
+                    ExerciseWithContext(
+                        lessonId = lesson.id,
+                        lessonNumber = lesson.number,
+                        subchapterId = sub.id,
+                        subchapterCode = sub.code,
+                        exercise = ex
+                    )
+                }
+        }
+    }
+
+    /** Returns the full candidate pool for Tent maintenance in [lessonId]. */
+    fun getMaintenancePool(lessonId: String): List<ExerciseWithContext> {
+        val lesson = loadLesson(lessonId) ?: return emptyList()
+        if (lesson.maintenancePool.isNotEmpty()) {
+            val tentId = lesson.subchapters.lastOrNull()?.id ?: "${lesson.id}_e"
+            return lesson.maintenancePool.map { ex ->
+                ExerciseWithContext(
+                    lessonId = lesson.id,
+                    lessonNumber = lesson.number,
+                    subchapterId = tentId,
+                    subchapterCode = "E",
+                    exercise = ex
+                )
+            }
+        }
+        return getTestOutPool(lessonId)
+    }
+
+    /**
+     * Builds a test-out exercise list for [lessonId]. Uses curated `testOutExercises` when present,
+     * otherwise collects balanced non-intro steps across subchapters.
+     */
+    fun buildTestOutExercises(lessonId: String, maxCount: Int = 22): List<ExerciseWithContext> {
+        val lesson = loadLesson(lessonId) ?: return emptyList()
+        val limit = maxCount.coerceAtMost(lesson.testOutSessionSize.coerceAtLeast(1))
+        if (lesson.testOutExercises.isNotEmpty()) {
+            return getTestOutPool(lessonId).take(limit)
         }
         val buckets = lesson.subchapters.map { sub ->
             sub.passes.asReversed()
@@ -219,12 +260,12 @@ class CourseContentRepository(
                     )
                 }.iterator()
         }
-        val selected = ArrayList<ExerciseWithContext>(maxCount)
+        val selected = ArrayList<ExerciseWithContext>(limit)
         var addedInRound = true
-        while (selected.size < maxCount && addedInRound) {
+        while (selected.size < limit && addedInRound) {
             addedInRound = false
             for (bucket in buckets) {
-                if (selected.size >= maxCount) break
+                if (selected.size >= limit) break
                 if (bucket.hasNext()) {
                     selected.add(bucket.next())
                     addedInRound = true
@@ -239,18 +280,10 @@ class CourseContentRepository(
      */
     fun buildMaintenanceExercises(lessonId: String, maxCount: Int = 12): List<ExerciseWithContext> {
         val lesson = loadLesson(lessonId) ?: return emptyList()
+        val limit = maxCount.coerceAtMost(lesson.maintenanceSessionSize.coerceAtLeast(1))
         if (lesson.maintenancePool.isNotEmpty()) {
-            val tentId = lesson.subchapters.lastOrNull()?.id ?: "${lesson.id}_e"
-            return lesson.maintenancePool.take(maxCount).map { ex ->
-                ExerciseWithContext(
-                    lessonId = lesson.id,
-                    lessonNumber = lesson.number,
-                    subchapterId = tentId,
-                    subchapterCode = "E",
-                    exercise = ex
-                )
-            }
+            return getMaintenancePool(lessonId).take(limit)
         }
-        return buildTestOutExercises(lessonId, maxCount = maxCount)
+        return buildTestOutExercises(lessonId, maxCount = limit)
     }
 }

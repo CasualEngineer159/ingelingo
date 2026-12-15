@@ -32,7 +32,9 @@ data class LessonContent(
     val vocabulary: List<VocabItem> = emptyList(),
     val grammar: List<GrammarSection> = emptyList(),
     val maintenancePool: List<Exercise> = emptyList(),
-    val testOutExercises: List<Exercise> = emptyList()
+    val testOutExercises: List<Exercise> = emptyList(),
+    val maintenanceSessionSize: Int = 12,
+    val testOutSessionSize: Int = 20
 )
 
 @Serializable
@@ -61,7 +63,9 @@ data class SubchapterPass(
     val difficultyLabelCs: String,
     val xpReward: Int = 40,
     val steps: List<Exercise> = emptyList(),
-    val exercises: List<Exercise> = emptyList()
+    val exercises: List<Exercise> = emptyList(),
+    val sessionSize: Int? = null,
+    val blockSizes: Map<String, Int> = emptyMap()
 ) {
     fun resolvedTier(): PassTier = tier ?: PassTier.fromPassNumber(passNumber)
 
@@ -143,7 +147,8 @@ data class ReadingQuestion(
     val questionCs: String,
     val questionDe: String? = null,
     val options: List<String>,
-    val correctOptionIndex: Int
+    val correctOptionIndex: Int,
+    val extraDistractors: List<String> = emptyList()
 )
 
 @Serializable
@@ -157,6 +162,7 @@ data class Exercise(
     // Shared pedagogical hints & metadata
     val newWordIds: List<String> = emptyList(),
     val reviewFromLesson: Int? = null,
+    val conceptTag: String? = null,
     // VOCAB_INTRO & GRAMMAR_INTRO
     val titleCs: String? = null,
     val introNoteCs: String? = null,
@@ -169,6 +175,7 @@ data class Exercise(
     // MULTIPLE_CHOICE
     val options: List<String> = emptyList(),
     val correctOptionIndex: Int? = null,
+    val extraDistractors: List<String> = emptyList(),
     // FILL_IN_BLANK
     val sentenceBeforeBlank: String? = null,
     val sentenceAfterBlank: String? = null,
@@ -176,11 +183,13 @@ data class Exercise(
     val acceptableAnswers: List<String> = emptyList(),
     // TILE_BUILDER
     val tiles: List<String> = emptyList(),
+    val extraDistractorTiles: List<String> = emptyList(),
     // TRANSLATION
     val direction: TranslationDirection? = null,
     val sourceText: String? = null,
     // MATCHING_PAIRS
     val pairs: List<MatchingPair> = emptyList(),
+    val displayPairCount: Int? = null,
     // LISTENING
     val audioTextDe: String? = null,
     val listeningMode: ListeningMode? = null,
@@ -192,6 +201,7 @@ data class Exercise(
     val questions: List<ReadingQuestion> = emptyList(),
     val wordBank: List<String> = emptyList(),
     val correctAnswersBySlot: Map<String, String> = emptyMap(),
+    val extraWordBankDistractors: List<String> = emptyList(),
     // SENTENCE_ORDER
     val contextCs: String? = null,
     val scrambledSentences: List<String> = emptyList(),

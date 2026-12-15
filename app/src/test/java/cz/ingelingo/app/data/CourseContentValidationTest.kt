@@ -8,6 +8,7 @@ import cz.ingelingo.app.data.model.ReadingSubMode
 import cz.ingelingo.app.data.model.TranslationDirection
 import cz.ingelingo.app.data.repository.StreakCalculator
 import cz.ingelingo.app.domain.AnswerEvaluator
+import cz.ingelingo.app.domain.SessionGenerator
 import cz.ingelingo.app.ui.learn.mountain3d.Camera3DState
 import cz.ingelingo.app.ui.learn.mountain3d.GlbMountainLoader
 import cz.ingelingo.app.ui.learn.mountain3d.Mountain3DCamera
@@ -17,6 +18,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import kotlin.random.Random
 
 class CourseContentValidationTest {
 
@@ -316,6 +318,7 @@ class CourseContentValidationTest {
                 ex.sentenceAfterBlank?.let { add(it) }
             }
             addAll(ex.scrambledSentences)
+            addAll(ex.extraWordBankDistractors)
             ex.patternExamples.forEach { add(it.de) }
             ex.vocabCards.forEach { card -> card.exampleDe?.let { add(it) } }
         }
@@ -382,12 +385,26 @@ class CourseContentValidationTest {
                     assertTrue(ex.patternExamples.isNotEmpty() || !ex.ruleSummaryCs.isNullOrBlank())
                     ex.warmupSteps.forEach { validateDeep(it, subCode, isTopLevel = false) }
                 }
+                ExerciseType.MULTIPLE_CHOICE -> {
+                    val ci = ex.correctOptionIndex
+                    if (ci != null && ci in ex.options.indices) {
+                        assertFalse(
+                            "extraDistractors in ${ex.id} contains correct answer",
+                            ex.options[ci] in ex.extraDistractors
+                        )
+                    }
+                }
+                ExerciseType.MATCHING_PAIRS -> {
+                    ex.displayPairCount?.let { dpc ->
+                        assertTrue("Invalid displayPairCount $dpc in ${ex.id}", dpc in 2..ex.pairs.size)
+                    }
+                }
                 ExerciseType.FILL_IN_BLANK,
                 ExerciseType.TENSE_TRANSFORM -> {
                     assertTrue(AnswerEvaluator.expandTemplates(ex.acceptableAnswers).isNotEmpty())
                 }
                 ExerciseType.TILE_BUILDER -> {
-                    assertFalse("Standalone comma tile forbidden in ${ex.id}", ex.tiles.contains(","))
+                    assertFalse("Standalone comma tile forbidden in ${ex.id}", ex.tiles.contains(",") || ex.extraDistractorTiles.contains(","))
                     assertTrue(
                         "TILE_BUILDER ${ex.id} cannot construct any acceptableAnswer",
                         canConstructFromTiles(ex.tiles, ex.acceptableAnswers)
@@ -404,6 +421,14 @@ class CourseContentValidationTest {
                     assertFalse(ex.audioTextDe.isNullOrBlank())
                     if (ex.listeningMode == ListeningMode.DICTATION) {
                         assertTrue(AnswerEvaluator.expandTemplates(ex.acceptableAnswers).isNotEmpty())
+                    } else {
+                        val ci = ex.correctOptionIndex
+                        if (ci != null && ci in ex.options.indices) {
+                            assertFalse(
+                                "extraDistractors in ${ex.id} contains correct answer",
+                                ex.options[ci] in ex.extraDistractors
+                            )
+                        }
                     }
                 }
                 ExerciseType.READING_COMPREHENSION -> {
@@ -416,6 +441,8 @@ class CourseContentValidationTest {
                         val requiredAnswers = ex.correctAnswersBySlot.values.toList()
                         assertEquals("CLOZE_BANK duplicate required answer in ${ex.id}", requiredAnswers.size, requiredAnswers.distinct().size)
                         assertTrue("CLOZE_BANK missing answer in wordBank in ${ex.id}", requiredAnswers.all { it in ex.wordBank })
+                        val overlap = ex.extraWordBankDistractors.toSet() intersect (requiredAnswers.toSet() + ex.wordBank.toSet())
+                        assertTrue("extraWordBankDistractors overlap in ${ex.id}: $overlap", overlap.isEmpty())
                     } else {
                         assertTrue(ex.questions.isNotEmpty())
                     }
@@ -455,26 +482,37 @@ class CourseContentValidationTest {
                         introIndices[i + 1] > introIndices[i] + 1
                     )
                 }
-                val gradedCount = steps.count { !it.isNonPunitiveStep }
+                val effSteps = if (pass.blockSizes.isNotEmpty()) {
+                    introIndices.size + pass.blockSizes.values.sum()
+                } else {
+                    pass.sessionSize ?: steps.size
+                }
+                assertTrue(
+                    "Pool size ${steps.size} should be >= 2 * session size $effSteps in ${sub.id} pass ${pass.passNumber}",
+                    steps.size >= 2 * effSteps
+                )
+                val generated = SessionGenerator.generateSubchapterPass(l1, sub, pass, emptyMap(), Random(42 + pass.passNumber))
+                assertEquals("Generated session size mismatch in ${sub.id} p${pass.passNumber}", effSteps, generated.size)
+                val gradedCount = generated.count { !it.exercise.isNonPunitiveStep }
                 if (sub.code in setOf("A", "B", "C", "D")) {
                     assertTrue(
-                        "Expected >= 1 SPEAKING in ${sub.id} pass ${pass.passNumber}",
+                        "Expected >= 1 SPEAKING in pool of ${sub.id} pass ${pass.passNumber}",
                         steps.any { it.type == ExerciseType.SPEAKING }
                     )
                     when (pass.passNumber) {
                         1 -> {
-                            assertTrue("Bronz ${sub.id} steps=${steps.size}", steps.size in 22..26)
-                            assertTrue("Bronz ${sub.id} graded=$gradedCount", gradedCount in 18..22)
+                            assertTrue("Bronz ${sub.id} effSteps=$effSteps", effSteps in 22..26)
+                            assertTrue("Bronz ${sub.id} graded=$gradedCount", gradedCount in 18..24)
                             if (sub.code == "A") assertTrue(introIndices.size in 3..4)
                             else assertTrue(introIndices.size in 2..4)
                         }
                         2 -> {
-                            assertTrue("Stříbro ${sub.id} steps=${steps.size}", steps.size in 20..24)
+                            assertTrue("Stříbro ${sub.id} effSteps=$effSteps", effSteps in 20..24)
                             if (sub.code == "A") assertTrue(introIndices.size in 1..2)
                             else assertEquals(1, introIndices.size)
                         }
                         3 -> {
-                            assertTrue("Zlato ${sub.id} steps=${steps.size}", steps.size in 20..25)
+                            assertTrue("Zlato ${sub.id} effSteps=$effSteps", effSteps in 20..25)
                             assertEquals(0, introIndices.size)
                         }
                     }
@@ -482,15 +520,15 @@ class CourseContentValidationTest {
                     assertEquals(0, introIndices.size)
                     assertTrue("Tent E should not contain SPEAKING", steps.none { it.type == ExerciseType.SPEAKING })
                     when (pass.passNumber) {
-                        1 -> assertTrue("E Bronz steps=${steps.size}", steps.size in 25..28)
+                        1 -> assertTrue("E Bronz effSteps=$effSteps", effSteps in 25..28)
                         2 -> {
-                            assertTrue("E Stříbro steps=${steps.size}", steps.size in 26..30)
+                            assertTrue("E Stříbro effSteps=$effSteps", effSteps in 26..30)
                             assertTrue(steps.any { it.type == ExerciseType.READING_COMPREHENSION })
                             assertTrue(steps.any { it.type == ExerciseType.SENTENCE_ORDER })
                             assertTrue(steps.any { it.type == ExerciseType.LISTENING })
                         }
                         3 -> {
-                            assertTrue("E Zlato steps=${steps.size}", steps.size in 28..30)
+                            assertTrue("E Zlato effSteps=$effSteps", effSteps in 28..30)
                             assertTrue(steps.any { it.type == ExerciseType.READING_COMPREHENSION && it.subMode == ReadingSubMode.QUESTIONS })
                             assertTrue(steps.any { it.type == ExerciseType.READING_COMPREHENSION && it.subMode == ReadingSubMode.CLOZE_BANK })
                             assertTrue(steps.any { it.type == ExerciseType.SENTENCE_ORDER })
@@ -504,14 +542,17 @@ class CourseContentValidationTest {
         }
 
         assertTrue("B-D newWordIds ${bdNewWordIds.size} should be 15..25", bdNewWordIds.size in 15..25)
-        assertTrue("maintenancePool size ${l1.maintenancePool.size} should be 10..12", l1.maintenancePool.size in 10..12)
+        assertTrue("maintenanceSessionSize ${l1.maintenanceSessionSize} should be 10..12", l1.maintenanceSessionSize in 10..12)
+        assertTrue("maintenancePool size ${l1.maintenancePool.size} should be >= 30", l1.maintenancePool.size >= 30)
         assertTrue(l1.maintenancePool.none { it.isNonPunitiveStep })
         l1.maintenancePool.forEach { validateDeep(it, "E", isTopLevel = true) }
 
-        assertTrue("testOutExercises size ${l1.testOutExercises.size} should be 18..22", l1.testOutExercises.size in 18..22)
+        assertTrue("testOutSessionSize ${l1.testOutSessionSize} should be 18..22", l1.testOutSessionSize in 18..22)
+        assertTrue("testOutExercises size ${l1.testOutExercises.size} should be >= 50", l1.testOutExercises.size >= 50)
         assertTrue(l1.testOutExercises.none { it.isNonPunitiveStep })
         l1.testOutExercises.forEach { validateDeep(it, "E", isTopLevel = true) }
-        assertEquals(l1.testOutExercises.size, repo.buildTestOutExercises("lesson_01").size)
+        assertEquals(l1.testOutSessionSize, repo.buildTestOutExercises("lesson_01").size)
+        assertTrue("Total unique L1 IDs ${allStepIds.size} should be >= 1050", allStepIds.size >= 1050)
     }
 
     @Test

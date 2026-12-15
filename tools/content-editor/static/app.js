@@ -474,10 +474,84 @@ function renderLessonTab() {
           );
         }),
         passObj
-          ? el("span", { className: "pill pill-primary" }, `${stepsList.length} kroků · ${passObj.xpReward} XP`)
+          ? (() => {
+              const hasBlockSizes = passObj.blockSizes && Object.keys(passObj.blockSizes).length > 0;
+              const introCount = stepsList.filter((s) => s.type === "VOCAB_INTRO" || s.type === "GRAMMAR_INTRO").length;
+              const effSize = hasBlockSizes
+                ? introCount + Object.values(passObj.blockSizes).reduce((acc, v) => acc + (parseInt(v, 10) || 0), 0)
+                : (passObj.sessionSize || stepsList.length);
+              const sizeLabel = effSize < stepsList.length
+                ? `${stepsList.length} v poolu · relace ${effSize} kroků · ${passObj.xpReward} XP`
+                : `${stepsList.length} kroků · ${passObj.xpReward} XP`;
+              const sessSizeIn = el("input", {
+                type: "number",
+                className: "input",
+                style: "width:90px",
+                title: "Cílový počet kroků v jedné relaci (sessionSize)",
+                placeholder: "vše",
+                value: passObj.sessionSize ?? "",
+                onChange: () => {
+                  const n = parseInt(sessSizeIn.value, 10);
+                  if (Number.isFinite(n) && n > 0) passObj.sessionSize = n;
+                  else delete passObj.sessionSize;
+                  markDirty();
+                  render();
+                },
+              });
+              const blockSizesIn = el("input", {
+                type: "text",
+                className: "input mono",
+                style: "width:210px",
+                title: "Rozměry procvičovacích bloků (např. b1=5, b2=5)",
+                placeholder: "b1=5, b2=5…",
+                value: Object.entries(passObj.blockSizes || {}).map(([k, v]) => `${k}=${v}`).join(", "),
+                onChange: () => {
+                  const parsed = {};
+                  blockSizesIn.value.split(",").map((x) => x.trim()).filter(Boolean).forEach((pair) => {
+                    const [k, v] = pair.split("=").map((p) => p.trim());
+                    const num = parseInt(v, 10);
+                    if (k && Number.isFinite(num) && num > 0) parsed[k] = num;
+                  });
+                  if (Object.keys(parsed).length) passObj.blockSizes = parsed;
+                  else delete passObj.blockSizes;
+                  markDirty();
+                  render();
+                },
+              });
+              return el(
+                "div",
+                { className: "row-gap" },
+                el("span", { className: "pill pill-primary" }, sizeLabel),
+                !hasBlockSizes ? el("label", { className: "row-gap muted" }, "Relace:", sessSizeIn) : null,
+                el("label", { className: "row-gap muted" }, "Bloky:", blockSizesIn)
+              );
+            })()
           : null
       )
-    : el("div", { className: "subnav" }, el("span", { className: "pill pill-primary" }, `${stepsList.length} úloh v sadě`));
+    : (() => {
+        const isMaint = state.activeContainer === "maintenancePool";
+        const field = isMaint ? "maintenanceSessionSize" : "testOutSessionSize";
+        const poolSessIn = el("input", {
+          type: "number",
+          className: "input",
+          style: "width:90px",
+          value: lesson[field] ?? "",
+          placeholder: isMaint ? "12" : "20",
+          onChange: () => {
+            const n = parseInt(poolSessIn.value, 10);
+            if (Number.isFinite(n) && n > 0) lesson[field] = n;
+            else delete lesson[field];
+            markDirty();
+            render();
+          },
+        });
+        return el(
+          "div",
+          { className: "subnav" },
+          el("span", { className: "pill pill-primary" }, `${stepsList.length} úloh v poolu · relace ${lesson[field] || stepsList.length}`),
+          el("label", { className: "row-gap muted" }, "Cíl relace:", poolSessIn)
+        );
+      })();
 
   if (state.activeStepIndex >= stepsList.length) state.activeStepIndex = Math.max(0, stepsList.length - 1);
 

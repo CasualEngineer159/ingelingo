@@ -19,7 +19,8 @@ class AppContainer(application: Application) {
             progressDao = database.progressDao(),
             mistakeDao = database.mistakeDao(),
             bivakDao = database.bivakDao(),
-            feedbackDao = database.feedbackDao()
+            feedbackDao = database.feedbackDao(),
+            exerciseHistoryDao = database.exerciseHistoryDao()
         )
     }
     val updateClient: GitHubUpdateClient by lazy { GitHubUpdateClient() }

@@ -49,6 +49,41 @@ class ContentEditorValidatorTests(unittest.TestCase):
             f"Unexpected validation errors: {[i for i in report['issues'] if i['severity'] == 'error']}",
         )
         self.assertGreaterEqual(report["summary"]["lessonsChecked"], 2)
+        l1_budget_warnings = [
+            i
+            for i in report["issues"]
+            if i.get("lessonId") == "lesson_01"
+            and i.get("code") in ("step_budget", "maintenance_budget", "testout_budget")
+        ]
+        self.assertEqual([], l1_budget_warnings)
+
+    def test_validates_internal_pool_constraints(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            tmp_content = Path(td) / "content"
+            shutil.copytree(DEFAULT_CONTENT_DIR, tmp_content)
+            l1_path = tmp_content / "lesson_01.json"
+            l1 = json.loads(l1_path.read_text(encoding="utf-8"))
+            # Inject bad displayPairCount, bad extraDistractorTiles comma, and overlapping extraWordBankDistractors
+            bad_mc = next(s for s in l1["subchapters"][0]["passes"][0]["steps"] if s["type"] == "MULTIPLE_CHOICE")
+            bad_mc["extraDistractors"] = [bad_mc["options"][bad_mc["correctOptionIndex"]]]
+            bad_mp = next(s for s in l1["subchapters"][0]["passes"][0]["steps"] if s["type"] == "MATCHING_PAIRS")
+            bad_mp["displayPairCount"] = 99
+            bad_tile = next(s for s in l1["subchapters"][0]["passes"][0]["steps"] if s["type"] == "TILE_BUILDER")
+            bad_tile["extraDistractorTiles"] = [","]
+            bad_cloze = next(
+                s
+                for s in l1["subchapters"][0]["passes"][2]["steps"]
+                if s["type"] == "READING_COMPREHENSION" and s.get("subMode") == "CLOZE_BANK"
+            )
+            bad_cloze["extraWordBankDistractors"] = [next(iter(bad_cloze["correctAnswersBySlot"].values()))]
+            l1_path.write_text(json.dumps(l1, ensure_ascii=False), encoding="utf-8")
+
+            report = validate_all_content(tmp_content)
+            codes = {i["code"] for i in report["issues"]}
+            self.assertIn("extra_distractor_matches_correct", codes)
+            self.assertIn("invalid_display_pair_count", codes)
+            self.assertIn("standalone_comma_tile", codes)
+            self.assertIn("cloze_extra_overlap", codes)
 
 
 class ContentEditorHttpApiTests(unittest.TestCase):

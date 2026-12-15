@@ -64,6 +64,18 @@ data class PendingFeedbackEntity(
     val synced: Boolean = false
 )
 
+@Entity(
+    tableName = "exercise_history",
+    primaryKeys = ["poolKey", "exerciseId"]
+)
+data class ExerciseHistoryEntity(
+    val poolKey: String,
+    val exerciseId: String,
+    val seenCount: Int = 0,
+    val lastAttemptId: Long = 0L,
+    val lastSeenAtMillis: Long = 0L
+)
+
 @Dao
 interface ProgressDao {
     @Query("SELECT * FROM subchapter_progress")
@@ -151,6 +163,21 @@ interface FeedbackDao {
     suspend fun clearAllFeedback()
 }
 
+@Dao
+interface ExerciseHistoryDao {
+    @Query("SELECT * FROM exercise_history WHERE poolKey = :poolKey")
+    suspend fun getHistoryForPool(poolKey: String): List<ExerciseHistoryEntity>
+
+    @Query("SELECT COALESCE(MAX(lastAttemptId), 0) FROM exercise_history WHERE poolKey = :poolKey")
+    suspend fun getMaxAttemptIdForPool(poolKey: String): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertHistory(entries: List<ExerciseHistoryEntity>)
+
+    @Query("DELETE FROM exercise_history")
+    suspend fun clearAllHistory()
+}
+
 /**
  * Primary SQLite database for user learning progress, spaced-repetition mistakes,
  * streak Bivaks, and offline feedback queue.
@@ -162,9 +189,10 @@ interface FeedbackDao {
         DailyActivityEntity::class,
         MistakeEntity::class,
         BivakEntity::class,
-        PendingFeedbackEntity::class
+        PendingFeedbackEntity::class,
+        ExerciseHistoryEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 abstract class IngeLingoDatabase : RoomDatabase() {
@@ -172,6 +200,7 @@ abstract class IngeLingoDatabase : RoomDatabase() {
     abstract fun mistakeDao(): MistakeDao
     abstract fun bivakDao(): BivakDao
     abstract fun feedbackDao(): FeedbackDao
+    abstract fun exerciseHistoryDao(): ExerciseHistoryDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -234,13 +263,30 @@ abstract class IngeLingoDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS exercise_history (
+                        poolKey TEXT NOT NULL,
+                        exerciseId TEXT NOT NULL,
+                        seenCount INTEGER NOT NULL DEFAULT 0,
+                        lastAttemptId INTEGER NOT NULL DEFAULT 0,
+                        lastSeenAtMillis INTEGER NOT NULL DEFAULT 0,
+                        PRIMARY KEY(poolKey, exerciseId)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun create(context: Context): IngeLingoDatabase =
             Room.databaseBuilder(
                 context.applicationContext,
                 IngeLingoDatabase::class.java,
                 "ingelingo.db"
             )
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
     }
 }

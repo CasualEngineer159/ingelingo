@@ -3,6 +3,8 @@ package cz.ingelingo.app.data.repository
 import cz.ingelingo.app.data.local.BivakDao
 import cz.ingelingo.app.data.local.BivakEntity
 import cz.ingelingo.app.data.local.DailyActivityEntity
+import cz.ingelingo.app.data.local.ExerciseHistoryDao
+import cz.ingelingo.app.data.local.ExerciseHistoryEntity
 import cz.ingelingo.app.data.local.FeedbackDao
 import cz.ingelingo.app.data.local.MistakeDao
 import cz.ingelingo.app.data.local.MistakeEntity
@@ -82,7 +84,8 @@ class ProgressRepository(
     private val progressDao: ProgressDao,
     private val mistakeDao: MistakeDao,
     private val bivakDao: BivakDao,
-    private val feedbackDao: FeedbackDao
+    private val feedbackDao: FeedbackDao,
+    private val exerciseHistoryDao: ExerciseHistoryDao
 ) {
 
     fun observeDashboardProgress(
@@ -514,11 +517,39 @@ class ProgressRepository(
         }
     }
 
+    suspend fun getHistoryForPool(poolKey: String): List<ExerciseHistoryEntity> =
+        exerciseHistoryDao.getHistoryForPool(poolKey)
+
+    suspend fun recordPoolExposure(
+        poolKey: String,
+        exerciseIds: List<String>,
+        seenAtMillis: Long = System.currentTimeMillis()
+    ) {
+        val uniqueIds = exerciseIds.distinct()
+        if (uniqueIds.isEmpty()) return
+        val existing = exerciseHistoryDao.getHistoryForPool(poolKey).associateBy { it.exerciseId }
+        val nextAttemptId = exerciseHistoryDao.getMaxAttemptIdForPool(poolKey) + 1L
+        val updates = uniqueIds.map { exId ->
+            val prev = existing[exId]
+            ExerciseHistoryEntity(
+                poolKey = poolKey,
+                exerciseId = exId,
+                seenCount = (prev?.seenCount ?: 0) + 1,
+                lastAttemptId = nextAttemptId,
+                lastSeenAtMillis = seenAtMillis
+            )
+        }
+        exerciseHistoryDao.upsertHistory(updates)
+    }
+
+    suspend fun clearAllHistory() = exerciseHistoryDao.clearAllHistory()
+
     suspend fun debugResetAllProgress() {
         progressDao.clearAllSubchapterProgress()
         progressDao.clearAllDailyActivity()
         mistakeDao.clearAllMistakes()
         bivakDao.clearAllBivaks()
         feedbackDao.clearAllFeedback()
+        exerciseHistoryDao.clearAllHistory()
     }
 }

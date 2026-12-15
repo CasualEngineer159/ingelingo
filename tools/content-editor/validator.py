@@ -524,12 +524,17 @@ def validate_all_content(content_dir: Path) -> dict[str, Any]:
                 cidx = ex.get("correctOptionIndex")
                 if len(opts) < 2 or not isinstance(cidx, int) or not (0 <= cidx < len(opts)):
                     add_issue("error", "step", "invalid_mc", f"MULTIPLE_CHOICE {sid} má neplatné možnosti nebo correctOptionIndex.", lesson_id, sub_id, pass_num, sid)
+                else:
+                    extras = ex.get("extraDistractors") or []
+                    if opts[cidx] in extras:
+                        add_issue("error", "step", "extra_distractor_matches_correct", f"MULTIPLE_CHOICE {sid}: extraDistractors obsahuje správnou odpověď '{opts[cidx]}'.", lesson_id, sub_id, pass_num, sid)
             elif ex_type in ("FILL_IN_BLANK", "TENSE_TRANSFORM"):
                 if not expand_templates(ex.get("acceptableAnswers") or []):
                     add_issue("error", "step", "empty_answers", f"{ex_type} {sid} nemá žádné přijatelné odpovědi.", lesson_id, sub_id, pass_num, sid)
             elif ex_type == "TILE_BUILDER":
                 tiles = ex.get("tiles") or []
-                if "," in tiles:
+                extra_tiles = ex.get("extraDistractorTiles") or []
+                if "," in tiles or "," in extra_tiles:
                     add_issue("error", "step", "standalone_comma_tile", f"TILE_BUILDER {sid} obsahuje samostatnou čárku ',' jako dlaždici.", lesson_id, sub_id, pass_num, sid)
                 if not tiles or not _can_construct_from_tiles(tiles, ex.get("acceptableAnswers") or []):
                     add_issue("error", "step", "unbuildable_tiles", f"TILE_BUILDER {sid} nelze sestavit z nabízených dlaždic.", lesson_id, sub_id, pass_num, sid)
@@ -541,8 +546,12 @@ def validate_all_content(content_dir: Path) -> dict[str, Any]:
                 if not expand_templates(ex.get("acceptableAnswers") or []):
                     add_issue("error", "step", "empty_answers", f"TRANSLATION {sid} nemá acceptableAnswers.", lesson_id, sub_id, pass_num, sid)
             elif ex_type == "MATCHING_PAIRS":
-                if len(ex.get("pairs") or []) < 2:
+                pairs = ex.get("pairs") or []
+                if len(pairs) < 2:
                     add_issue("error", "step", "few_pairs", f"MATCHING_PAIRS {sid} musí mít alespoň 2 dvojice.", lesson_id, sub_id, pass_num, sid)
+                dpc = ex.get("displayPairCount")
+                if dpc is not None and (not isinstance(dpc, int) or dpc < 2 or dpc > len(pairs)):
+                    add_issue("error", "step", "invalid_display_pair_count", f"MATCHING_PAIRS {sid} má neplatné displayPairCount={dpc} pro {len(pairs)} dvojic.", lesson_id, sub_id, pass_num, sid)
             elif ex_type == "LISTENING":
                 if not (ex.get("audioTextDe") or "").strip():
                     add_issue("error", "step", "missing_audio_text", f"LISTENING {sid} nemá audioTextDe.", lesson_id, sub_id, pass_num, sid)
@@ -551,6 +560,8 @@ def validate_all_content(content_dir: Path) -> dict[str, Any]:
                     cidx = ex.get("correctOptionIndex")
                     if len(opts) < 2 or not isinstance(cidx, int) or not (0 <= cidx < len(opts)):
                         add_issue("error", "step", "invalid_listening_choice", f"LISTENING CHOICE {sid} má neplatné možnosti.", lesson_id, sub_id, pass_num, sid)
+                    elif opts[cidx] in (ex.get("extraDistractors") or []):
+                        add_issue("error", "step", "extra_distractor_matches_correct", f"LISTENING CHOICE {sid}: extraDistractors obsahuje správnou odpověď '{opts[cidx]}'.", lesson_id, sub_id, pass_num, sid)
                 elif not expand_templates(ex.get("acceptableAnswers") or []):
                     add_issue("error", "step", "empty_answers", f"LISTENING DICTATION {sid} nemá acceptableAnswers.", lesson_id, sub_id, pass_num, sid)
             elif ex_type == "READING_COMPREHENSION":
@@ -571,6 +582,10 @@ def validate_all_content(content_dir: Path) -> dict[str, Any]:
                     for val in req_vals:
                         if val not in wb:
                             add_issue("error", "step", "cloze_missing_wordbank", f"CLOZE_BANK {sid}: odpověď '{val}' chybí ve wordBank.", lesson_id, sub_id, pass_num, sid)
+                    extra_wb = set(ex.get("extraWordBankDistractors") or [])
+                    overlap = extra_wb & set(req_vals)
+                    if overlap:
+                        add_issue("error", "step", "cloze_extra_overlap", f"CLOZE_BANK {sid}: extraWordBankDistractors koliduje se správnými odpověďmi {sorted(overlap)}.", lesson_id, sub_id, pass_num, sid)
                 else:
                     qs = ex.get("questions") or []
                     if not qs:
@@ -616,39 +631,47 @@ def validate_all_content(content_dir: Path) -> dict[str, Any]:
                     if intro_indices[idx + 1] == intro_indices[idx] + 1:
                         add_issue("warning", "pass", "consecutive_intros", f"{sub_id} průchod {pn} má dvě intro karty hned za sebou.", lesson_id, sub_id, pn)
 
-                # Step count budget warnings (do not fail placeholder lessons like L2)
+                # Effective session budget checks (supports both fixed passes and 3x pools with blockSizes/sessionSize)
+                block_sizes = p.get("blockSizes") or {}
+                if block_sizes:
+                    eff_steps = len(intro_indices) + sum(int(v) for v in block_sizes.values())
+                else:
+                    eff_steps = p.get("sessionSize") or len(steps)
+
                 if sub_code in ("A", "B", "C", "D"):
-                    if pn == 1 and not (22 <= len(steps) <= 26):
-                        add_issue("warning", "pass", "step_budget", f"{sub_id} Bronz má {len(steps)} kroků (cíl 22–26).", lesson_id, sub_id, pn)
-                    elif pn == 2 and not (20 <= len(steps) <= 24):
-                        add_issue("warning", "pass", "step_budget", f"{sub_id} Stříbro má {len(steps)} kroků (cíl 20–24).", lesson_id, sub_id, pn)
-                    elif pn == 3 and not (20 <= len(steps) <= 25):
-                        add_issue("warning", "pass", "step_budget", f"{sub_id} Zlato má {len(steps)} kroků (cíl 20–25).", lesson_id, sub_id, pn)
+                    if pn == 1 and not (22 <= eff_steps <= 26):
+                        add_issue("warning", "pass", "step_budget", f"{sub_id} Bronz má cíl relace {eff_steps} kroků (cíl 22–26).", lesson_id, sub_id, pn)
+                    elif pn == 2 and not (20 <= eff_steps <= 24):
+                        add_issue("warning", "pass", "step_budget", f"{sub_id} Stříbro má cíl relace {eff_steps} kroků (cíl 20–24).", lesson_id, sub_id, pn)
+                    elif pn == 3 and not (20 <= eff_steps <= 25):
+                        add_issue("warning", "pass", "step_budget", f"{sub_id} Zlato má cíl relace {eff_steps} kroků (cíl 20–25).", lesson_id, sub_id, pn)
                 elif sub_code == "E":
-                    if pn == 1 and not (25 <= len(steps) <= 28):
-                        add_issue("warning", "pass", "step_budget", f"{sub_id} Bronz má {len(steps)} úloh (cíl 25–28).", lesson_id, sub_id, pn)
-                    elif pn == 2 and not (26 <= len(steps) <= 30):
-                        add_issue("warning", "pass", "step_budget", f"{sub_id} Stříbro má {len(steps)} úloh (cíl 26–30).", lesson_id, sub_id, pn)
-                    elif pn == 3 and not (28 <= len(steps) <= 30):
-                        add_issue("warning", "pass", "step_budget", f"{sub_id} Zlato má {len(steps)} úloh (cíl 28–30).", lesson_id, sub_id, pn)
+                    if pn == 1 and not (25 <= eff_steps <= 28):
+                        add_issue("warning", "pass", "step_budget", f"{sub_id} Bronz má cíl relace {eff_steps} úloh (cíl 25–28).", lesson_id, sub_id, pn)
+                    elif pn == 2 and not (26 <= eff_steps <= 30):
+                        add_issue("warning", "pass", "step_budget", f"{sub_id} Stříbro má cíl relace {eff_steps} úloh (cíl 26–30).", lesson_id, sub_id, pn)
+                    elif pn == 3 and not (28 <= eff_steps <= 30):
+                        add_issue("warning", "pass", "step_budget", f"{sub_id} Zlato má cíl relace {eff_steps} úloh (cíl 28–30).", lesson_id, sub_id, pn)
 
                 for st in steps:
                     validate_step(st, sub_id, sub_code, pn, True)
 
         tent_id = subchapters[-1].get("id") if subchapters else f"{lesson_id}_e"
         maint = lesson.get("maintenancePool") or []
+        maint_sess = lesson.get("maintenanceSessionSize") or len(maint)
         if not maint:
             add_issue("error", "lesson", "empty_maintenance", f"{lesson_id} má prázdný maintenancePool.", lesson_id, tent_id)
-        elif not (10 <= len(maint) <= 12):
-            add_issue("warning", "lesson", "maintenance_budget", f"{lesson_id} maintenancePool má {len(maint)} úloh (cíl 10–12).", lesson_id, tent_id)
+        elif not (10 <= maint_sess <= 12):
+            add_issue("warning", "lesson", "maintenance_budget", f"{lesson_id} maintenance cíl relace je {maint_sess} úloh (cíl 10–12).", lesson_id, tent_id)
         for st in maint:
             validate_step(st, "maintenancePool", "E", None, True)
 
         testout = lesson.get("testOutExercises") or []
+        testout_sess = lesson.get("testOutSessionSize") or len(testout)
         if not testout:
             add_issue("error", "lesson", "empty_testout", f"{lesson_id} má prázdný testOutExercises.", lesson_id, tent_id)
-        elif not (18 <= len(testout) <= 22):
-            add_issue("warning", "lesson", "testout_budget", f"{lesson_id} testOutExercises má {len(testout)} úloh (cíl 18–22).", lesson_id, tent_id)
+        elif not (18 <= testout_sess <= 22):
+            add_issue("warning", "lesson", "testout_budget", f"{lesson_id} testOut cíl relace je {testout_sess} úloh (cíl 18–22).", lesson_id, tent_id)
         for st in testout:
             validate_step(st, "testOutExercises", "E", None, True)
 

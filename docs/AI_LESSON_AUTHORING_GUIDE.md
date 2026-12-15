@@ -142,17 +142,32 @@ Room databáze ukládá postup a frontu chyb SRS pod těmito řetězci. Jakmile 
           "titleCs": "Jádrová slovní zásoba a první fráze",
           "difficultyLabelCs": "Bronz · Základní osvojení",
           "xpReward": 40,
+          "sessionSize": 22,
+          "blockSizes": { "b1": 5, "b2": 5 },
           "steps": [ ]
         }
       ]
     }
   ],
+  "maintenanceSessionSize": 12,
   "maintenancePool": [ ],
+  "testOutSessionSize": 20,
   "testOutExercises": [ ],
   "grammar": [ ]
 }
 ```
 *(Pozn.: Slovní zásoba se primárně váže přes ID do centrálního `lexicon.json`; v `lesson_XX.json` lze volitelně držet `coreVocabIds` a `expandedVocabIds` pro přehled lekce v aplikaci.)*
+
+### 5.3 Řízená náhodnost, 3× pooly a interní banky úloh
+Aby se při opakování průchodu (např. po ztrátě karabinek) nehrály stejné otázky ani stejné pořadí odpovědí, každá cílová lekce využívá:
+- **3× větší databázi cvičení:** Místo fixních 20–30 kroků drží každý průchod/pool cca **3× více unikátních cvičení** se stabilními ID, přičemž délku jedné relace řídí `blockSizes` (u Bronzu/Stříbra s pevnými intro kartami `VOCAB_INTRO`/`GRAMMAR_INTRO`, např. `"b1": 5, "b2": 5`) nebo `sessionSize` (u Zlata a stanu `E`) a `maintenanceSessionSize` / `testOutSessionSize` na úrovni lekce.
+- **Perzistentní shuffle-bag + anti-streak (`SessionGenerator`):** Room databáze (`exercise_history`, verze 4 s `MIGRATION_3_4`) eviduje vidění položek (`seenCount`, `lastAttemptId`). Neviděné položky mají vždy přednost a položky z bezprostředně předchozího pokusu jdou na konec. Uvnitř relace anti-streak hlídá max. 2 stejné typy za sebou, odstup stejného `conceptTag` a vyvážené rozložení indexu správné odpovědi `0–3`.
+- **Interní pooly a promíchání prvků:**
+  - `conceptTag` *(volitelné)*: krátký tematický štítek pro anti-streak řazení (např. `verb_sein`, `w_woher`, `country_article`).
+  - `extraDistractors` *(na `MULTIPLE_CHOICE`, `LISTENING(CHOICE)` i `ReadingQuestion`)*: zásobárna dalších nesprávných možností, ze kterých se při každém spuštění náhodně doplní 3 distraktory (nikdy nesmí obsahovat správnou odpověď).
+  - `displayPairCount` *(na `MATCHING_PAIRS`)*: volitelný počet dvojic zobrazených v jedné relaci (z většího `pairs` poolu); levý i pravý sloupec se pokaždé míchají.
+  - `extraDistractorTiles` *(na `TILE_BUILDER`)*: další chybné dlaždice losované ke složení věty (nikdy nesmí být samostatná `","`).
+  - `extraWordBankDistractors` *(na `READING_COMPREHENSION` `CLOZE_BANK`)*: další slova do banky mimo `correctAnswersBySlot`.
 
 **Kanonické hodnoty `xpReward` pro JSON lekcí:**
 - Vlajky (`A–D`): Bronz `40`, Stříbro `50`, Zlato `60`
@@ -426,10 +441,9 @@ Před označením nově vygenerované lekce `lesson_XX.json` za hotovou ověř v
 
 1. **Autorskoprávní čistota:** Žádná věta, text ani cvičení nepochází doslovně ze skenů/PDF v `.src-de/` a žádný podklad z `.src-de/` nebyl zkopírován mimo `.src-de/`.
 2. **Shoda s mapou kurzu:** Vlajka `A` pokrývá slovní zásobu lekce (20–30 jádrových položek), vlajky `B`, `C`, `D` odpovídají přesně třem gramatickým blokům z sekce 5.1 [`docs/REQUIREMENTS.md`](REQUIREMENTS.md), během `B–D` je zapojeno 15–25 rozšiřujících slovíček (s `newWordIds`).
-3. **Splněné rozpočty kroků:**
-   - `A`, `B`, `C`, `D` mají 3 průchody (`passNumber` `1`, `2`, `3`) v rozmezí **20–26 kroků** na průchod.
-   - `E` má 3 průchody v rozmezí **25–30 úloh**, se 75–80 % aktuální lekce a 20–25 % kumulativního opakování (od L2). Ve Stříbře a Zlatě stanu `E` nechybí `READING_COMPREHENSION`, `SENTENCE_ORDER`, `LISTENING` a od L4 řízený mini-sloh.
-   - Nechybí `maintenancePool` (10–12 úloh) a `testOutExercises` (18–22 úloh).
+3. **Splněné rozpočty relací a 3× velikost poolů:**
+   - Efektivní délka jedné relace (`intros + sum(blockSizes)` u Bronzu/Stříbra nebo `sessionSize` u Zlata a stanu `E`) spadá pro `A–D` do **20–26 kroků** a pro `E` do **25–30 úloh** (se 75–80 % aktuální lekce a 20–25 % kumulativního opakování od L2; ve Stříbře a Zlatě stanu `E` nechybí `READING_COMPREHENSION`, `SENTENCE_ORDER`, `LISTENING` a od L4 řízený mini-sloh).
+   - Pool pro každou úroveň (`steps`, `maintenancePool` pro `maintenanceSessionSize` 10–12, `testOutExercises` pro `testOutSessionSize` 18–22) má optimálně **~3× velikost relace** s unikátními ID a interními pooly (`extraDistractors`, `displayPairCount`, `extraDistractorTiles`, `extraWordBankDistractors`).
 4. **100 % pokrytí `lexicon.json`:** Každé německé slovo použité v textech zadání, příkladech, čtecích textech a řazení vět lekce má své lemma a odpovídající `surfaceForms` v `app/src/main/assets/content/lexicon.json` se správným `minLesson`.
 5. **Integrita ID a odkazů:** Všechna ID jsou globálně unikátní, dodržují konvenci `lXX_...`, každý krok cvičení má platné `grammarRefId` existující v `grammar[]` a každá úloha `SPEAKING` má kompletní `speakingFallback`.
 6. **Aktualizace `catalog.json`:** U dané lekce je nastaveno `"assetFile": "lesson_XX.json"` a `"available": true`.
