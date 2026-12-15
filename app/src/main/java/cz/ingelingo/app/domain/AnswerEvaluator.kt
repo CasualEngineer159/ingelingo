@@ -19,6 +19,7 @@ sealed interface EvaluationResult {
 object AnswerEvaluator {
 
     private const val MAX_EXPANSIONS_PER_PATTERN = 128
+    const val SPEAKING_ATTEMPTS_BEFORE_SKIP = 3
     private val whitespaceRegex = Regex("\\s+")
     private val spaceBeforePunctRegex = Regex("\\s+([,;:.!?])")
     private val trailingPunctuationRegex = Regex("[.!?]+$")
@@ -253,6 +254,16 @@ object AnswerEvaluator {
 
         return normalizedHypotheses.any { it in normalizedTargets }
     }
+
+    /**
+     * Unlocks speaking Skip only after [SPEAKING_ATTEMPTS_BEFORE_SKIP] failed attempts,
+     * or immediately if STT is unavailable or microphone permission is denied so the user is never deadlocked.
+     */
+    fun canSkipSpeaking(
+        failedAttempts: Int,
+        sttAvailable: Boolean,
+        micPermissionDenied: Boolean
+    ): Boolean = failedAttempts >= SPEAKING_ATTEMPTS_BEFORE_SKIP || !sttAvailable || micPermissionDenied
 
     /**
      * Extracts speakable German phrases from a vocabulary card's display string,

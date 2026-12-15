@@ -987,16 +987,19 @@ internal fun SpeakingBody(
     lookupWord: (String) -> LexiconEntry?,
     onWordClick: (String, LexiconEntry?) -> Unit,
     onSpeak: (String, Float) -> Unit,
-    recognizedText: TextFieldValue,
+    lastRecognizedText: String?,
+    failedAttempts: Int,
     retryHint: String?,
     locked: Boolean,
-    onRecognizedTextChange: (TextFieldValue) -> Unit,
     onSpeechHypotheses: (List<String>) -> Unit,
-    onSkipSpeaking: () -> Unit
+    onSpeechRecognitionFailed: (String) -> Unit,
+    onSkipSpeaking: () -> Unit,
+    maxAttemptsBeforeSkip: Int = AnswerEvaluator.SPEAKING_ATTEMPTS_BEFORE_SKIP
 ) {
     val context = LocalContext.current
     var isListening by remember(exercise.id) { mutableStateOf(false) }
     var sttStatus by remember(exercise.id) { mutableStateOf<String?>(null) }
+    var micPermissionDenied by remember(exercise.id) { mutableStateOf(false) }
 
     val recognizer = remember {
         if (SpeechRecognizer.isRecognitionAvailable(context)) {
@@ -1005,6 +1008,12 @@ internal fun SpeakingBody(
             null
         }
     }
+    val sttAvailable = recognizer != null
+    val canSkip = AnswerEvaluator.canSkipSpeaking(
+        failedAttempts = failedAttempts,
+        sttAvailable = sttAvailable,
+        micPermissionDenied = micPermissionDenied
+    )
 
     DisposableEffect(recognizer) {
         onDispose { recognizer?.destroy() }
@@ -1013,9 +1022,10 @@ internal fun SpeakingBody(
     fun startSpeechRecognition() {
         val sr = recognizer
         if (sr == null) {
-            sttStatus = "Rozpoznávání řeči není na tomto zařízení dostupné — můžeš větu zapsat níže nebo klepnout na Přeskočit."
+            sttStatus = "Rozpoznávání řeči není na tomto zařízení dostupné — můžeš cvičení bez penalizace přeskočit."
             return
         }
+        isListening = false
         sr.cancel()
         sr.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) {
@@ -1030,18 +1040,21 @@ internal fun SpeakingBody(
             }
             override fun onError(error: Int) {
                 isListening = false
-                sttStatus = "Rozpoznání se nepovedlo (kód $error). Zkus to znovu nebo klepni na Přeskočit."
+                val msg = "Rozpoznání se nepovedlo (kód $error) — zkus to ještě jednou."
+                sttStatus = msg
+                onSpeechRecognitionFailed(msg)
             }
             override fun onResults(results: Bundle?) {
                 isListening = false
                 val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
-                val first = matches.firstOrNull().orEmpty()
+                val first = matches.firstOrNull { it.isNotBlank() }.orEmpty()
                 if (first.isNotBlank()) {
-                    onRecognizedTextChange(TextFieldValue(first, TextRange(first.length)))
-                    sttStatus = "Rozpoznáno: „$first“"
+                    sttStatus = null
                     onSpeechHypotheses(matches)
                 } else {
-                    sttStatus = "Nic nebylo rozpoznáno — zkus to znovu nebo klepni na Přeskočit."
+                    val msg = "Nic nebylo rozpoznáno — zkus to ještě jednou."
+                    sttStatus = msg
+                    onSpeechRecognitionFailed(msg)
                 }
             }
             override fun onPartialResults(partialResults: Bundle?) {}
@@ -1059,9 +1072,11 @@ internal fun SpeakingBody(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
+            micPermissionDenied = false
             startSpeechRecognition()
         } else {
-            sttStatus = "Oprávnění mikrofonu zamítnuto. Můžeš úlohu bez postihu přeskočit."
+            micPermissionDenied = true
+            sttStatus = "Oprávnění mikrofonu zamítnuto. Cvičení můžeš bez penalizace přeskočit."
         }
     }
 
@@ -1071,7 +1086,7 @@ internal fun SpeakingBody(
         modifier = Modifier.fillMaxWidth()
     ) {
         Text(
-            text = "Procvičování výslovnosti · bez ztráty karabinek · lze kdykoliv přeskočit",
+            text = "Procvičování výslovnosti · bez ztráty karabinek · po $maxAttemptsBeforeSkip neúspěšných pokusech lze přeskočit",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSecondaryContainer,
             fontWeight = FontWeight.SemiBold,
@@ -1103,6 +1118,13 @@ internal fun SpeakingBody(
                     Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = "Poslechnout vzor")
                 }
             }
+            if (!lastRecognizedText.isNullOrBlank()) {
+                Text(
+                    text = "Poslední rozpoznaný text: „$lastRecognizedText“",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             sttStatus?.let {
                 Text(
                     text = it,
@@ -1111,6 +1133,25 @@ internal fun SpeakingBody(
                 )
             }
         }
+    }
+
+    if (!locked && sttAvailable && !micPermissionDenied) {
+        val displayedAttempts = failedAttempts.coerceAtMost(maxAttemptsBeforeSkip)
+        Text(
+            text = if (failedAttempts < maxAttemptsBeforeSkip) {
+                "Pokusy: $displayedAttempts / $maxAttemptsBeforeSkip (po $maxAttemptsBeforeSkip neúspěšných pokusech se odemkne Přeskočit)"
+            } else {
+                "Pokusy: $displayedAttempts / $maxAttemptsBeforeSkip · Můžeš zkoušet dál nebo cvičení přeskočit bez penalizace."
+            },
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    } else if (!sttAvailable && !locked) {
+        Text(
+            text = "Rozpoznávání řeči není na tomto zařízení dostupné — můžeš cvičení bez penalizace přeskočit.",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 
     if (retryHint != null && !locked) {
@@ -1142,14 +1183,14 @@ internal fun SpeakingBody(
                     permLauncher.launch(Manifest.permission.RECORD_AUDIO)
                 }
             },
-            enabled = !locked && !isListening,
+            enabled = !locked && !isListening && sttAvailable,
             modifier = Modifier.weight(1f)
         ) {
             Icon(Icons.Filled.Mic, contentDescription = null)
             Spacer(modifier = Modifier.width(6.dp))
             Text(if (isListening) "Poslouchám…" else "Mluvit německy")
         }
-        if (!locked) {
+        if (!locked && canSkip) {
             OutlinedButton(onClick = onSkipSpeaking) {
                 Icon(Icons.Filled.MicOff, contentDescription = null)
                 Spacer(modifier = Modifier.width(4.dp))
@@ -1157,14 +1198,6 @@ internal fun SpeakingBody(
             }
         }
     }
-
-    OutlinedTextField(
-        value = recognizedText,
-        onValueChange = { if (!locked) onRecognizedTextChange(it) },
-        enabled = !locked,
-        label = { Text("Rozpoznaný text (lze případně dopsat pro test)") },
-        modifier = Modifier.fillMaxWidth()
-    )
 }
 
 @Composable

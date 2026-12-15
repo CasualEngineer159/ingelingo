@@ -16,6 +16,19 @@ LEADING_PUNCT_RE = re.compile(r"^[,;:\s]+")
 WORD_TOKEN_RE = re.compile(r"[A-Za-zÀ-žß]+")
 CLOZE_SLOT_RE = re.compile(r"\{\{(\d+)\}\}")
 PLACEHOLDER_RE = re.compile(r"\{\{\d+\}\}|___")
+FORBIDDEN_SPEAKING_PROPER_NOUNS = {
+    "prag", "brünn", "wien", "münchen", "berlin", "zürich", "linz", "pilsen",
+    "dresden", "hamburg", "stuttgart", "basel", "pressburg", "frankfurt", "köln",
+    "leipzig", "graz", "salzburg", "bern", "ostrava", "olomouc",
+    "techmech", "alpenantrieb", "vltavacad", "rheinturbinen", "nordgetriebe",
+    "bohemiatools", "čvut", "cvut", "gmbh", "siemens", "bosch", "škoda", "skoda",
+    "volkswagen", "audi", "bmw", "porsche",
+    "tomáš", "tomas", "novák", "novak", "nováková", "svoboda", "svobodová",
+    "lukáš", "dvořák", "dvorak", "dvořáková", "král", "kral", "králová",
+    "marek", "klára", "horák", "horáková", "jakub", "veselý", "vesely",
+    "tereza", "černá", "černý",
+}
+FORBIDDEN_SPEAKING_LEX_IDS = {"lex_mesta", "lex_firmy_original"}
 
 
 def _find_matching_delimiter(text: str, start: int, open_ch: str, close_ch: str) -> int | None:
@@ -598,8 +611,28 @@ def validate_all_content(content_dir: Path) -> dict[str, Any]:
                 elif order == list(range(len(sents))):
                     add_issue("warning", "step", "trivial_sentence_order", f"SENTENCE_ORDER {sid} už je ve správném pořadí [0,1,…].", lesson_id, sub_id, pass_num, sid)
             elif ex_type == "SPEAKING":
-                if not (ex.get("targetSentenceDe") or "").strip():
+                target_de = (ex.get("targetSentenceDe") or "").strip()
+                if not target_de:
                     add_issue("error", "step", "missing_target_sentence", f"SPEAKING {sid} nemá targetSentenceDe.", lesson_id, sub_id, pass_num, sid)
+                else:
+                    seen_bad_proper: set[str] = set()
+                    for txt in [target_de] + [str(v) for v in (ex.get("acceptableVariants") or [])]:
+                        for m in WORD_TOKEN_RE.finditer(txt):
+                            tok = m.group(0)
+                            tok_l = tok.lower()
+                            matched_ids = {e.get("id") for e in lex_by_surface.get(tok_l, [])}
+                            if (tok_l in FORBIDDEN_SPEAKING_PROPER_NOUNS or bool(matched_ids & FORBIDDEN_SPEAKING_LEX_IDS)) and tok_l not in seen_bad_proper:
+                                seen_bad_proper.add(tok_l)
+                                add_issue(
+                                    "error",
+                                    "step",
+                                    "speaking_forbidden_proper_noun",
+                                    f"SPEAKING {sid} nesmí obsahovat město, firmu ani české jméno ('{tok}' ve '{txt}').",
+                                    lesson_id,
+                                    sub_id,
+                                    pass_num,
+                                    sid,
+                                )
                 if sub_code == "E":
                     add_issue("warning", "step", "speaking_in_tent", f"SPEAKING {sid} by neměl být ve stanu E.", lesson_id, sub_id, pass_num, sid)
                 fb = ex.get("speakingFallback")

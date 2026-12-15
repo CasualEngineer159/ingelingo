@@ -265,6 +265,8 @@ fun SessionScreen(
 
     var checkedBanner by remember(attemptSeed, currentIndex, fallbackExercise) { mutableStateOf<CheckedBanner?>(null) }
     var speakingRetryHint by remember(attemptSeed, currentIndex, fallbackExercise) { mutableStateOf<String?>(null) }
+    var speakingFailedAttempts by remember(attemptSeed, currentIndex, fallbackExercise) { mutableIntStateOf(0) }
+    var speakingLastRecognized by remember(attemptSeed, currentIndex, fallbackExercise) { mutableStateOf<String?>(null) }
     var currentLostLifeThisStep by remember(attemptSeed, currentIndex, fallbackExercise) { mutableStateOf(false) }
     var judgingInProgress by remember(attemptSeed, currentIndex, fallbackExercise) { mutableStateOf(false) }
     var disputeInfoMessage by remember(attemptSeed, currentIndex, fallbackExercise) { mutableStateOf<String?>(null) }
@@ -346,7 +348,7 @@ fun SessionScreen(
         }
         ExerciseType.SENTENCE_ORDER -> orderedSentenceIndices.isNotEmpty()
         ExerciseType.TENSE_TRANSFORM -> typedText.text.isNotBlank()
-        ExerciseType.SPEAKING -> typedText.text.isNotBlank()
+        ExerciseType.SPEAKING -> false
     }
 
     fun recordOutcomeForCurrent(isCorrect: Boolean, countAsLifeLoss: Boolean = true) {
@@ -465,6 +467,8 @@ fun SessionScreen(
             exercise.targetSentenceDe?.let { add(it) }
             addAll(exercise.acceptableVariants)
         }
+        val recognized = hypotheses.firstOrNull { it.isNotBlank() }.orEmpty()
+        speakingLastRecognized = recognized.takeIf { it.isNotBlank() }
         if (AnswerEvaluator.evaluateSpeaking(hypotheses, expected)) {
             speakingRetryHint = null
             FeedbackEffects.playAnswerFeedback(
@@ -479,12 +483,31 @@ fun SessionScreen(
                 grammarRefId = exercise.grammarRefId
             )
         } else {
-            val recognized = hypotheses.firstOrNull { it.isNotBlank() }.orEmpty()
-            speakingRetryHint = if (recognized.isNotBlank()) {
-                "Zkus to ještě jednou — rozpoznáno: „$recognized“. Nebo klepni na Přeskočit (nebere karabinky)."
+            speakingFailedAttempts++
+            val maxAttempts = AnswerEvaluator.SPEAKING_ATTEMPTS_BEFORE_SKIP
+            speakingRetryHint = if (speakingFailedAttempts >= maxAttempts) {
+                if (recognized.isNotBlank()) {
+                    "Výslovnost zatím nesedí (pokus $speakingFailedAttempts/$maxAttempts, rozpoznáno: „$recognized“) — můžeš to dál zkoušet, nebo cvičení přeskočit bez ztráty karabinek."
+                } else {
+                    "Výslovnost zatím nesedí (pokus $speakingFailedAttempts/$maxAttempts) — můžeš to dál zkoušet, nebo cvičení přeskočit bez ztráty karabinek."
+                }
             } else {
-                "Nic nebylo rozpoznáno — zkus to ještě jednou, nebo klepni na Přeskočit (nebere karabinky)."
+                if (recognized.isNotBlank()) {
+                    "Výslovnost zatím nesedí (pokus $speakingFailedAttempts/$maxAttempts, rozpoznáno: „$recognized“) — zkus to ještě jednou (nebere karabinky)."
+                } else {
+                    "Výslovnost zatím nesedí (pokus $speakingFailedAttempts/$maxAttempts) — zkus to ještě jednou (nebere karabinky)."
+                }
             }
+        }
+    }
+
+    fun handleSpeakingRecognitionFailure(message: String) {
+        speakingFailedAttempts++
+        val maxAttempts = AnswerEvaluator.SPEAKING_ATTEMPTS_BEFORE_SKIP
+        speakingRetryHint = if (speakingFailedAttempts >= maxAttempts) {
+            "$message (pokus $speakingFailedAttempts/$maxAttempts — teď už můžeš cvičení bez penalizace přeskočit)."
+        } else {
+            "$message (pokus $speakingFailedAttempts/$maxAttempts — nebere karabinky)."
         }
     }
 
@@ -606,9 +629,7 @@ fun SessionScreen(
                 }
             }
 
-            ExerciseType.SPEAKING -> {
-                evaluateSpeakingAttempt(listOf(typedText.text))
-            }
+            ExerciseType.SPEAKING -> Unit
         }
     }
 
@@ -996,13 +1017,16 @@ fun SessionScreen(
                             lookupWord = lookupWord,
                             onWordClick = { tok, entry -> lexiconPopup = tok to entry },
                             onSpeak = onSpeak,
-                            recognizedText = typedText,
+                            lastRecognizedText = speakingLastRecognized,
+                            failedAttempts = speakingFailedAttempts,
                             retryHint = speakingRetryHint,
                             locked = isLocked,
-                            onRecognizedTextChange = { typedText = it },
                             onSpeechHypotheses = { matches -> evaluateSpeakingAttempt(matches) },
+                            onSpeechRecognitionFailed = { msg -> handleSpeakingRecognitionFailure(msg) },
                             onSkipSpeaking = {
                                 speakingRetryHint = null
+                                speakingFailedAttempts = 0
+                                speakingLastRecognized = null
                                 advanceOrFinish()
                             }
                         )
@@ -1080,16 +1104,18 @@ fun SessionScreen(
                 }
 
                 if (checkedBanner == null) {
-                    Button(
-                        onClick = ::evaluateCurrent,
-                        enabled = canSubmit,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(50.dp)
-                    ) {
-                        Text(
-                            if (exercise.isIntroStep) "Rozumím · Pokračovat" else "Zkontrolovat"
-                        )
+                    if (exercise.type != ExerciseType.SPEAKING) {
+                        Button(
+                            onClick = ::evaluateCurrent,
+                            enabled = canSubmit,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(50.dp)
+                        ) {
+                            Text(
+                                if (exercise.isIntroStep) "Rozumím · Pokračovat" else "Zkontrolovat"
+                            )
+                        }
                     }
                 } else {
                     Button(

@@ -173,6 +173,19 @@ class CourseContentValidationTest {
         val allStepIds = HashSet<String>()
         val seenTypes = HashSet<ExerciseType>()
         val wordTokenRegex = Regex("[A-Za-zÀ-žß]+")
+        val forbiddenSpeakingProperNouns = setOf(
+            "prag", "brünn", "wien", "münchen", "berlin", "zürich", "linz", "pilsen",
+            "dresden", "hamburg", "stuttgart", "basel", "pressburg", "frankfurt", "köln",
+            "leipzig", "graz", "salzburg", "bern", "ostrava", "olomouc",
+            "techmech", "alpenantrieb", "vltavacad", "rheinturbinen", "nordgetriebe",
+            "bohemiatools", "čvut", "cvut", "gmbh", "siemens", "bosch", "škoda", "skoda",
+            "volkswagen", "audi", "bmw", "porsche",
+            "tomáš", "tomas", "novák", "novak", "nováková", "svoboda", "svobodová",
+            "lukáš", "dvořák", "dvorak", "dvořáková", "král", "kral", "králová",
+            "marek", "klára", "horák", "horáková", "jakub", "veselý", "vesely",
+            "tereza", "černá", "černý"
+        )
+        val forbiddenSpeakingLexIds = setOf("lex_mesta", "lex_firmy_original")
 
         fun validateStep(ex: Exercise, grammarIds: Set<String>) {
             assertTrue("Duplicate step id ${ex.id}", allStepIds.add(ex.id))
@@ -249,6 +262,18 @@ class CourseContentValidationTest {
                 ExerciseType.SPEAKING -> {
                     assertFalse(ex.targetSentenceDe.isNullOrBlank())
                     assertNotNull("SPEAKING step ${ex.id} must provide speakingFallback", ex.speakingFallback)
+                    val textsToCheck = listOfNotNull(ex.targetSentenceDe) + ex.acceptableVariants
+                    for (txt in textsToCheck) {
+                        for (m in wordTokenRegex.findAll(txt)) {
+                            val tok = m.value
+                            val tokLower = tok.lowercase()
+                            val lexEntryId = repo.lookupLexiconWord(tok)?.id
+                            assertFalse(
+                                "SPEAKING step ${ex.id} must not use city/company/Czech proper noun '$tok' (found in '$txt')",
+                                tokLower in forbiddenSpeakingProperNouns || lexEntryId in forbiddenSpeakingLexIds
+                            )
+                        }
+                    }
                 }
             }
         }

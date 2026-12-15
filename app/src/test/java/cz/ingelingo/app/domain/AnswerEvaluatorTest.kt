@@ -133,4 +133,15 @@ class AnswerEvaluatorTest {
             AnswerEvaluator.extractSpeakingTargetsFromVocabDisplay("Vielen Dank! / Danke!")
         )
     }
+
+    @Test
+    fun speakingSkipUnlocksAfterThreeAttemptsOrWhenMicUnavailable() {
+        assertFalse(AnswerEvaluator.canSkipSpeaking(failedAttempts = 0, sttAvailable = true, micPermissionDenied = false))
+        assertFalse(AnswerEvaluator.canSkipSpeaking(failedAttempts = 1, sttAvailable = true, micPermissionDenied = false))
+        assertFalse(AnswerEvaluator.canSkipSpeaking(failedAttempts = 2, sttAvailable = true, micPermissionDenied = false))
+        assertTrue(AnswerEvaluator.canSkipSpeaking(failedAttempts = 3, sttAvailable = true, micPermissionDenied = false))
+        assertTrue(AnswerEvaluator.canSkipSpeaking(failedAttempts = 4, sttAvailable = true, micPermissionDenied = false))
+        assertTrue(AnswerEvaluator.canSkipSpeaking(failedAttempts = 0, sttAvailable = false, micPermissionDenied = false))
+        assertTrue(AnswerEvaluator.canSkipSpeaking(failedAttempts = 0, sttAvailable = true, micPermissionDenied = true))
+    }
 }

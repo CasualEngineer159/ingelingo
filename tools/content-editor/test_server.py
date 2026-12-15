@@ -76,6 +76,12 @@ class ContentEditorValidatorTests(unittest.TestCase):
                 if s["type"] == "READING_COMPREHENSION" and s.get("subMode") == "CLOZE_BANK"
             )
             bad_cloze["extraWordBankDistractors"] = [next(iter(bad_cloze["correctAnswersBySlot"].values()))]
+            bad_speaking = next(
+                s
+                for s in l1["subchapters"][0]["passes"][0]["steps"]
+                if s["type"] == "SPEAKING"
+            )
+            bad_speaking["targetSentenceDe"] = "Ich arbeite bei TechMech in Prag."
             l1_path.write_text(json.dumps(l1, ensure_ascii=False), encoding="utf-8")
 
             report = validate_all_content(tmp_content)
@@ -84,6 +90,7 @@ class ContentEditorValidatorTests(unittest.TestCase):
             self.assertIn("invalid_display_pair_count", codes)
             self.assertIn("standalone_comma_tile", codes)
             self.assertIn("cloze_extra_overlap", codes)
+            self.assertIn("speaking_forbidden_proper_noun", codes)
 
 
 class ContentEditorHttpApiTests(unittest.TestCase):

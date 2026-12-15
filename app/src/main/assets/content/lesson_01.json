@@ -408,25 +408,25 @@
             {
               "id": "l01_a_b1_x10",
               "type": "SPEAKING",
-              "promptCs": "Pozdrav hosty a přivítej je u firmy VltavaCAD:",
-              "targetSentenceDe": "Guten Tag, herzlich willkommen bei VltavaCAD!",
+              "promptCs": "Pozdrav hosty a přivítej je v kanceláři:",
+              "targetSentenceDe": "Guten Tag, herzlich willkommen im Büro!",
               "acceptableVariants": [
-                "Guten Tag, herzlich willkommen bei VltavaCAD",
-                "Guten Tag herzlich willkommen bei VltavaCAD"
+                "Guten Tag, herzlich willkommen im Büro",
+                "Guten Tag herzlich willkommen im Büro"
               ],
               "explanationCs": "Výborný nácvik uvítací věty.",
               "grammarRefId": "l01_g_basics",
               "speakingFallback": {
                 "id": "l01_a_b1_x10_fb",
                 "type": "MULTIPLE_CHOICE",
-                "promptCs": "Pozdrav hosty a přivítej je u firmy VltavaCAD: (náhradní výběr)",
+                "promptCs": "Pozdrav hosty a přivítej je v kanceláři: (náhradní výběr)",
                 "options": [
-                  "Guten Tag, herzlich willkommen bei VltavaCAD!",
-                  "Auf Wiedersehen bei VltavaCAD!",
-                  "Entschuldigung, VltavaCAD!"
+                  "Guten Tag, herzlich willkommen im Büro!",
+                  "Auf Wiedersehen im Büro!",
+                  "Entschuldigung, im Büro!"
                 ],
                 "correctOptionIndex": 0,
-                "explanationCs": "Herzlich willkommen bei + název firmy.",
+                "explanationCs": "Herzlich willkommen im Büro.",
                 "grammarRefId": "l01_g_basics",
                 "conceptTag": "basics",
                 "extraDistractors": [
@@ -1233,24 +1233,24 @@
             {
               "id": "l01_a_b3_x10",
               "type": "SPEAKING",
-              "promptCs": "Řekni nahlas, odkud pocházíš (Praha, Česko):",
-              "targetSentenceDe": "Ich komme aus Prag in Tschechien.",
+              "promptCs": "Řekni nahlas, že pocházíš z Německa:",
+              "targetSentenceDe": "Ich komme aus Deutschland.",
               "acceptableVariants": [
-                "Ich komme aus Prag in Tschechien"
+                "Ich komme aus Deutschland"
               ],
-              "explanationCs": "Spojení města a státu.",
+              "explanationCs": "Použití předložky aus se státem bez členu.",
               "grammarRefId": "l01_g_countries",
               "speakingFallback": {
                 "id": "l01_a_b3_x10_fb",
                 "type": "MULTIPLE_CHOICE",
-                "promptCs": "Řekni nahlas, odkud pocházíš (Praha, Česko): (náhradní výběr)",
+                "promptCs": "Řekni nahlas, že pocházíš z Německa: (náhradní výběr)",
                 "options": [
-                  "Ich komme aus Prag in Tschechien.",
-                  "Ich wohne aus Prag.",
-                  "Ich bin aus der Tschechien."
+                  "Ich komme aus Deutschland.",
+                  "Ich wohne aus Deutschland.",
+                  "Ich bin aus der Deutschland."
                 ],
                 "correctOptionIndex": 0,
-                "explanationCs": "Prag a Tschechien jsou bez členu.",
+                "explanationCs": "Deutschland je bez členu: aus Deutschland.",
                 "grammarRefId": "l01_g_countries",
                 "conceptTag": "countries",
                 "extraDistractors": [
@@ -1769,24 +1769,24 @@
             {
               "id": "l01_a_b4_x14",
               "type": "SPEAKING",
-              "promptCs": "Představ svou profesi jako strojní inženýr u BohemiaTools:",
-              "targetSentenceDe": "Ich arbeite als Maschinenbauingenieur bei BohemiaTools.",
+              "promptCs": "Představ svou profesi jako strojní inženýr v kanceláři:",
+              "targetSentenceDe": "Ich arbeite als Maschinenbauingenieur im Büro.",
               "acceptableVariants": [
-                "Ich arbeite als Maschinenbauingenieur bei BohemiaTools"
+                "Ich arbeite als Maschinenbauingenieur im Büro"
               ],
-              "explanationCs": "Sebevědomé firemní představení.",
+              "explanationCs": "Sebevědomé profesní představení.",
               "grammarRefId": "l01_g_sentences",
               "speakingFallback": {
                 "id": "l01_a_b4_x14_fb",
                 "type": "MULTIPLE_CHOICE",
-                "promptCs": "Představ svou profesi jako strojní inženýr u BohemiaTools: (náhradní výběr)",
+                "promptCs": "Představ svou profesi jako strojní inženýr v kanceláři: (náhradní výběr)",
                 "options": [
-                  "Ich arbeite als Maschinenbauingenieur bei BohemiaTools.",
-                  "Ich komme als BohemiaTools.",
+                  "Ich arbeite als Maschinenbauingenieur im Büro.",
+                  "Ich komme als Maschinenbauingenieur.",
                   "Ich bin bei Maschinenbauingenieur."
                 ],
                 "correctOptionIndex": 0,
-                "explanationCs": "als + profese, bei + firma.",
+                "explanationCs": "als + profese, im Büro.",
                 "grammarRefId": "l01_g_sentences",
                 "conceptTag": "word_order",
                 "extraDistractors": [
@@ -2379,24 +2379,24 @@
             {
               "id": "l01_a_s1_x20",
               "type": "SPEAKING",
-              "promptCs": "Řekni německy, že tvé konstrukční kanceláře jsou v Brně (použij Konstruktionsbüro):",
-              "targetSentenceDe": "Mein Konstruktionsbüro liegt in Brünn.",
+              "promptCs": "Řekni německy, že konstrukční kancelář je velmi velká (použij Konstruktionsbüro):",
+              "targetSentenceDe": "Das Konstruktionsbüro ist sehr groß.",
               "acceptableVariants": [
-                "Mein Konstruktionsbüro liegt in Brünn"
+                "Das Konstruktionsbüro ist sehr groß"
               ],
-              "explanationCs": "Plynulé použití slovesa liegen.",
+              "explanationCs": "Plynulé spojení dlouhého složeného jména.",
               "grammarRefId": "l01_g_sentences",
               "speakingFallback": {
                 "id": "l01_a_s1_x20_fb",
                 "type": "MULTIPLE_CHOICE",
-                "promptCs": "Řekni německy, že tvé konstrukční kanceláře jsou v Brně (použij Konstruktionsbüro): (náhradní výběr)",
+                "promptCs": "Řekni německy, že konstrukční kancelář je velmi velká (použij Konstruktionsbüro): (náhradní výběr)",
                 "options": [
-                  "Mein Konstruktionsbüro liegt in Brünn.",
-                  "Mein Konstruktionsbüro kommt in Brünn.",
-                  "Meine Postleitzahl liegt in Brünn."
+                  "Das Konstruktionsbüro ist sehr groß.",
+                  "Das Konstruktionsbüro bist sehr groß.",
+                  "Meine Postleitzahl ist sehr groß."
                 ],
                 "correctOptionIndex": 0,
-                "explanationCs": "liegt in Brünn.",
+                "explanationCs": "Das Konstruktionsbüro ist sehr groß.",
                 "grammarRefId": "l01_g_sentences",
                 "conceptTag": "word_order",
                 "extraDistractors": [
@@ -3123,7 +3123,10 @@
               "targetSentenceDe": "null zwo fünf acht",
               "acceptableVariants": [
                 "null zwo fünf acht",
-                "null zwei fünf acht"
+                "null zwei fünf acht",
+                "0 2 5 8",
+                "0258",
+                "null 2 5 8"
               ],
               "explanationCs": "Výslovnost zwo / zwei a umlautu ü.",
               "grammarRefId": "l01_g_basics",
@@ -3476,11 +3479,10 @@
             {
               "id": "l01_a_g_s21",
               "type": "SPEAKING",
-              "promptCs": "Představ se německy nahlas (jméno a původ):",
-              "targetSentenceDe": "Guten Tag, ich heiße Tomáš und komme aus Tschechien.",
+              "promptCs": "Představ se německy nahlas (jméno Lukas a původ):",
+              "targetSentenceDe": "Guten Tag, ich heiße Lukas und komme aus Tschechien.",
               "acceptableVariants": [
-                "Guten Tag ich heiße Tomas und komme aus Tschechien",
-                "Guten Tag ich heiße Tomáš und komme aus Tschechien"
+                "Guten Tag ich heiße Lukas und komme aus Tschechien"
               ],
               "explanationCs": "Skvěle zvládnuté úvodní představení se správným slovosledem i předložkou aus.",
               "grammarRefId": "l01_g_sentences",
@@ -3489,10 +3491,10 @@
                 "type": "LISTENING",
                 "listeningMode": "DICTATION",
                 "promptCs": "Náhradní poslech: Poslechni si představení a přesně ho napiš:",
-                "audioTextDe": "Guten Tag, ich heiße Tomáš und komme aus Tschechien.",
+                "audioTextDe": "Guten Tag, ich heiße Lukas und komme aus Tschechien.",
                 "hintPromptCs": "Napiš přesně, co jsi slyšel(a)",
                 "acceptableAnswers": [
-                  "Guten Tag, ich heiße Tomáš und komme aus Tschechien"
+                  "Guten Tag, ich heiße Lukas und komme aus Tschechien"
                 ],
                 "explanationCs": "Pozor na ß v heiße a velké T v Tschechien.",
                 "grammarRefId": "l01_g_sentences",
@@ -3503,10 +3505,11 @@
             {
               "id": "l01_a_g_s22",
               "type": "SPEAKING",
-              "promptCs": "Řekni nahlas své povolání a místo kanceláře:",
-              "targetSentenceDe": "Ich bin Ingenieur und mein Büro ist in Prag.",
+              "promptCs": "Řekni nahlas své povolání a místo práce:",
+              "targetSentenceDe": "Ich bin Ingenieur und arbeite im Büro.",
               "acceptableVariants": [
-                "Ich bin Ingenieur und mein Büro ist in Prag"
+                "Ich bin Ingenieur und arbeite im Büro",
+                "Ich bin Ingenieur und ich arbeite im Büro"
               ],
               "explanationCs": "Bez členu u povolání (Ich bin Ingenieur) a se správnou přehláskou v Büro.",
               "grammarRefId": "l01_g_sentences",
@@ -3514,15 +3517,16 @@
                 "id": "l01_a_g_s22_fb",
                 "type": "TRANSLATION",
                 "direction": "CS_TO_DE",
-                "promptCs": "Náhradní překlad: „Jsem inženýr a moje kancelář je v Praze.“",
+                "promptCs": "Náhradní překlad: „Jsem inženýr a pracuji v kanceláři.“",
                 "acceptableAnswers": [
-                  "Ich bin Ingenieur und mein Büro ist in Prag"
+                  "Ich bin Ingenieur und arbeite im Büro",
+                  "Ich bin Ingenieur und ich arbeite im Büro"
                 ],
                 "explanationCs": "Ingenieur a Büro jsou podstatná jména s velkým písmenem.",
                 "grammarRefId": "l01_g_sentences",
                 "conceptTag": "word_order"
               },
-              "conceptTag": "professions"
+              "conceptTag": "verb_arbeiten"
             },
             {
               "id": "l01_a_g_x01",
@@ -4225,24 +4229,24 @@
             {
               "id": "l01_a_g_x43",
               "type": "SPEAKING",
-              "promptCs": "Řekni nahlas souhrn o sobě: Jsem strojní inženýr z Prahy:",
-              "targetSentenceDe": "Ich bin Maschinenbauingenieur aus Prag.",
+              "promptCs": "Řekni nahlas souhrn o sobě: Jsem strojní inženýr z Česka:",
+              "targetSentenceDe": "Ich bin Maschinenbauingenieur aus Tschechien.",
               "acceptableVariants": [
-                "Ich bin Maschinenbauingenieur aus Prag"
+                "Ich bin Maschinenbauingenieur aus Tschechien"
               ],
               "explanationCs": "Krátká vizitková věta bez přestávky.",
               "grammarRefId": "l01_g_sentences",
               "speakingFallback": {
                 "id": "l01_a_g_x43_fb",
                 "type": "MULTIPLE_CHOICE",
-                "promptCs": "Řekni nahlas souhrn o sobě: Jsem strojní inženýr z Prahy: (náhradní výběr)",
+                "promptCs": "Řekni nahlas souhrn o sobě: Jsem strojní inženýr z Česka: (náhradní výběr)",
                 "options": [
-                  "Ich bin Maschinenbauingenieur aus Prag.",
-                  "Ich bin bei Prag.",
-                  "Ich arbeite Prag."
+                  "Ich bin Maschinenbauingenieur aus Tschechien.",
+                  "Ich bin bei Tschechien.",
+                  "Ich arbeite Tschechien."
                 ],
                 "correctOptionIndex": 0,
-                "explanationCs": "Maschinenbauingenieur aus Prag.",
+                "explanationCs": "Maschinenbauingenieur aus Tschechien.",
                 "grammarRefId": "l01_g_sentences",
                 "conceptTag": "word_order",
                 "extraDistractors": [
@@ -5566,24 +5570,24 @@
             {
               "id": "l01_b_b_s25",
               "type": "SPEAKING",
-              "promptCs": "Procvič výslovnost: Řekni nahlas, že pracuješ ve firmě TechMech v Praze.",
-              "targetSentenceDe": "Ich arbeite bei TechMech in Prag.",
+              "promptCs": "Procvič výslovnost: Řekni nahlas, že pracuješ jako designér v kanceláři:",
+              "targetSentenceDe": "Ich arbeite als Designer im Büro.",
               "acceptableVariants": [
-                "Ich arbeite bei TechMech in Prag"
+                "Ich arbeite als Designer im Büro"
               ],
-              "explanationCs": "Koncovka -e u arbeite pro osobu ich.",
+              "explanationCs": "Koncovka -e u arbeite pro osobu ich a povolání po als bez členu.",
               "grammarRefId": "l01_g_conjugation",
               "speakingFallback": {
                 "id": "l01_b_b_s25_fb",
                 "type": "LISTENING",
                 "listeningMode": "DICTATION",
                 "promptCs": "Náhradní poslech: Napiš slyšenou větu:",
-                "audioTextDe": "Ich arbeite bei TechMech in Prag.",
+                "audioTextDe": "Ich arbeite als Designer im Büro.",
                 "hintPromptCs": "Napiš přesně, co jsi slyšel(a)",
                 "acceptableAnswers": [
-                  "Ich arbeite bei TechMech in Prag"
+                  "Ich arbeite als Designer im Büro"
                 ],
-                "explanationCs": "ich arbeite.",
+                "explanationCs": "ich arbeite als Designer.",
                 "grammarRefId": "l01_g_conjugation",
                 "conceptTag": "verb_arbeiten"
               },
@@ -5937,20 +5941,20 @@
             {
               "id": "l01_b_b3_x18",
               "type": "SPEAKING",
-              "promptCs": "Řekni nahlas: Já jsem inženýr a pocházím z Brna:",
-              "targetSentenceDe": "Ich bin Ingenieur und komme aus Brünn.",
+              "promptCs": "Řekni nahlas: Já jsem inženýr a pocházím z Rakouska:",
+              "targetSentenceDe": "Ich bin Ingenieur und komme aus Österreich.",
               "acceptableVariants": [
-                "Ich bin Ingenieur und komme aus Brünn"
+                "Ich bin Ingenieur und komme aus Österreich"
               ],
               "explanationCs": "Kombinace ich bin a ich komme.",
               "grammarRefId": "l01_g_conjugation",
               "speakingFallback": {
                 "id": "l01_b_b3_x18_fb",
                 "type": "MULTIPLE_CHOICE",
-                "promptCs": "Řekni nahlas: Já jsem inženýr a pocházím z Brna: (náhradní výběr)",
+                "promptCs": "Řekni nahlas: Já jsem inženýr a pocházím z Rakouska: (náhradní výběr)",
                 "options": [
-                  "Ich bin Ingenieur und komme aus Brünn.",
-                  "Ich bist Ingenieur und kommt aus Brünn.",
+                  "Ich bin Ingenieur und komme aus Österreich.",
+                  "Ich bist Ingenieur und kommt aus Österreich.",
                   "Ich ist Ingenieur."
                 ],
                 "correctOptionIndex": 0,
@@ -6347,10 +6351,10 @@
               "id": "l01_b_s_s23",
               "type": "SPEAKING",
               "promptCs": "Vyslov nahlas větu o kolegovi Stefanovi:",
-              "targetSentenceDe": "Er heißt Stefan und arbeitet in München.",
+              "targetSentenceDe": "Er heißt Stefan und arbeitet im Büro.",
               "acceptableVariants": [
-                "Er heißt Stefan und arbeitet in München",
-                "Er heißt Stefan und er arbeitet in München"
+                "Er heißt Stefan und arbeitet im Büro",
+                "Er heißt Stefan und er arbeitet im Büro"
               ],
               "explanationCs": "3. osoba j. č.: heißt a arbeitet.",
               "grammarRefId": "l01_g_conjugation",
@@ -6359,10 +6363,10 @@
                 "type": "LISTENING",
                 "listeningMode": "DICTATION",
                 "promptCs": "Náhradní poslech: Napiš slyšenou větu:",
-                "audioTextDe": "Er heißt Stefan und arbeitet in München.",
+                "audioTextDe": "Er heißt Stefan und arbeitet im Büro.",
                 "hintPromptCs": "Napiš přesně, co jsi slyšel(a)",
                 "acceptableAnswers": [
-                  "Er heißt Stefan und arbeitet in München"
+                  "Er heißt Stefan und arbeitet im Büro"
                 ],
                 "explanationCs": "Er heißt … und arbeitet…",
                 "grammarRefId": "l01_g_conjugation",
@@ -7083,21 +7087,21 @@
             {
               "id": "l01_b_s1_x46",
               "type": "SPEAKING",
-              "promptCs": "Řekni nahlas: Pracuji v konstrukční kanceláři v Brně:",
-              "targetSentenceDe": "Ich arbeite im Konstruktionsbüro in Brünn.",
+              "promptCs": "Řekni nahlas: Pracuji dnes v konstrukční kanceláři:",
+              "targetSentenceDe": "Ich arbeite heute im Konstruktionsbüro.",
               "acceptableVariants": [
-                "Ich arbeite im Konstruktionsbüro in Brünn"
+                "Ich arbeite heute im Konstruktionsbüro"
               ],
               "explanationCs": "Plynulé -e u slovesa arbeiten.",
               "grammarRefId": "l01_g_conjugation",
               "speakingFallback": {
                 "id": "l01_b_s1_x46_fb",
                 "type": "MULTIPLE_CHOICE",
-                "promptCs": "Řekni nahlas: Pracuji v konstrukční kanceláři v Brně: (náhradní výběr)",
+                "promptCs": "Řekni nahlas: Pracuji dnes v konstrukční kanceláři: (náhradní výběr)",
                 "options": [
-                  "Ich arbeite im Konstruktionsbüro in Brünn.",
-                  "Ich arbeitet im Konstruktionsbüro.",
-                  "Ich arbeiten in Brünn."
+                  "Ich arbeite heute im Konstruktionsbüro.",
+                  "Ich arbeitet heute im Konstruktionsbüro.",
+                  "Ich arbeiten im Konstruktionsbüro."
                 ],
                 "correctOptionIndex": 0,
                 "explanationCs": "ich arbeite.",
@@ -8156,21 +8160,21 @@
             {
               "id": "l01_b_g_x43",
               "type": "SPEAKING",
-              "promptCs": "Řekni nahlas: Mluvíš německy a pracuješ v Mnichově:",
-              "targetSentenceDe": "Du sprichst Deutsch und arbeitest in München.",
+              "promptCs": "Řekni nahlas: Mluvíš německy a pracuješ v Německu:",
+              "targetSentenceDe": "Du sprichst Deutsch und arbeitest in Deutschland.",
               "acceptableVariants": [
-                "Du sprichst Deutsch und arbeitest in München"
+                "Du sprichst Deutsch und arbeitest in Deutschland"
               ],
               "explanationCs": "Výslovnost sprichst a arbeitest.",
               "grammarRefId": "l01_g_conjugation",
               "speakingFallback": {
                 "id": "l01_b_g_x43_fb",
                 "type": "MULTIPLE_CHOICE",
-                "promptCs": "Řekni nahlas: Mluvíš německy a pracuješ v Mnichově: (náhradní výběr)",
+                "promptCs": "Řekni nahlas: Mluvíš německy a pracuješ v Německu: (náhradní výběr)",
                 "options": [
-                  "Du sprichst Deutsch und arbeitest in München.",
-                  "Du sprecht Deutsch und arbeitet in München.",
-                  "Du sprichst Deutsch und arbeiten in München."
+                  "Du sprichst Deutsch und arbeitest in Deutschland.",
+                  "Du sprecht Deutsch und arbeitet in Deutschland.",
+                  "Du sprichst Deutsch und arbeiten in Deutschland."
                 ],
                 "correctOptionIndex": 0,
                 "explanationCs": "du sprichst + arbeitest.",
@@ -8683,21 +8687,21 @@
             {
               "id": "l01_c_b1_x14",
               "type": "SPEAKING",
-              "promptCs": "Řekni nahlas větu začínající slovem Heute (Dnes pracuji v Lince):",
-              "targetSentenceDe": "Heute arbeite ich in Linz.",
+              "promptCs": "Řekni nahlas větu začínající slovem Heute (Dnes pracuji v kanceláři):",
+              "targetSentenceDe": "Heute arbeite ich im Büro.",
               "acceptableVariants": [
-                "Heute arbeite ich in Linz"
+                "Heute arbeite ich im Büro"
               ],
               "explanationCs": "Sloveso na 2. místě i po příslovci na začátku.",
               "grammarRefId": "l01_g_sentences",
               "speakingFallback": {
                 "id": "l01_c_b1_x14_fb",
                 "type": "MULTIPLE_CHOICE",
-                "promptCs": "Řekni nahlas větu začínající slovem Heute (Dnes pracuji v Lince): (náhradní výběr)",
+                "promptCs": "Řekni nahlas větu začínající slovem Heute (Dnes pracuji v kanceláři): (náhradní výběr)",
                 "options": [
-                  "Heute arbeite ich in Linz.",
-                  "Heute ich arbeite in Linz.",
-                  "Ich heute arbeite in Linz."
+                  "Heute arbeite ich im Büro.",
+                  "Heute ich arbeite im Büro.",
+                  "Ich heute arbeite im Büro."
                 ],
                 "correctOptionIndex": 0,
                 "explanationCs": "Po Heute následuje arbeite ich.",
@@ -9204,21 +9208,21 @@
             {
               "id": "l01_c_b2_x14",
               "type": "SPEAKING",
-              "promptCs": "Zeptej se kolegy nahlas: Kde leží VltavaCAD?",
-              "targetSentenceDe": "Wo liegt VltavaCAD?",
+              "promptCs": "Zeptej se kolegy nahlas: Kde leží konstrukční kancelář?",
+              "targetSentenceDe": "Wo liegt das Konstruktionsbüro?",
               "acceptableVariants": [
-                "Wo liegt VltavaCAD"
+                "Wo liegt das Konstruktionsbüro"
               ],
               "explanationCs": "Krátká W-otázka s liegen.",
               "grammarRefId": "l01_g_questions",
               "speakingFallback": {
                 "id": "l01_c_b2_x14_fb",
                 "type": "MULTIPLE_CHOICE",
-                "promptCs": "Zeptej se kolegy nahlas: Kde leží VltavaCAD? (náhradní výběr)",
+                "promptCs": "Zeptej se kolegy nahlas: Kde leží konstrukční kancelář? (náhradní výběr)",
                 "options": [
-                  "Wo liegt VltavaCAD?",
-                  "Woher liegt VltavaCAD?",
-                  "Wer liegt VltavaCAD?"
+                  "Wo liegt das Konstruktionsbüro?",
+                  "Woher liegt das Konstruktionsbüro?",
+                  "Wer liegt das Konstruktionsbüro?"
                 ],
                 "correctOptionIndex": 0,
                 "explanationCs": "Poloha = Wo liegt ...?",
@@ -10934,20 +10938,20 @@
             {
               "id": "l01_c_s1_x45",
               "type": "SPEAKING",
-              "promptCs": "Řekni nahlas: Dnes jsem v konstrukční kanceláři v Praze:",
-              "targetSentenceDe": "Heute bin ich im Konstruktionsbüro in Prag.",
+              "promptCs": "Řekni nahlas: Dnes jsem v konstrukční kanceláři:",
+              "targetSentenceDe": "Heute bin ich im Konstruktionsbüro.",
               "acceptableVariants": [
-                "Heute bin ich im Konstruktionsbüro in Prag"
+                "Heute bin ich im Konstruktionsbüro"
               ],
               "explanationCs": "Inverze Heute bin ich.",
               "grammarRefId": "l01_g_sentences",
               "speakingFallback": {
                 "id": "l01_c_s1_x45_fb",
                 "type": "MULTIPLE_CHOICE",
-                "promptCs": "Řekni nahlas: Dnes jsem v konstrukční kanceláři v Praze: (náhradní výběr)",
+                "promptCs": "Řekni nahlas: Dnes jsem v konstrukční kanceláři: (náhradní výběr)",
                 "options": [
-                  "Heute bin ich im Konstruktionsbüro in Prag.",
-                  "Heute ich bin im Konstruktionsbüro in Prag.",
+                  "Heute bin ich im Konstruktionsbüro.",
+                  "Heute ich bin im Konstruktionsbüro.",
                   "Heute bist ich im Konstruktionsbüro."
                 ],
                 "correctOptionIndex": 0,
@@ -13095,22 +13099,22 @@
             {
               "id": "l01_d_b2_x14",
               "type": "SPEAKING",
-              "promptCs": "Odpověz nahlas záporně a uveď Brno: Pocházíš z Vídně? -> Ne, pocházím z Brna:",
-              "targetSentenceDe": "Nein, ich komme aus Brünn.",
+              "promptCs": "Odpověz nahlas záporně a uveď Česko: Pocházíš z Polska? -> Ne, pocházím z Česka:",
+              "targetSentenceDe": "Nein, ich komme aus Tschechien.",
               "acceptableVariants": [
-                "Nein ich komme aus Brünn",
-                "Nein, ich komme aus Brünn"
+                "Nein ich komme aus Tschechien",
+                "Nein, ich komme aus Tschechien"
               ],
-              "explanationCs": "Plynulá záporná odpověď s opravou města.",
+              "explanationCs": "Plynulá záporná odpověď s uvedením země původu.",
               "grammarRefId": "l01_g_questions",
               "speakingFallback": {
                 "id": "l01_d_b2_x14_fb",
                 "type": "MULTIPLE_CHOICE",
-                "promptCs": "Odpověz nahlas záporně a uveď Brno: Pocházíš z Vídně? -> Ne, pocházím z Brna: (náhradní výběr)",
+                "promptCs": "Odpověz nahlas záporně a uveď Česko: Pocházíš z Polska? -> Ne, pocházím z Česka: (náhradní výběr)",
                 "options": [
-                  "Nein, ich komme aus Brünn.",
-                  "Ja, ich komme aus Brünn.",
-                  "Nein komme ich aus Brünn."
+                  "Nein, ich komme aus Tschechien.",
+                  "Ja, ich komme aus Tschechien.",
+                  "Nein komme ich aus Tschechien."
                 ],
                 "correctOptionIndex": 0,
                 "explanationCs": "Nein, + ich + komme.",
@@ -13723,7 +13727,7 @@
             {
               "id": "l01_d_b3_x18",
               "type": "SPEAKING",
-              "promptCs": "Řekni zdvořile nahlas: Promiňte, můžete to vyhláskovat -> Buchstabieren Sie bitte noch einmal!:",
+              "promptCs": "Požádej zdvořile nahlas o zopakování hláskování:",
               "targetSentenceDe": "Buchstabieren Sie bitte noch einmal!",
               "acceptableVariants": [
                 "Buchstabieren Sie bitte noch einmal"
@@ -13733,7 +13737,7 @@
               "speakingFallback": {
                 "id": "l01_d_b3_x18_fb",
                 "type": "MULTIPLE_CHOICE",
-                "promptCs": "Řekni zdvořile nahlas: Promiňte, můžete to vyhláskovat -> Buchstabieren Sie bitte noch einmal!: (náhradní výběr)",
+                "promptCs": "Požádej zdvořile nahlas o zopakování hláskování: (náhradní výběr)",
                 "options": [
                   "Buchstabieren Sie bitte noch einmal!",
                   "Buchstabierst du bitte!",
@@ -13742,7 +13746,7 @@
                 "correctOptionIndex": 0,
                 "explanationCs": "buchstabieren = hláskovat.",
                 "grammarRefId": "l01_g_basics",
-                "conceptTag": "spelling",
+                "conceptTag": "basics",
                 "extraDistractors": [
                   "Hallo!",
                   "Tschüss!",
@@ -14855,25 +14859,25 @@
             {
               "id": "l01_d_s1_x46",
               "type": "SPEAKING",
-              "promptCs": "Odpověz nahlas: Ano, jsem strojní inženýrka u firmy TechMech:",
-              "targetSentenceDe": "Ja, ich bin Maschinenbauingenieurin bei TechMech.",
+              "promptCs": "Odpověz nahlas: Ano, pracuji jako strojní inženýrka:",
+              "targetSentenceDe": "Ja, ich arbeite als Maschinenbauingenieurin.",
               "acceptableVariants": [
-                "Ja ich bin Maschinenbauingenieurin bei TechMech",
-                "Ja, ich bin Maschinenbauingenieur bei TechMech"
+                "Ja ich arbeite als Maschinenbauingenieurin",
+                "Ja ich arbeite als Maschinenbauingenieur"
               ],
               "explanationCs": "Plynulá věta s dlouhým technickým slovem.",
               "grammarRefId": "l01_g_basics",
               "speakingFallback": {
                 "id": "l01_d_s1_x46_fb",
                 "type": "MULTIPLE_CHOICE",
-                "promptCs": "Odpověz nahlas: Ano, jsem strojní inženýrka u firmy TechMech: (náhradní výběr)",
+                "promptCs": "Odpověz nahlas: Ano, pracuji jako strojní inženýrka: (náhradní výběr)",
                 "options": [
-                  "Ja, ich bin Maschinenbauingenieurin bei TechMech.",
-                  "Ja bin ich Maschinenbauingenieurin.",
-                  "Nein, ich bin TechMech."
+                  "Ja, ich arbeite als Maschinenbauingenieurin.",
+                  "Ja arbeitet ich als Maschinenbauingenieurin.",
+                  "Ja, ich arbeitet als Maschinenbauingenieurin."
                 ],
                 "correctOptionIndex": 0,
-                "explanationCs": "Ja, ich bin + profese + bei + firma.",
+                "explanationCs": "Ja, ich arbeite als + profese.",
                 "grammarRefId": "l01_g_basics",
                 "conceptTag": "basics",
                 "extraDistractors": [
@@ -14883,7 +14887,7 @@
                   "Vielen Dank!"
                 ]
               },
-              "conceptTag": "professions"
+              "conceptTag": "verb_arbeiten"
             }
           ],
           "blockSizes": {
