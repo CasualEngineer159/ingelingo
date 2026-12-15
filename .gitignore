@@ -40,3 +40,7 @@ secrets.properties
 # Python tooling
 __pycache__/
 *.pyc
+
+# Local transfer bundle (never commit)
+local-transfer-bundle/
+
