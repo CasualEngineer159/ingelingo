@@ -28,6 +28,8 @@ val hasReleaseSigning = releaseStoreFile != null &&
     releaseStorePassword != null &&
     releaseKeyAlias != null &&
     releaseKeyPassword != null
+val ciVersionCode = System.getenv("CI_VERSION_CODE")?.toIntOrNull()
+val debugVersionSuffix = System.getenv("DEBUG_VERSION_NAME_SUFFIX")?.takeIf { it.isNotBlank() } ?: "-debug"
 
 android {
     namespace = "cz.ingelingo.app"
@@ -39,8 +41,8 @@ android {
         applicationId = "cz.ingelingo.app"
         minSdk = 24
         targetSdk = 37
-        versionCode = 11
-        versionName = "0.6.0"
+        versionCode = ciVersionCode ?: 12
+        versionName = "0.7.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -59,7 +61,10 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
-            versionNameSuffix = "-debug"
+            versionNameSuffix = debugVersionSuffix
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
         release {
             if (hasReleaseSigning) {

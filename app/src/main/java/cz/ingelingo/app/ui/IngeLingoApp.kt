@@ -40,6 +40,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -64,6 +66,7 @@ import cz.ingelingo.app.data.repository.DashboardProgress
 import cz.ingelingo.app.data.repository.SUMMIT_ALTITUDE_METERS
 import cz.ingelingo.app.domain.AppErrorLogger
 import cz.ingelingo.app.domain.PronunciationSpeaker
+import cz.ingelingo.app.domain.SessionGenerator
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import cz.ingelingo.app.ui.common.FeedbackDialog
@@ -144,6 +147,8 @@ fun IngeLingoApp(container: AppContainer) {
 
     var currentTab by remember { mutableStateOf(MainTab.LEARN) }
     var activeSession by remember { mutableStateOf<SessionMode?>(null) }
+    var sessionInstanceNonce by remember { mutableLongStateOf(0L) }
+    var retrySessionFactory by remember { mutableStateOf<(() -> Unit)?>(null) }
     var activeGrammar by remember { mutableStateOf<GrammarSection?>(null) }
     var showGeneralFeedbackDialog by remember { mutableStateOf(false) }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -154,16 +159,23 @@ fun IngeLingoApp(container: AppContainer) {
     var downloadJob by remember { mutableStateOf<Job?>(null) }
 
     fun checkForUpdates(silentOnError: Boolean) {
-        if (BuildConfig.DEBUG) return
         if (updateState is UpdateUiState.Checking || updateState is UpdateUiState.Downloading) {
             return
         }
         scope.launch {
             updateState = UpdateUiState.Checking
             try {
-                val release = container.updateClient.fetchLatestRelease()
+                val release = if (BuildConfig.DEBUG) {
+                    container.updateClient.fetchLatestDebugPreRelease()
+                } else {
+                    container.updateClient.fetchLatestRelease()
+                }
                 updateState = if (release != null &&
-                    VersionComparator.isNewer(release.versionName, BuildConfig.VERSION_NAME)
+                    (if (BuildConfig.DEBUG) {
+                        VersionComparator.isNewerDev(release.versionName, BuildConfig.VERSION_NAME)
+                    } else {
+                        VersionComparator.isNewer(release.versionName, BuildConfig.VERSION_NAME)
+                    })
                 ) {
                     UpdateUiState.UpdateAvailable(release)
                 } else {
@@ -277,9 +289,7 @@ fun IngeLingoApp(container: AppContainer) {
 
     LaunchedEffect(Unit) {
         ApkInstaller.cleanupOldUpdates(context)
-        if (!BuildConfig.DEBUG) {
-            checkForUpdates(silentOnError = true)
-        }
+        checkForUpdates(silentOnError = true)
         container.feedbackClient.fetchRemoteOverrides()?.let { raw ->
             container.contentRepository.updateCachedOverrides(raw)
         }
@@ -317,9 +327,76 @@ fun IngeLingoApp(container: AppContainer) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    suspend fun loadExposureHistory(poolKey: String): Map<String, SessionGenerator.ExposureState> =
+        container.progressRepository.getHistoryForPool(poolKey).associate {
+            it.exerciseId to SessionGenerator.ExposureState(
+                seenCount = it.seenCount,
+                lastAttemptId = it.lastAttemptId
+            )
+        }
+
+    fun startSubchapterSession(
+        lesson: cz.ingelingo.app.data.model.LessonContent,
+        sub: cz.ingelingo.app.data.model.SubchapterContent,
+        pass: cz.ingelingo.app.data.model.SubchapterPass,
+        isCooldown: Boolean,
+        effectiveXp: Int
+    ) {
+        scope.launch {
+            val poolKey = SessionGenerator.poolKeyForSubchapter(sub.id, pass.passNumber)
+            val history = loadExposureHistory(poolKey)
+            val generated = SessionGenerator.generateSubchapterPass(lesson, sub, pass, history)
+            if (generated.isNotEmpty()) {
+                container.progressRepository.recordPoolExposure(poolKey, generated.map { it.exercise.id })
+                sessionInstanceNonce++
+                retrySessionFactory = { startSubchapterSession(lesson, sub, pass, isCooldown, effectiveXp) }
+                activeSession = SessionMode.Subchapter(
+                    lesson = lesson,
+                    subchapter = sub,
+                    pass = pass,
+                    isTent = sub.code == "E",
+                    isCooldownActive = isCooldown,
+                    effectiveXpReward = effectiveXp,
+                    itemsOverride = generated
+                )
+            }
+        }
+    }
+
+    fun startMaintenanceSession(lesson: cz.ingelingo.app.data.model.LessonContent) {
+        scope.launch {
+            val pool = container.contentRepository.getMaintenancePool(lesson.id)
+            if (pool.isNotEmpty()) {
+                val poolKey = SessionGenerator.poolKeyForMaintenance(lesson.id)
+                val history = loadExposureHistory(poolKey)
+                val generated = SessionGenerator.generateMaintenance(lesson, pool, history)
+                container.progressRepository.recordPoolExposure(poolKey, generated.map { it.exercise.id })
+                sessionInstanceNonce++
+                retrySessionFactory = { startMaintenanceSession(lesson) }
+                activeSession = SessionMode.Maintenance(lesson, generated)
+            }
+        }
+    }
+
+    fun startTestOutSession(lesson: cz.ingelingo.app.data.model.LessonContent) {
+        scope.launch {
+            val pool = container.contentRepository.getTestOutPool(lesson.id)
+            if (pool.isNotEmpty()) {
+                val poolKey = SessionGenerator.poolKeyForTestOut(lesson.id)
+                val history = loadExposureHistory(poolKey)
+                val generated = SessionGenerator.generateTestOut(lesson, pool, history)
+                container.progressRepository.recordPoolExposure(poolKey, generated.map { it.exercise.id })
+                sessionInstanceNonce++
+                retrySessionFactory = { startTestOutSession(lesson) }
+                activeSession = SessionMode.TestOut(lesson, generated)
+            }
+        }
+    }
+
     IngeLingoTheme(themeMode = ThemeMode.LIGHT) {
         val session = activeSession
         if (session != null) {
+            key(sessionInstanceNonce) {
             SessionScreen(
                 mode = session,
                 themeMode = ThemeMode.LIGHT,
@@ -407,9 +484,15 @@ fun IngeLingoApp(container: AppContainer) {
                         }
                     }
                     activeSession = null
+                    retrySessionFactory = null
                 },
-                onAbort = { activeSession = null }
+                onAbort = {
+                    activeSession = null
+                    retrySessionFactory = null
+                },
+                onRegenerateRetry = retrySessionFactory
             )
+            }
         } else {
             BackHandler(enabled = activeGrammar == null && drawerState.isOpen) {
                 scope.launch { drawerState.close() }
@@ -497,26 +580,13 @@ fun IngeLingoApp(container: AppContainer) {
                         onSaveState = { savedMapState = it },
                         onOpenDrawer = { scope.launch { drawerState.open() } },
                         onStartPass = { lesson, sub, pass, isCooldown, effectiveXp ->
-                            activeSession = SessionMode.Subchapter(
-                                lesson = lesson,
-                                subchapter = sub,
-                                pass = pass,
-                                isTent = sub.code == "E",
-                                isCooldownActive = isCooldown,
-                                effectiveXpReward = effectiveXp
-                            )
+                            startSubchapterSession(lesson, sub, pass, isCooldown, effectiveXp)
                         },
                         onStartMaintenance = { lesson ->
-                            val items = container.contentRepository.buildMaintenanceExercises(lesson.id)
-                            if (items.isNotEmpty()) {
-                                activeSession = SessionMode.Maintenance(lesson, items)
-                            }
+                            startMaintenanceSession(lesson)
                         },
                         onStartTestOut = { lesson ->
-                            val items = container.contentRepository.buildTestOutExercises(lesson.id)
-                            if (items.isNotEmpty()) {
-                                activeSession = SessionMode.TestOut(lesson, items)
-                            }
+                            startTestOutSession(lesson)
                         },
                         onTogglePlannedBivak = { dateIso ->
                             scope.launch {
@@ -567,8 +637,15 @@ fun IngeLingoApp(container: AppContainer) {
                                             )
                                             val items = due.mapNotNull {
                                                 container.contentRepository.findExercise(it.exerciseId)
+                                            }.let { raw ->
+                                                val tracker = SessionGenerator.SlotTracker()
+                                                raw.map { ctx ->
+                                                    ctx.copy(exercise = SessionGenerator.materializeExercise(ctx.exercise, tracker))
+                                                }
                                             }
                                             if (items.isNotEmpty()) {
+                                                sessionInstanceNonce++
+                                                retrySessionFactory = null
                                                 activeSession = SessionMode.MistakeReview(items)
                                             }
                                         }
