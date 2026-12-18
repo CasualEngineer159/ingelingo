@@ -77,9 +77,9 @@ Jeden průchod vlajkou má cílit na **~12–15 minut**, celý stan na **~15–2
 
 | Úroveň (`passNumber`) | Počet kroků | Struktura a povinné složení | Karabinky & překlad |
 |---|---|---|---|
-| **1 – Bronz** (`BRONZE`) | **22–26 kroků** (z toho 3–4× `VOCAB_INTRO` s mikrofonním nácvikem + 18–22 ostrých úloh + volitelně **1–2× `SPEAKING`**) | Prvních **15–20** nejzásadnějších slov/frází rozdělených po dávkách **4–5 slovíček** v `VOCAB_INTRO`. Po každé dávce hned 4–6 lehkých/středních cvičení (`MATCHING_PAIRS`, `MULTIPLE_CHOICE`, `LISTENING`, jednoduchý `TILE_BUILDER`) a bezstresové `SPEAKING` (lze neomezeně opakovat i přeskočit). | 3 karabinky (intro karty ani `SPEAKING` neberou karabinku), tap-to-translate ON, přehlásky žluté varování |
+| **1 – Bronz** (`BRONZE`) | **22–26 kroků** (z toho 3–4× `VOCAB_INTRO` s mikrofonním nácvikem + 18–22 ostrých úloh + volitelně **1–2× `SPEAKING`**) | Prvních **15–20** nejzásadnějších slov/frází rozdělených po dávkách **4–5 slovíček** v `VOCAB_INTRO`. Po každé dávce hned 4–6 lehkých/středních cvičení (`MATCHING_PAIRS`, `MULTIPLE_CHOICE`, `LISTENING`, jednoduchý `TILE_BUILDER`) a bezstresové `SPEAKING` (bez editace textu; Přeskočit se odemkne po 3 pokusech). | 3 karabinky (intro karty ani `SPEAKING` neberou karabinku), tap-to-translate ON, přehlásky žluté varování |
 | **2 – Stříbro** (`SILVER`) | **20–24 kroků** (max. 1–2× kompaktní `VOCAB_INTRO` + 18–21 ostrých úloh + **1–2× `SPEAKING`**) | Stručné připomenutí + zbývajících **5–10** jádrových slov/frází lekce. Převaha aktivního psaní (`FILL_IN_BLANK`, `TRANSLATION` DE↔CS, `LISTENING` diktát) + procvičení výslovnosti (`SPEAKING`). **Od L2 výše ~20 % úloh (4–5 ks) míchá slovíčka ze starších lekcí.** | 3 karabinky (`SPEAKING` bez ztráty), tap-to-translate ON, přehlásky žluté varování |
-| **3 – Zlato** (`GOLD`) | **20–24 kroků** (0 intro karet, vč. **1–2× `SPEAKING`**) | Bez úvodních karet. Zkoušková přesnost: převážně `TRANSLATION` (CS→DE), `FILL_IN_BLANK` v delších kontextových větách, `LISTENING`, 1 mini `READING_COMPREHENSION`, **1–2× `SPEAKING`** (nebere karabinky, lze přeskočit). | 3 karabinky (`SPEAKING` bez ztráty), tap-to-translate ON, přehlásky = **plná chyba** |
+| **3 – Zlato** (`GOLD`) | **20–24 kroků** (0 intro karet, vč. **1–2× `SPEAKING`**) | Bez úvodních karet. Zkoušková přesnost: převážně `TRANSLATION` (CS→DE), `FILL_IN_BLANK` v delších kontextových větách, `LISTENING`, 1 mini `READING_COMPREHENSION`, **1–2× `SPEAKING`** (bez ztráty karabinek; Přeskočit po 3 pokusech). | 3 karabinky (`SPEAKING` bez ztráty), tap-to-translate ON, přehlásky = **plná chyba** |
 
 ### 4.2 Vlajky B, C, D – Gramatické bloky (*Grammatik im Überblick*)
 
@@ -89,7 +89,7 @@ Během vlajek B–D každé lekce organicky uveď **15–25 rozšiřujících sl
 |---|---|---|---|
 | **1 – Bronz** (`BRONZE`) | **22–26 kroků** (2–4× `GRAMMAR_INTRO` + 18–22 ostrých úloh + volitelně **1–2× `SPEAKING`**) | Gramatický blok rozděl na 2–4 mikro-pravidla (`GRAMMAR_INTRO` se vzorcem, tabulkou a 1–2 zahřívacími kroky zdarma). Mezi nimi postupné procvičování: nejprve `MULTIPLE_CHOICE` a `TILE_BUILDER`, postupně `FILL_IN_BLANK`, `TRANSLATION` DE→CS a `SPEAKING` (bez ztráty karabinek). | 3 karabinky (intro ani `SPEAKING` bez ztráty), tap-to-translate ON, přehlásky žluté varování |
 | **2 – Stříbro** (`SILVER`) | **20–24 kroků** (1× souhrnné `GRAMMAR_INTRO` + 18–22 ostrých úloh + **1–2× `SPEAKING`**) | Na začátku 1 kompaktní připomenutí pravidla. Následují aktivní psané úlohy (`FILL_IN_BLANK`, `TRANSLATION`, `TENSE_TRANSFORM` u slovesných lekcí, `TILE_BUILDER`, `LISTENING`) se zavedením zbývajících rozšiřujících slovíček + `SPEAKING`. **~20 % úloh (4–5 ks) vrací předchozí gramatické bloky/lekce.** | 3 karabinky (`SPEAKING` bez ztráty), tap-to-translate ON, přehlásky žluté varování |
-| **3 – Zlato** (`GOLD`) | **20–25 kroků** (0 intro karet, vč. **1–2× `SPEAKING`**) | Bez taháku. Komplexní věty kombinující gramatiku vlajky se staršími jevy: ostré překlady `CS_TO_DE`, `FILL_IN_BLANK` na více jevů, `READING_COMPREHENSION`, `SENTENCE_ORDER`, `LISTENING` a **1–2× `SPEAKING`** (bez ztráty karabinek, lze přeskočit). | 3 karabinky (`SPEAKING` bez ztráty), tap-to-translate ON, přehlásky = **plná chyba** |
+| **3 – Zlato** (`GOLD`) | **20–25 kroků** (0 intro karet, vč. **1–2× `SPEAKING`**) | Bez taháku. Komplexní věty kombinující gramatiku vlajky se staršími jevy: ostré překlady `CS_TO_DE`, `FILL_IN_BLANK` na více jevů, `READING_COMPREHENSION`, `SENTENCE_ORDER`, `LISTENING` a **1–2× `SPEAKING`** (bez ztráty karabinek; Přeskočit po 3 pokusech). | 3 karabinky (`SPEAKING` bez ztráty), tap-to-translate ON, přehlásky = **plná chyba** |
 
 ### 4.3 Stan E – Závěrečný opakovací test lekce (bez překladu)
 
@@ -176,7 +176,7 @@ Aby se při opakování průchodu (např. po ztrátě karabinek) nehrály stejn�
 - Přeskočení lekce testem (`testOutExercises`): `80`
 *(Snížení XP při měkkém cooldownu a bonus `+10 XP` za 0 ztracených karabinek počítá herní engine automaticky.)*
 
-### 5.3 Specifikace všech 12 typů kroků (`steps[]`)
+### 5.4 Specifikace všech 12 typů kroků (`steps[]`)
 
 Každý objekt v `steps[]` má společné pole `"id"` a `"type"`. Dále rozlišujeme:
 
@@ -220,7 +220,7 @@ Specifická pole podle typu:
     - **Zákaz měst, firem a českých jmen ve `SPEAKING`:** Do `targetSentenceDe` ani `acceptableVariants` **nikdy** nedávej názvy měst (*Prag, Brünn, Wien, München, Linz…*), firem/institucí (*TechMech, VltavaCAD, ČVUT…*) ani česká jména (*Tomáš, Novák, Dvořák…*), se kterými si německé STT `de-DE` hůře poradí. Používej jen čisté německé věty nebo běžná německá jména (*Anna, Stefan, Weber, Lukas, König, Huber, Laura, Keller*).
     *(Pozn.: Na kartách `VOCAB_INTRO` je navíc mikrofonní tlačítko přímo u každého slovíčka pro dobrovolný nácvik výslovnosti bez ztráty karabinek.)*
 
-### 5.4 Konkrétní JSON ukázky vybraných typů
+### 5.5 Konkrétní JSON ukázky vybraných typů
 
 #### `VOCAB_INTRO` & `GRAMMAR_INTRO`
 ```json
@@ -341,7 +341,7 @@ Specifická pole podle typu:
 }
 ```
 
-### 5.5 Struktura centrálního souboru `lexicon.json`
+### 5.6 Struktura centrálního souboru `lexicon.json`
 ```json
 {
   "version": 1,
@@ -379,7 +379,7 @@ Specifická pole podle typu:
 }
 ```
 
-### 5.6 Šablonová syntaxe variant a `answer_overrides.json`
+### 5.7 Šablonová syntaxe variant a `answer_overrides.json`
 
 Aby `acceptableAnswers` v `lesson_XX.json` neobsahovala desítky téměř identických vět, podporuje `AnswerEvaluator` dvě úsporné konstrukce (lze je kombinovat se standardními prostými řetězci):
 - **`(a|b|c)`** – povinný výběr jedné z variant oddělených svislítkem `|` (např. synonymum nebo platná předložka).
@@ -446,6 +446,6 @@ Před označením nově vygenerované lekce `lesson_XX.json` za hotovou ověř v
    - Efektivní délka jedné relace (`intros + sum(blockSizes)` u Bronzu/Stříbra nebo `sessionSize` u Zlata a stanu `E`) spadá pro `A–D` do **20–26 kroků** a pro `E` do **25–30 úloh** (se 75–80 % aktuální lekce a 20–25 % kumulativního opakování od L2; ve Stříbře a Zlatě stanu `E` nechybí `READING_COMPREHENSION`, `SENTENCE_ORDER`, `LISTENING` a od L4 řízený mini-sloh).
    - Pool pro každou úroveň (`steps`, `maintenancePool` pro `maintenanceSessionSize` 10–12, `testOutExercises` pro `testOutSessionSize` 18–22) má optimálně **~3× velikost relace** s unikátními ID a interními pooly (`extraDistractors`, `displayPairCount`, `extraDistractorTiles`, `extraWordBankDistractors`).
 4. **100 % pokrytí `lexicon.json`:** Každé německé slovo použité v textech zadání, příkladech, čtecích textech a řazení vět lekce má své lemma a odpovídající `surfaceForms` v `app/src/main/assets/content/lexicon.json` se správným `minLesson`.
-5. **Integrita ID a odkazů:** Všechna ID jsou globálně unikátní, dodržují konvenci `lXX_...`, každý krok cvičení má platné `grammarRefId` existující v `grammar[]` a každá úloha `SPEAKING` má kompletní `speakingFallback`.
-6. **Aktualizace `catalog.json`:** U dané lekce je nastaveno `"assetFile": "lesson_XX.json"` a `"available": true`.
+5. **Integrita ID, odkazů a pravidel `SPEAKING`:** Všechna ID jsou globálně unikátní, dodržují konvenci `lXX_...`, každý krok cvičení má platné `grammarRefId` existující v `grammar[]` a každá úloha `SPEAKING` má kompletní `speakingFallback` i čistou větu **bez měst, firem a českých jmen**.
+6. **Aktualizace `catalog.json` a průchod validátory:** U dané lekce je nastaveno `"assetFile": "lesson_XX.json"` a `"available": true`; před odevzdáním projdou bez chyb jak Android testy (`.\gradlew.bat testDebugUnitTest`), tak validátor PC editoru (`python -m unittest discover -s tools/content-editor -p "test_*.py" -v`).
 7. **Automatické testy:** Spusť `.\gradlew.bat testDebugUnitTest` (včetně validačních testů obsahu, JSON parsování a pokrytí lexikonu) a ověř `BUILD SUCCESSFUL` bez jediné chyby.

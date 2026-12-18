@@ -1,6 +1,6 @@
 # IngeLingo – Projektové požadavky
 
-Tento dokument shrnuje aktualizovanou produktovou vizi, pedagogickou metodiku, funkční i technické požadavky a roadmapu mobilní aplikace **IngeLingo** (po revizi struktury lekcí a herních mechanik v návaznosti na 3D horu `v0.6.0`).
+Tento dokument shrnuje aktualizovanou produktovou vizi, pedagogickou metodiku, funkční i technické požadavky a roadmapu mobilní aplikace **IngeLingo** (aktuálně ve stavu `v0.7.0`: 3D hora, nový výukový engine s 12 typy úloh, 3× pooly s řízenou náhodností, PC editor obsahu a Debug Pre-release pipeline).
 
 ---
 
@@ -140,7 +140,7 @@ Každá vlajka (A–D) i stan (E) má tři postupné úrovně splnění, přiče
 
 ### 6.2 Tři životy (karabinky) a přísné vyhodnocování
 - **3 karabinky na každý průchod:** Každá chyba v ostré úloze ubere 1 karabinku. Při **3. chybě (0 karabinek)** průchod okamžitě končí a uživatel jej musí zopakovat od 1. úlohy (bez jakéhokoliv nuceného časového trestu či čekání na dobití životů).
-- **Imunita didaktického úvodu a mluvení (`SPEAKING`):** Úvodní didaktické karty (`VOCAB_INTRO` včetně mikrofonního nácviku výslovnosti u jednotlivých slovíček, `GRAMMAR_INTRO` včetně zahřívacího kroku) ani samostatné úlohy mluvení (`SPEAKING`) karabinky neberou. U `SPEAKING` může uživatel pokusy neomezeně opakovat až do úspěchu nebo úlohu kdykoliv bez postihu přeskočit.
+- **Imunita didaktického úvodu a mluvení (`SPEAKING`):** Úvodní didaktické karty (`VOCAB_INTRO` včetně mikrofonního nácviku výslovnosti u jednotlivých slovíček, `GRAMMAR_INTRO` včetně zahřívacího kroku) ani samostatné úlohy mluvení (`SPEAKING`) karabinky neberou a nezapisují chyby do SRS. U `SPEAKING` se rozpoznává výhradně hlas (`SpeechRecognizer` v `de-DE` bez možnosti ruční editace textu), tlačítko **„Přeskočit“** se odemkne až po **3 neúspěšných pokusech** (případně ihned, pokud zařízení nemá dostupné STT nebo je zamítnut mikrofon) a věty nepoužívají města, firmy ani česká jména.
 - **Zkoušková přísnost psaných odpovědí:** Chybná koncovka, nesprávný člen nebo malé písmeno na začátku německého podstatného jména se vždy počítá jako chyba. Tolerují se jen přebytečné bílé znaky a volitelná koncová interpunkce (`.`, `?`, `!`).
 - **Přehlásky a ostré s (`ae/oe/ue/ss` místo `ä/ö/ü/ß`):**
   - V **Bronzu a Stříbře** vlajek se taková odpověď (pokud je zbytek zcela správně) vyhodnotí jako **„Skoro správně“** – zobrazí žluté upozornění na správný pravopis a **karabinku nebere**.
@@ -151,7 +151,7 @@ Každá vlajka (A–D) i stan (E) má tři postupné úrovně splnění, přiče
 - **Sporné odpovědi v reálném čase (Hybridní AI rozhodčí + ruční offline uznání):**
   - Pokud je u otevřené psané úlohy (`TRANSLATION`, `FILL_IN_BLANK`, `TENSE_TRANSFORM`, `LISTENING` diktát) uživatelova odpověď označena jako chybná, může klepnout na **„Moje odpověď měla být uznána“**:
     - **Online (AI rozhodčí přes bezplatný Cloudflare Worker):** Worker zavolá Gemini API (free-tier klíč je uložen výhradně v secretu Workeru mimo APK), které vyhodnotí, zda je odpověď gramaticky a významově zkouškově uznatelná. Při kladném verdiktu aplikace **okamžitě vrátí karabinku a úlohu uzná** + nabídne jedním kliknutím nahlásit variantu pro trvalé doplnění do `answer_overrides.json`.
-    - **Offline / nedostupnost AI:** U otevřených psaných úloh může uživatel odpověď **ručně vynutit jako uznanou** (vrátí karabinku na vlastní zodpovědnost) a návrh se automaticky uloží do lokální fronty k odeslání jako feedback. (U jednoznačných úloh jako `MULTIPLE_CHOICE` tato možnost není.)
+    - **Offline / nedostupnost AI:** U otevřených psaných úloh může uživatel po prvotním rozbalení sporu zvolit **ruční uznání silou**, které je chráněno **potvrzovacím dialogem s 5s odpočtem (`CountdownConfirmDialog`)**; po potvrzení se vrátí karabinka a případ se automaticky odešle do Google Formuláře (nebo uloží do offline fronty v Room). (U jednoznačných úloh jako `MULTIPLE_CHOICE` tato možnost není.)
 
 ### 6.3 Klikatelný překlad a progresivní morfologická tabulka (Tap-to-Translate)
 - Všechna německá slova v textech zadání a čtecích textech napříč lekcemi jsou zanesena v centrálním **`lexicon.json`** (100% pokrytí tokenů kurzu), včetně mapování ohnutých tvarů (*surface forms*) na základní lemma.
@@ -229,7 +229,7 @@ Finální JSON schéma od přepracované Lekce 1 podporuje všech 12 typů krok�
   - **Zlatá:** splněna úroveň 3/3 (Zlato).
   - **Odrolený zlatý stan:** zlatá barva se na stanu i štítku vizuálně postupně ztrácí / opadává a pod ní **prosvítá stříbrná** (na první pohled odlišitelné od čistého zlata i čistého stříbra).
 - **Odemčení další lekce:** Následující lekce (např. L2) se na hoře odemkne ihned po splnění **Bronzového stanu** předchozí lekce (L1).
-- **Přeskočení lekce testem (*Test-out*):** Pro studenty, kteří část látky již znají. Úspěšné složení přísného testu lekce (bez překladu, 3 karabinky) nastaví všechny vlajky i stan dané lekce na **Bronz** a odemkne další lekci; Stříbro a Zlato zůstávají k dodělání.
+- **Přeskočení lekce testem (*Test-out*):** Pro studenty, kteří část látky již znají – dostupné vždy výhradně u **dalšího neodemčeného stanu na řadě** (jakmile uživatel lekci už načal, Test-out se u ní nenabízí). Úspěšné složení přísného testu lekce (bez překladu, 3 karabinky) nastaví všechny vlajky i stan dané lekce na **Bronz** a odemkne další lekci; Stříbro a Zlato zůstávají k dodělání.
 
 ### 8.3 Měkký cooldown pro vyšší úrovně (podpora rozloženého opakování)
 Aby student neprojel Bronz, Stříbro a Zlato jedním dechem jen z krátkodobé paměti, platí pro vyšší úrovně **měkký (neblokující) cooldown**:
@@ -277,6 +277,7 @@ Aby měl streak vedle samotného čísla i motivující přínos a nezahltil roz
 ### 9.1 Technologický stack a stabilita
 - **Jazyk a UI:** Kotlin, Jetpack Compose + Material 3, OpenGL ES 3.0 (`Mountain3DRenderer`), MVVM + oddělená datová a doménová vrstva.
 - **Knihovny:** Kotlinx Serialization (JSON), Room (SQLite perzistence), Jetpack DataStore (preference), Android Keystore / šifrované úložiště pro volitelný Gemini klíč, Android `TextToSpeech` a `SpeechRecognizer`.
+- **Lokální vývojové nástroje:** Mimo Android APK je v repozitáři pomocný lokální Python **PC Content Editor** ([`tools/content-editor/`](../tools/content-editor/), spouštění `.\editor` nebo `start.bat`) pro vizuální úpravu a živou validaci `catalog.json`, `lesson_XX.json`, `lexicon.json` i `answer_overrides.json` bez balení do APK.
 - **Identifikátory buildů:**
   - Produkční `applicationId`: **`cz.ingelingo.app`** (neměnné pro aktualizace bez ztráty dat).
   - Izolovaný vývojový build (`debug`): **`cz.ingelingo.app.debug`** (lze instalovat souběžně vedle produkční verze z GitHub Releases).
@@ -288,11 +289,13 @@ Aby měl streak vedle samotného čísla i motivující přínos a nezahltil roz
 4. **Ruční Export / Import zálohy:** Přenos kompletního progresu do/z JSON souboru přes Android Storage Access Framework.
 
 ### 9.3 Bezpečnost repozitáře, volitelný AI rozhodčí a automatická distribuce (CI/CD)
-- **`.gitignore`:** Přísně ignoruje `.src-de/`, `*.pdf`, `local.properties`, `*.jks`, `*.keystore`, `keystore.properties`, `signing/`, `*.apk`, `*.aab`, `*.blend1`, `*.blend2`.
+- **`.gitignore`:** Přísně ignoruje `.src-de/`, `*.pdf`, `local.properties`, `*.jks`, `*.keystore`, `keystore.properties`, `signing/`, `local-transfer-bundle/`, `*.apk`, `*.aab`, `*.blend1`, `*.blend2`.
 - **Bez secrets v APK:** Veřejná aplikace nikdy neobsahuje Gemini API klíč ani GitHub token. Zpětná vazba se posílá na pozadí do veřejného `formResponse` endpointu Google Formuláře (s volitelným přeposíláním z Google Tabulky do GitHub Issues přes Google Apps Script — viz [`docs/GOOGLE_FORM_GITHUB_BRIDGE.md`](GOOGLE_FORM_GITHUB_BRIDGE.md)). Pouze volitelný real-time AI rozhodčí sporných odpovědí (`/judge-answer`) může využívat tenký bezplatný Cloudflare Worker držící Gemini API klíč mimo APK.
 - **Gradle `ignoreAssetsPattern`:** Zajišťuje, že `.blend` / `.blend1` / `.blend2` ze složky `assets/models/` se nikdy nepřibalí do APK (v APK zůstává pouze `ingelingo_mountain.glb`).
-- **GitHub Actions CI/CD:** Tag `v*` automaticky spustí unit testy, sestaví podepsané release APK a vydá GitHub Release.
-- **Auto-updater a tichá synchronizace odpovědí:** Při startu (a ručně v Nastavení) aplikace kontroluje `releases/latest` pro aktualizaci APK a volitelně tiše stahuje aktualizovaný `answer_overrides.json` z repozitáře.
+- **GitHub Actions CI/CD (dva nezávislé kanály):**
+  - Produkční vydání: tag `v*` ([`release.yml`](../.github/workflows/release.yml)) spustí unit testy, sestaví podepsané release APK (`cz.ingelingo.app`) a vydá GitHub Release.
+  - Testovací vývojové vydání: tag `dev-*` nebo ruční spuštění ([`debug-release.yml`](../.github/workflows/debug-release.yml)) sestaví perzistentně podepsané debug APK (`cz.ingelingo.app.debug`) a vydá GitHub Pre-release.
+- **Auto-updater a tichá synchronizace odpovědí:** Při startu (a ručně v Nastavení) produkční build kontroluje `releases/latest`, zatímco debug build kontroluje nejnovější `dev-*` Pre-release (`VersionComparator.isNewerDev`), a aplikace si volitelně tiše stahuje aktualizovaný `answer_overrides.json` z repozitáře.
 
 ---
 
@@ -301,12 +304,12 @@ Aby měl streak vedle samotného čísla i motivující přínos a nezahltil roz
 1. **Fáze 0 – Repozitář, CI/CD, 3D hora a auto-updater *(HOTOVO v0.6.0)*:**
    - Identifikátor `cz.ingelingo.app` + izolovaný `cz.ingelingo.app.debug`, podpisové klíče, `.gitignore`, GitHub Actions workflow, auto-updater přes GitHub Releases, levé rozbalovací menu, světlý režim.
    - Kompletní 3D low-poly hora (`ingelingo_mountain.glb`) se 16 stany, 64 vlajkami, tunelem, dřevěnou lávkou, horolezeckými očky, 2 režimy kamery a unit validačními testy modelu.
-2. **Fáze 1 – Nový výukový engine, klikatelný lexikon, feedback/AI rozhodčí a přepracovaná Lekce 1 *(další krok)*:**
+2. **Fáze 1 – Nový výukový engine, klikatelný lexikon, feedback/AI rozhodčí a přepracovaná Lekce 1 *(HOTOVO v0.7.0)*:**
    - Rozšíření JSON schématu a modelů o všech 12 typů kroků, šablonový matcher `(a|b)` / `[volitelné]`, centrální `lexicon.json` s progresivní morfologickou tabulkou a `answer_overrides.json` s tichou synchronizací.
-   - Room migrace pro stavy Bronz/Stříbro/Zlato u vlajek A–D i stanů E, 3 karabinky, přísné hodnocení přehlásek, měkký cooldown (s přeškrtnutým XP a popupem), dlouhé odrolení zlatých stanů (s vizuálním prosvítáním stříbrné na 3D hoře a bannerem), údržbový test, test-out, Bivak (zmrazení streaku) a horolezecké hodnosti.
-   - Přímé odesílání zpětné vazby a chyb na **GitHub Issues** bez Workeru (uživatelský popis + strojově čitelný JSON + automatický log chyb/pádu, s kopírováním i sdílením) a fronta offline ručních uznání v Room; volitelný **Cloudflare Worker** výhradně pro real-time AI rozhodčího (`/judge-answer`).
-   - Kompletní přepracování a odladění **Lekce 1** podle [`docs/AI_LESSON_AUTHORING_GUIDE.md`](AI_LESSON_AUTHORING_GUIDE.md) jako vzorového etalonu kurzu, včetně **3× rozšířených poolů (~1 242 unikátních ID)** a **řízené náhodnosti (`SessionGenerator`)** s perzistentním shuffle-bagem v Room (`exercise_history`, `MIGRATION_3_4`), anti-streak plánovačem, vyvažováním indexů MC a interními bankami distraktorů/dvojic/dlaždic.
-3. **Fáze 2 – Obsah A1 (L2–L10) a drilovací moduly:**
+   - Room migrace pro stavy Bronz/Stříbro/Zlato u vlajek A–D i stanů E, 3 karabinky, přísné hodnocení přehlásek, měkký cooldown (s přeškrtnutým XP a popupem), dlouhé odrolení zlatých stanů (s vizuálním prosvítáním stříbrné na 3D hoře a bannerem), údržbový test, test-out pro další stan na řadě, Bivak (zmrazení streaku) a horolezecké hodnosti.
+   - Anonymní odesílání zpětné vazby a chyb na pozadí přes Google Formulář (`docs/GOOGLE_FORM_GITHUB_BRIDGE.md`) s offline frontou v Room, 2-krokovým ručním uznáním silou chráněným 5s `CountdownConfirmDialog` a volitelným Cloudflare Workerem pro real-time AI rozhodčího (`/judge-answer`); souběžně lokální PC Content Editor (`tools/content-editor/`) a Debug Pre-release pipeline (`debug-release.yml`).
+   - Kompletní přepracování a odladění **Lekce 1** podle [`docs/AI_LESSON_AUTHORING_GUIDE.md`](AI_LESSON_AUTHORING_GUIDE.md) jako vzorového etalonu kurzu, včetně **3× rozšířených poolů (1 242 unikátních ID)**, přísných pravidel pro `SPEAKING` (bez editace textu, 3 pokusy před Přeskočit, bez měst/firem/českých jmen) a **řízené náhodnosti (`SessionGenerator`)** s perzistentním shuffle-bagem v Room (`exercise_history`, `MIGRATION_3_4`), anti-streak plánovačem, vyvažováním indexů MC a interními bankami distraktorů/dvojic/dlaždic.
+3. **Fáze 2 – Obsah A1 (L2–L10) a drilovací moduly *(další krok)*:**
    - Postupná tvorba **Lekcí 2–10** (vždy podle autorizačního manuálu a s průběžným doplňováním `lexicon.json`).
    - *Dril silných sloves* (`Silná slovesa.pdf`), samostatná větev *Odborná lexika*, ruční Export/Import zálohy progresu.
 4. **Fáze 3 – Obsah A2 (L11–L16) a zkoušková příprava:**
